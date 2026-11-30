@@ -3418,3 +3418,26 @@ head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
 - **Verified:** the `--preview` props sheet imports the game's `Walkie.fbx` where the game spawns it, with the game's
   three shelf shots (the dolly close-up, the take from the left over the chest, the outlines). The hero isn't in the
   preview. His reach was worked out from the rig's sizes, not rendered. Compile check OK.
+
+
+## 2026-11-30: Maya's walkie in the stills
+
+- **Shared prop:** `render_maya.walkie()` loads the redesigned `Walkie.fbx` and its bake through
+  `road_shots.load_walkie`. It stands the walkie along an up direction, with its screen to the camera. It can put
+  the grip in a hand and hang it on a bone. `lit` adds the LCD backlight wash and a soft glow.
+  `render_maya.hand_ball()` finds Maya's hand.
+- **grave** (card 21): the old box-and-stick walkie on Elena's stone is replaced by the model. It stands on the
+  stone's top at 1.2x, screen to us.
+- **walkout** (card 20): his walkie is in his left fist, brought a little forward so it isn't hidden behind his
+  leg. Hers is in her right hand, before her. Their joined hands are unchanged.
+- **cast_maya** (WHO'S WHO): she holds it up in her right hand, screen to the camera. Her small hand is at its edge,
+  so it doesn't vanish inside the body.
+- **elena_2** (ch3 H10, ch4, card 08): she runs out with it in her right hand, at 1.2x.
+- **taken_1** (ch4): she crouches under the slide, holding it to her chest. Her arms are lowered from her face. Its
+  screen is lit. Recap card 09 ("Maya hid under the slide, until her walkie crackled") now shows taken_1 instead of
+  taken_3.
+- **THE WALKIE thread icon** (`RcIcon` case 4): redrawn in the redesign's shape. A tall body, a knob, the antenna on
+  the right with a ball tip, the LCD and a round grille.
+- **Re-renders:** each still matched its committed image before the change (walkout only when rendered after
+  street/roof/edge, which share its dice; elena_2 only from a full `render_maya.py` run). Only the five stills
+  above were replaced. Before/after: `docs/previews/walkie_stills.png`. Compile check OK.
