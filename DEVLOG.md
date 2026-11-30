@@ -2434,3 +2434,34 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
   - **Each level teaches its own crowd:** the warehouse the basics; the street knife throwers in the open; the house grapplers in tight rooms (at most four at once); the park runners flanking on open ground; the fortress blades.
   - **The boss:** gentle the first time (x0.85), stronger at 6 (x1.0) and 9 (x1.15).
   - **The contract's twists** reshape a round's roster: more men, half of them armed, or none armed.
+- **Fight mode: the bosses' set pieces** (`ArenaBoss*.cs`). Every third round ends on the boss's own ground, with the story's own phases. His last blow is always the arena's (`Enemy.StoryFinale` stays `ArenaBossFinale`), so none of the story's finales or questions play. Each set piece's clear puts everything back (props, flags, the camera, the hero's hands), so rounds 3, 6 and 9 all start clean.
+  - **The Foreman (the crane bay):**
+    - he rides the hook down out of the dark, lands on a knee and a hand, laughs, and says a line;
+    - THE CROWBAR, with his guard;
+    - THE CRANE at 66%: he runs for the control box, two of his men come in, the hook swings and loads come down;
+    - BARE HANDS at 33%.
+  - **The Driver (the crossroads):**
+    - the black car screeches in along the kerb in the entrance's slow motion; he gets out on the pavement side and walks into the lane with a line;
+    - THE TIRE IRON from the boot at 60%;
+    - THE CAR at 30%: DIVE CLEAR and the crash into the railway's last pier;
+    - BARE HANDS.
+    - Bodies in the car's path are thrown aside. The dive is caught whichever script reads the swipe first.
+  - **Silas, the Cleaner (the bedroom upstairs):**
+    - he steps out of the dark at the back of the room, the knife in his hand ("They always come home.");
+    - THE KNIFE;
+    - THE CHOKE at 60%: from behind, and the screen narrows while he has him;
+    - ANYTHING at 30%.
+  - **The Handler (the car park):**
+    - the van's back doors are kicked open from inside; he steps down out of the dark of the load space under the story's low-angle arc, with a line;
+    - THE GRIP, then THE KNUCKLES at 60%, then CORNERED at 30%.
+  - **The Warden (the great hall):**
+    - he comes off his post at the table's head, the chain dragging;
+    - THE CHAIN: it wraps the katana and throws it by the fire, to be taken back;
+    - THE CHANDELIERS at 60%: the one over the hero comes down, only those still hanging;
+    - BARE HANDS at 30%.
+  - **The hero during entrances:** he's held only for each entrance (2–3 s), never while he's caught in a move or in the air, and moved clear of the boss's way out when needed (a cut hides it).
+  - **On screen:**
+    - every boss has his health bar with the story's phase marks; the arena draws it for the Handler, the Warden and any stand-in;
+    - every line said in fight mode shows: the bosses', the men's barks, the katana's lessons. `StoryArena.ArenaGUI` draws the story's subtitles once. Before this, fight mode's screen never reached them.
+  - **Between arenas:** the last arena's bodies and ink stains are cleared.
+  - **Not yet seen in play:** compiles only; none of this has been run in Unity.

@@ -24,8 +24,9 @@ namespace ProjectInk
     ///   · his last blow is the arena's (Enemy.StoryFinale stays ArenaBossFinale): no story finale, no question.
     ///   · CLEAR: the car parked away again (straight, uncrumpled), the wreck's limits given back, every flag reset, his
     ///     body gone, so the next time round (rounds 3, 6, 9 ...) starts clean and nothing of his is left elsewhere.
-    /// StoryIntro.OnGUI hands fight mode's screen to the arena before the street's own drawing (StreetGUI, the lines),
-    /// so his name card, the car's prompt, his phase bar and the lines are drawn from here (ArenaDriverHud).</summary>
+    /// StoryIntro.OnGUI hands fight mode's screen to the arena before the street's own drawing (StreetGUI), so his name
+    /// card, the car's prompt and his phase bar are drawn from here (ArenaDriverHud); his lines are the arena's (ArenaGUI
+    /// draws every subtitle).</summary>
     public partial class StoryIntro
     {
         /// <summary>His door from the car's middle when it's parked: the pavement side, by the front, clear of the lights' post.</summary>
@@ -383,7 +384,7 @@ namespace ProjectInk
         // ================================================================ on screen
 
         /// <summary>Fight mode's screen for his set piece (ArenaDriverHud): his name in the bar while the car comes in, the
-        /// car's prompt and his phase bar (the story's StreetGUI), the lines (the story's own subtitles).</summary>
+        /// car's prompt and his phase bar (the story's StreetGUI).</summary>
         internal void DriverArenaGUI()
         {
             if (!dvOn || phase != Phase.Arena || hero == null || arOver || TimeController.Paused) return;
@@ -436,7 +437,6 @@ namespace ProjectInk
                 GUI.Label(new Rect(x, y - 30, bw, 26), Spaced("THE DRIVER") + "     " + ph, cap);
                 cap.alignment = TextAnchor.MiddleLeft;
             }
-            DrawSubtitle(w, h, bh);
             GUI.matrix = Matrix4x4.identity;
         }
     }

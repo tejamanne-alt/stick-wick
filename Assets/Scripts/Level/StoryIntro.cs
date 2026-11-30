@@ -1017,7 +1017,7 @@ namespace ProjectInk
             }
             ForemanGUI(w, h);
             if (chapter == 2) BankGUI(w, h);
-            if (phase == Phase.Arena) { ArenaGUI(w, h); return; }
+            if (phase == Phase.Arena) { ArenaGUI(w, h); GUI.matrix = Matrix4x4.identity; return; }
             if (chapter == 3) StreetGUI(w, h);
             if (chapter == 4) HomeGUI(w, h);
             if (chapter == 5) ParkGUI(w, h);

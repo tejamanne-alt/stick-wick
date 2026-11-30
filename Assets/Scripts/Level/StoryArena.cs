@@ -32,7 +32,7 @@ namespace ProjectInk
         readonly List<Enemy> arMen = new List<Enemy>();
         int arRound, arArena, arQuota, arSpawned, arCap;
         bool arBossRound, arBossIn, arBossDown, arClearing, arOver, arNewBest;
-        float arNextSpawn, arFade, arHealthAtStart, arRoundStart, arBestShownUntil;
+        float arNextSpawn, arFade, arHealthAtStart, arRoundStart;
         int arScoreAtStart;
         Enemy arBoss;
         string arArenaName = "";
@@ -491,6 +491,10 @@ namespace ProjectInk
                 string rn = arRound <= ArenaPlan.Campaign ? $"ROUND {arRound}/{ArenaPlan.Campaign}" : $"ROUND {arRound}";
                 GUI.Label(new Rect(r.x, r.yMax, r.width, 22), $"{rn}  ·  {arArenaName}  ·  {left}", arSmall);
             }
+            if (!arOver) ArenaBossBar(w);
+            // the lines, once, for everyone (the bosses', the men's barks, the katana's lessons): the story's own
+            // subtitles, which fight mode's screen otherwise never reaches (OnGUI hands it to the arena first)
+            if (cardAt < 0f) DrawSubtitle(w, h, barsPx * h / 720f);
             if (arFade > 0.001f)
             {
                 var old = GUI.color;
@@ -498,6 +502,40 @@ namespace ProjectInk
                 GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
                 GUI.color = old;
             }
+        }
+
+        /// <summary>The boss's health and his phase across the top, as the story draws it in the chapter's own screen
+        /// (ParkGUI, FortressGUI), which fight mode doesn't draw: for the Handler, the Warden and a stand-in boss. The
+        /// Foreman, the Driver and Silas draw their own (ArenaBossForeman, ArenaBossDriver, ArenaBossCleaner). Not
+        /// during his entrance (his phases start as it ends), and kept clear of the score and round in the corner.</summary>
+        void ArenaBossBar(float w)
+        {
+            var b = arBoss;
+            if (b == null || !b.Alive || arBossDown || barsPx > 1f) return;
+            if (b == foreman || b == driver || b == cleaner) return;
+            string ph = "";
+            if (b == handler)
+            {
+                if (handlerStage < 1 || handlerStage >= 5) return;
+                ph = handlerStage >= 3 ? "III  ·  CORNERED" : handlerStage == 2 ? "II  ·  THE KNUCKLES" : "I  ·  THE GRIP";
+            }
+            else if (b == warden)
+            {
+                if (wardenStage < 1 || wardenStage >= 5) return;
+                ph = wardenStage >= 3 ? "III  ·  BARE HANDS" : wardenStage == 2 ? "II  ·  THE CHANDELIERS" : "I  ·  THE CHAIN";
+            }
+            float bw = Mathf.Min(460f, w * 0.4f), y = 96f;
+            float x = Mathf.Max(24f, Mathf.Min((w - bw) * 0.5f, w - 350f - bw));
+            Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));
+            Fill(new Rect(x, y, bw * b.HealthFraction, 10), new Color(0.85f, 0.85f, 0.85f));
+            if (ph.Length > 0)
+                foreach (float mk in new[] { 0.6f, 0.3f }) Fill(new Rect(x + bw * mk - 1, y - 3, 2, 16), new Color(0.8f, 0.06f, 0.07f));
+            var align = cap.alignment;
+            cap.alignment = TextAnchor.MiddleCenter;
+            cap.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
+            string name = Spaced(FightMode.Current != null ? FightMode.Current.boss : "THE BOSS");
+            GUI.Label(new Rect(x - 120f, y - 30, bw + 240f, 26), ph.Length > 0 ? name + "     " + ph : name, cap);
+            cap.alignment = align;
         }
     }
 }

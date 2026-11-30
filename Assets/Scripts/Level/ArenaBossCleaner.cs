@@ -48,7 +48,7 @@ namespace ProjectInk
         bool clGround, clHeroLocked;
         Coroutine clEntry, clWalk;
         Transform clKnife;
-        float clLineUntil = -1f, clWatch;
+        float clWatch;
         CleanerArenaLayer clLayer;
         Vector3[] clPoints;                      // the spawn points as they were before his ground
 
@@ -170,7 +170,6 @@ namespace ProjectInk
                 {
                     said = true;
                     Say("THE CLEANER", ClLine, 2.2f, HeadOf(c));
-                    clLineUntil = Time.unscaledTime + 2.6f;
                 }
                 Cine(CineCam.LowAngleArc(c.transform.position + Vector3.up * 1.0f, Mathf.Clamp01(t / ClEntrySecs), 2.0f, a0, a1, 40f));
                 yield return null;
@@ -235,7 +234,6 @@ namespace ProjectInk
             if (cleaner != null) Destroy(cleaner.gameObject);       // his body (alive, the arena takes him anyway)
             cleaner = null;
             cleanerStage = 0;
-            clLineUntil = -1f;
             clWatch = 0f;
             if (clLayer != null) Destroy(clLayer.gameObject);
             clLayer = null;
@@ -330,8 +328,6 @@ namespace ProjectInk
                 GUI.Label(new Rect(x - 120f, y - 30, bw + 240f, 26), Spaced("THE CLEANER") + "     " + ph, cap);
                 cap.alignment = align;
             }
-            // his one line, as he comes (the story's subtitle)
-            if (Time.unscaledTime < clLineUntil && subSpeaker == "THE CLEANER" && subLine == ClLine) DrawSubtitle(w, h, 0f);
             GUI.matrix = Matrix4x4.identity;
         }
     }

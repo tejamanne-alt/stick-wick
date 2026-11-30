@@ -498,13 +498,12 @@ namespace ProjectInk
 
         // ================================================================== on screen
 
-        /// <summary>Fight mode's Foreman on screen (StoryForeman.ForemanGUI hands over here in fight mode): the line of
-        /// his entrance (the arena draws no subtitles of its own) and his health across the top with the story's two
-        /// marks, kept clear of the arena's score and round in the corner.</summary>
+        /// <summary>Fight mode's Foreman on screen (StoryForeman.ForemanGUI hands over here in fight mode): his health
+        /// across the top with the story's two marks, kept clear of the arena's score and round in the corner. (His
+        /// lines are the arena's: ArenaGUI draws every subtitle.)</summary>
         void ForemanArenaGUI(float w, float h)
         {
             if (phase != Phase.Arena || !fmCame) return;
-            if (fmLine != null && subLine == fmLine && SubActive) DrawSubtitle(w, h, barsPx * h / 720f);
             if (!bossLive || foreman == null || !foreman.Alive || arBossDown) return;
             float bw = Mathf.Min(460f, w * 0.4f), y = 96f, bh = 14f;
             float x = Mathf.Max(24f, Mathf.Min((w - bw) * 0.5f, w - 350f - bw));

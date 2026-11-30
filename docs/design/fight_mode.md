@@ -71,6 +71,24 @@ never the one he's standing by.
 The chapter's hazards keep running: the train under the railway, the great stair's barrels, the wall walk's gusts,
 the courtyard's bell.
 
+## The bosses (`ArenaBoss*.cs`)
+
+Rounds 3, 6 and 9 (and every third round after) end on the boss's own ground, once his men are down, with his story phases.
+His last blow is the arena's (no story finale, no question), and each set piece's clear puts the ground back as built.
+
+| Boss | His ground | His entrance | His phases |
+|---|---|---|---|
+| The Foreman | the crane bay | he rides the hook down out of the dark, lands on a knee and a hand, a laugh | I THE CROWBAR (guard) · II THE CRANE at 66% (he runs for the control box, two of his men come in, the hook swings, loads come down) · III BARE HANDS at 33% |
+| The Driver | the crossroads | the black car screeches in, he gets out and walks into the lane | I THE BOXER · II THE TIRE IRON at 60% (from the boot) · III THE CAR at 30% (DIVE CLEAR, the crash) · IV BARE HANDS |
+| Silas, the Cleaner | the bedroom upstairs | out of the dark at the back of the room, the knife in his hand | I THE KNIFE · II THE CHOKE at 60% (from behind; the screen narrows) · III ANYTHING at 30% |
+| The Handler | the car park | the van's back doors kicked open, he steps down out of the dark | I THE GRIP · II THE KNUCKLES at 60% · III CORNERED at 30% |
+| The Warden | the great hall | off his post at the table's head, the chain dragging | I THE CHAIN (it takes the katana) · II THE CHANDELIERS at 60% · III BARE HANDS at 30% |
+
+- **The hero during an entrance:** held only for it (2 to 3 s), and only once he stands free, never caught in a move.
+  Where he'd be in the boss's way, the cut moves him clear.
+- **On screen:** the boss's bar with his phase. Every line said in the arena shows as the story's subtitle: the boss's,
+  the men's barks, the katana's lessons.
+
 ## More to fight with (`ArenaKit`)
 
 Placed only where the set's plan says it's clear, checked at runtime against what's there, on flat floor, or left out:
@@ -113,6 +131,5 @@ Started from its card, the twist applies. Reaching the round fulfils it. Fulfill
 ## Next
 
 - Locks on: set `UnlockAllForTesting` false.
-- Each boss's story phases in fight mode: the Foreman's crane, the Driver's car, the Handler's van.
 - More props per arena once they're checked in the editor: the house's tables, the fortress's beams and chandeliers.
 - A weekly ladder, rewards for the streak (outfits, the katana from the start).

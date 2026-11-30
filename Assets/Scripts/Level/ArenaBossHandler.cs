@@ -33,7 +33,7 @@ namespace ProjectInk
         float hnSignL = 1f, hnSignR = -1f;
         Coroutine hnEntrance;
         bool hnComing, hnHeroHeld, hnCamOn, hnDoorsOk;
-        float hnLaneUntil;
+        float hnLaneUntil, hnWatch;
 
         /// <summary>The load floor at the back doors (the bumper's top: the doors start 0.62 up).</summary>
         const float HnSill = 0.6f;
@@ -110,6 +110,7 @@ namespace ProjectInk
         IEnumerator HnEntrance(Enemy h)
         {
             hnComing = true;
+            hnWatch = 0f;
             var hp = hero.transform.position;
             float back = ParkPlan.VanX - ParkPlan.VanLength * 0.5f, vz = ParkPlan.VanZ;
             var hingeR = hnHingeR != null ? hnHingeR.position : ParkPlan.VanHingeR;
@@ -247,7 +248,14 @@ namespace ProjectInk
         {
             // StoryArena's own Handler (no van to come out of): his phases all the same
             if (handler == null && arBoss != null && arBoss.Alive && arBoss.Handler) { handler = arBoss; if (handlerStage == 0) handlerStage = 1; }
-            if (hnComing || handler == null || !handler.Alive) return;
+            if (hnComing)
+            {
+                // (a watch on the entrance: whatever became of it, never a hero held or a man left in the van)
+                hnWatch += StoryDt;
+                if (hnWatch > 12f) HnLetLoose();
+                return;
+            }
+            if (handler == null || !handler.Alive) return;
             // let go short of the lane (the hero walked up to him): into it over a stride or two
             if (Time.time < hnLaneUntil && !handler.IsDown && !handler.Carried && !handler.HoldingHero)
             {
@@ -270,6 +278,22 @@ namespace ProjectInk
             handlerStage = 0;
             hnLaneUntil = 0f;
             HnVanBack();
+        }
+
+        /// <summary>The entrance cut short: he's in the fight where he stands, on the ground, the hero's hands back.</summary>
+        void HnLetLoose()
+        {
+            if (hnEntrance != null) { StopCoroutine(hnEntrance); hnEntrance = null; }
+            hnComing = false;
+            HnLetGo();
+            if (handler == null || !handler.Alive) return;
+            var p = handler.transform.position;
+            p.y = 0f;
+            p.z = Mathf.Min(p.z, 0.2f);
+            handler.PuppetPose(p);
+            handler.FaceTowards(hero.transform.position.x);
+            handler.PuppetRelease();
+            if (handlerStage == 0) handlerStage = 1;
         }
 
         /// <summary>The hero's hands and the camera back, if the entrance has them.</summary>
@@ -303,6 +327,9 @@ namespace ProjectInk
                 hnHingeR = Find("VanDoorRHinge");
                 if (hnHingeR != null) { hnRestR = hnHingeR.localRotation; hnSignR = HnOpenSign(hnHingeR, -1f); }
             }
+            // both doors there and hung on their hinges (a hinge with no door under it would leave the door shut)
+            hnDoorsOk = hnHingeL != null && hnHingeR != null &&
+                        hnHingeL.GetComponentInChildren<MeshFilter>() != null && hnHingeR.GetComponentInChildren<MeshFilter>() != null;
             if (hnDoorway == null)
             {
                 // the dark of the load space, seen once the doors are open (the baked van is closed behind them): just

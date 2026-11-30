@@ -75,7 +75,7 @@ namespace ProjectInk
             foreach (var t in Throwable.All) if (t != null && Mathf.Abs(t.transform.position.x - x) < 1.0f && Mathf.Abs(t.transform.position.z) < 1.2f) return false;
             foreach (var s in Swingable.All) if (s != null && Mathf.Abs(s.Grip.x - x) < gap) return false;
             foreach (var p in SetPiece.All) if (p != null && Mathf.Abs(p.transform.position.x - x) < gap && Mathf.Abs(p.transform.position.z) < 1.2f) return false;
-            foreach (var g in GlassTable.FindObjectsByType<GlassTable>(FindObjectsSortMode.None)) if (Mathf.Abs(g.transform.position.x - x) < gap) return false;
+            foreach (var g in Object.FindObjectsByType<GlassTable>()) if (Mathf.Abs(g.transform.position.x - x) < gap) return false;
             if (wd != null)
                 foreach (var k in new[] { SpawnKind.RightDoor, SpawnKind.LeftDoor })
                 {
