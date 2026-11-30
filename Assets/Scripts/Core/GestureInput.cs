@@ -746,6 +746,14 @@ namespace ProjectInk
             queue.Clear();
         }
 
+#if ENABLE_INPUT_SYSTEM
+        void DemoPress(Vector2 pos)
+        {
+            if (IsBlocked(pos)) LastButtonTap = pos;
+            else RealPressAt = UnityEngine.Time.unscaledTime;
+        }
+#endif
+
         void UpdateSim()
         {
             for (int i = 0; i < Sim.Length; i++)
@@ -765,13 +773,16 @@ namespace ProjectInk
             keyAxis = 0f;
             FlushPair();
             UpdateSim();
+            // while the demonstration has the hands, a real press is still a press on a button (the HUD's pause and ?
+            // read LastButtonTap, which only TouchBegan wrote, so they did nothing during WATCH); anywhere else it
+            // only pulses WATCH's bars
 #if ENABLE_INPUT_SYSTEM
             if (Demo)
             {
                 foreach (var t in ETouch.activeTouches)
-                    if (t.phase == UnityEngine.InputSystem.TouchPhase.Began && !IsBlocked(t.screenPosition)) RealPressAt = UnityEngine.Time.unscaledTime;
+                    if (t.phase == UnityEngine.InputSystem.TouchPhase.Began) DemoPress(t.screenPosition);
                 var dm = Mouse.current;
-                if (dm != null && dm.leftButton.wasPressedThisFrame && !IsBlocked(dm.position.ReadValue())) RealPressAt = UnityEngine.Time.unscaledTime;
+                if (dm != null && dm.leftButton.wasPressedThisFrame && ETouch.activeTouches.Count == 0) DemoPress(dm.position.ReadValue());
             }
 #endif
             if (!Demo) {

@@ -242,11 +242,13 @@ namespace ProjectInk
             return new Rect(v.Cx - half, v.t + BandY, half * 2f, BandH);
         }
 
-        /// <summary>Where the guides go: under the band, inside the safe area, clear of the corner brackets.</summary>
+        /// <summary>Where the guides go: under the band, inside the safe area, clear of the corner brackets and of
+        /// WATCH's bottom bar (a tenth of the height: the film's mark sits in it).</summary>
         public static Rect Action(View v)
         {
             float top = v.t + ActionTop, m = BracketInset + BracketThick + 4f;
-            return new Rect(v.l + m, top, v.w - v.l - v.r - 2f * m, Mathf.Max(40f, v.Bottom - m - top));
+            float bottom = Mathf.Min(v.Bottom - m, v.h * 0.9f - 6f);
+            return new Rect(v.l + m, top, v.w - v.l - v.r - 2f * m, Mathf.Max(40f, bottom - top));
         }
 
         /// <summary>The biggest size (from `max` down to `min`) at which the text fits the width.</summary>
@@ -343,7 +345,10 @@ namespace ProjectInk
             if (IsTrack(g))
             {
                 var d = b - a;                                                // (its way and length kept as the start moves in)
-                if (g != Gest.DrawOut && !IsSlide(g)) a = ClampIn(a, Z, T * 0.55f);   // (a slide starts under the held finger)
+                // the start inside (its rings), and far enough in across the track's way for the arrowhead's barbs
+                var ud = d.sqrMagnitude > 1f ? d.normalized : Vector2.right;
+                float mx = T * (0.55f + 0.35f * Mathf.Abs(ud.y)), my = T * (0.55f + 0.35f * Mathf.Abs(ud.x));
+                if (g != Gest.DrawOut && !IsSlide(g)) a = ClampIn(a, Z, mx, my);   // (a slide starts under the held finger)
                 float L = d.magnitude;
                 if (L < 1f) { b = a; return; }
                 var u = d / L;
@@ -357,6 +362,12 @@ namespace ProjectInk
                     tMax = Mathf.Min(tMax, Reach(a, u, -n * T * 0.85f, Z, 2f));
                 }
                 float minLen = Mathf.Min(L, v.h * (IsSlide(g) ? 0.09f : 0.12f));      // (a slide needs 7% of the height)
+                if (tMax < minLen && g != Gest.DrawOut && !IsSlide(g))
+                {
+                    // no room for a sure swipe ahead: start it further back instead (the start stays inside)
+                    a = ClampIn(a - u * (minLen - tMax), Z, T * 0.55f);
+                    tMax = Mathf.Min(minLen, Reach(a, u, u * T * 0.95f, Z, 2f));
+                }
                 b = a + u * Mathf.Max(tMax, minLen);
                 return;
             }
@@ -377,8 +388,9 @@ namespace ProjectInk
             }
         }
 
-        static Vector2 ClampIn(Vector2 p, Rect z, float m) =>
-            new Vector2(Mathf.Clamp(p.x, z.xMin + m, Mathf.Max(z.xMin + m, z.xMax - m)), Mathf.Clamp(p.y, z.yMin + m, Mathf.Max(z.yMin + m, z.yMax - m)));
+        static Vector2 ClampIn(Vector2 p, Rect z, float m) => ClampIn(p, z, m, m);
+        static Vector2 ClampIn(Vector2 p, Rect z, float mx, float my) =>
+            new Vector2(Mathf.Clamp(p.x, z.xMin + mx, Mathf.Max(z.xMin + mx, z.xMax - mx)), Mathf.Clamp(p.y, z.yMin + my, Mathf.Max(z.yMin + my, z.yMax - my)));
 
         /// <summary>How far along u from a the point (a + u t + off), widened by m, stays inside z.</summary>
         static float Reach(Vector2 a, Vector2 u, Vector2 off, Rect z, float m)

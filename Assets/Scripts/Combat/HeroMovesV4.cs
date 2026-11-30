@@ -27,6 +27,11 @@ namespace ProjectInk
 
         bool MovesV4 => Contact && body != null && body.Has("sprint");
         bool crouching;
+        /// <summary>When the crouch was last held (game time): let go, he stays down for CrouchLinger.</summary>
+        float crouchHeldAt = -9f;
+        /// <summary>How long he stays crouched after the crouching finger lifts, so the tap on a man's back can be made
+        /// with that same thumb (or a mouse: one pointer). It ended on the lift, so that tap always found him standing.</summary>
+        const float CrouchLinger = 0.8f;
         float holdTime, idleCheckAt, traverseFrom, traverseTo;
         float stepGoal = float.NaN, stepLastX, stepStuck, walkLastX, walkBlocked;
         /// <summary>Pushing a way he can't go (the story's walks finish on it rather than wait for ever).</summary>
@@ -189,6 +194,18 @@ namespace ProjectInk
                 if (body.CurrentName != clip) body.Play(clip, crouching ? 0.15f : 0.2f, true, 1f);
                 if (moving) body.SetSpeed(Mathf.Clamp(Mathf.Abs(velocity.x) / SneakSpeed, 0.4f, 1.4f));
                 crouching = true;
+                crouchHeldAt = Time.time;
+                return;
+            }
+            // the crouching finger let go: he stays down a moment, still, so a tap on his back (the silent takedown,
+            // HeroFarV4.TryTakedown, which needs him crouched) can follow with the same thumb; walking, or the moment
+            // passing, stands him up. (Game time: the training ground's freeze holds him down while it waits for the tap.)
+            if (crouching && Grounded && Time.time - crouchHeldAt < CrouchLinger && Mathf.Abs(Axis) < 0.01f && float.IsNaN(stepGoal))
+            {
+                running = false;
+                velocity.x = Mathf.MoveTowards(velocity.x, 0f, 6f * dt);
+                string still = KatanaMode && body.Has((RodMode ? "rod_" : "katana_") + "crouch") ? (RodMode ? "rod_" : "katana_") + "crouch" : "crouch_idle";
+                if (body.CurrentName != still) body.Play(still, 0.15f, true, 1f);
                 return;
             }
             if (crouching) { crouching = false; body.Play(IdleClip, 0.25f); }
