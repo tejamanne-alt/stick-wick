@@ -51,6 +51,7 @@ namespace ProjectInk
                 }
             }
             kLevel = -1;
+            KesselCamera();
         }
 
         /// <summary>Into a level: its bounds, its checkpoint, its banner; at a resume the hero is put at its start.</summary>
@@ -160,6 +161,28 @@ namespace ProjectInk
             Sound.Music("storm", 0.45f, true, 3f);
             Sound.Play(Sfx.WaveClear, 0.6f);
             if (director != null) director.ShowBanner("CLEAR", 1.0f);
+        }
+
+        /// <summary>The play camera on Kessel Hill: where a level ends at a flight of stairs (its foot or its head, open
+        /// set: more of the hill), the shot may see the lane on past the end. It stopped at the end's back-wall line,
+        /// which left the lane's view ending 1.6 m inside the level: the hero, put 0.4 m in at a stair's foot (the tower
+        /// stair, the wall walk, the great stair), stood half off the left of the screen with the empty flank of the
+        /// stair filling the rest, and the men at the foot were cut off beside him. Off Kessel Hill: no slack.</summary>
+        void KesselCamera()
+        {
+            bool on = kLevel >= 0 && hero != null;
+            // and a man knocked down the flight against the level's limit there stops at it: there is no wall to splat on
+            Enemy.OpenLimit = on ? (w, x) => StairAtEnd(x) : null;
+            if (cam == null) return;
+            if (!on) { cam.SetLaneSlack(0f, 0f); return; }
+            cam.SetLaneSlack(StairAtEnd(hero.arenaMinX) ? 1.6f : 0f, StairAtEnd(hero.arenaMaxX) ? 1.6f : 0f);
+        }
+
+        static bool StairAtEnd(float x)
+        {
+            foreach (var s in KesselPlan.Stairs)
+                if (x >= Mathf.Min(s.x0, s.x1) - 1.5f && x <= Mathf.Max(s.x0, s.x1) + 1.5f) return true;
+            return false;
         }
 
         /// <summary>Every frame, while a level runs (from UpdateFortress).</summary>
@@ -940,6 +963,7 @@ namespace ProjectInk
             Sound.Music("storm", 0.3f, true, 1.5f);
             indoors = false;
             kLevel = -1;
+            KesselCamera();
         }
 
         float telescopeAt;

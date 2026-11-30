@@ -137,6 +137,14 @@ namespace ProjectInk
         // still hold a man at either end of it.
         float frameRadius = float.PositiveInfinity, maxDistance2 = float.PositiveInfinity, boundsSlack;
 
+        // past one end of the zone, the fight lane itself (not the back wall) may show this far: where the zone's end is
+        // open set (the foot of a stair, more of the hill), not a wall. Measured at the back wall, the zone's limit
+        // left the lane's own view ending ~1.6 m INSIDE it (backZ x the half-width's slope), so a man at the limit, or
+        // the hero put 0.4 m inside it at a stair's foot, stood half off the screen
+        float laneSlackLo, laneSlackHi;
+        /// <summary>Let the shot see the fight lane `lo`/`hi` metres past the zone's ends (0: the walls hold).</summary>
+        public void SetLaneSlack(float lo, float hi) { laneSlackLo = Mathf.Max(0f, lo); laneSlackHi = Mathf.Max(0f, hi); }
+
         /// <summary>Fight mode's framing on (or back to the story's and the Tower's).</summary>
         public void FightFraming(bool on)
         {
@@ -161,6 +169,8 @@ namespace ProjectInk
             // the furthest it may pull back: the whole building from wall to wall, and no further (the
             // walls win over minDistance: in a small room the camera comes in rather than see outside)
             float wallLo = WallLo - boundsSlack, wallHi = WallHi + boundsSlack;
+            if (laneSlackLo > 0f && !float.IsNaN(boundMinX)) wallLo = Mathf.Min(wallLo, boundMinX - laneSlackLo - backZ * tanH);
+            if (laneSlackHi > 0f && !float.IsNaN(boundMaxX)) wallHi = Mathf.Max(wallHi, boundMaxX + laneSlackHi + backZ * tanH);
             float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (wallHi - wallLo) * 0.5f / tanH) - backZ;
             dMax = Mathf.Min(Mathf.Max(dMax, 4f), maxDistance2);
             float dMin = Mathf.Min(minDistance, dMax);
