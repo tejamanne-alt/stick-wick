@@ -30,6 +30,9 @@ namespace ProjectInk
         static readonly int[] FortCaps = { 3, 3, 3, 3 };
 
         int fZone = -1, fQueued, wardenStage;
+        /// <summary>The chapter's combo tip (TIMBER: the Warden's) has no place on the last roof: Voss's duel is sword on
+        /// sword (HeroFarV4.FarTick).</summary>
+        public bool NoChapterCombo => fZone >= 6;
         bool fReady, fClear, storm, fBlackout, indoors;
         float fNextSpawn, fDone = -1f, fGoUntil, nextStrike, fortTitleAt = -1f, lastBigHit = -10f, lensRain;
         readonly List<Enemy> fortMen = new List<Enemy>();
@@ -169,6 +172,7 @@ namespace ProjectInk
         void Strike(float strength = 1f, float thunderDelay = 0.3f)
         {
             Lightning(strength, 1f, thunderDelay);
+            if (strength >= 0.9f) MayaFlinch(0.6f + thunderDelay);         // (on the last roof: the child in the doorway ducks)
             var c = Camera.main;
             if (LightningSwap.Instance != null && c != null)
             {

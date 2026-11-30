@@ -53,15 +53,17 @@ namespace ProjectInk
         {
             if (Contact && cue == null) { cue = gameObject.AddComponent<OpeningCue>(); cue.hero = this; }
             KatanaTick();
-            if (!chapterComboShown && Contact && !Alone)
+            // the chapter's combo, once, at its first fight: per boss, not per scene (Story_Fortress is the Warden's AND
+            // Voss's roof: TIMBER over a sword duel was wrong). Short: it is one line on a phone
+            if (!chapterComboShown && Contact && !Alone && !(StoryIntro.Instance != null && StoryIntro.Instance.NoChapterCombo))
             {
                 chapterComboShown = true;
                 string scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
                 ChapterCombo = scene == "Story_Warehouse" ? "BOXER'S FOUR" : scene == "Story_Street" ? "DUTCH TWO-AND-LOW"
                              : scene == "Story_Home" ? "CLOSE QUARTERS" : scene == "Story_Backyard" ? "COUNTER" : scene == "Story_Fortress" ? "TIMBER!" : null;
-                string how = scene == "Story_Warehouse" ? "TAP HIGH ×4" : scene == "Story_Street" ? "HIGH, HIGH, LOW (KICKING RANGE): THE DRIVER IS A BOXER, CHOP HIS LEGS"
-                           : scene == "Story_Home" ? "UP CLOSE: HIGH ×3, THE ELBOWS: THE ROOMS ARE NARROW" : scene == "Story_Backyard" ? "SWIPE AWAY AS HE SWINGS, THEN TAP HIGH: MAKE THE HANDLER MISS"
-                           : scene == "Story_Fortress" ? "LOW, LOW (HIS LEG GOES), THEN HIGH: THE WARDEN FALLS LIKE A TREE" : null;
+                string how = scene == "Story_Warehouse" ? "TAP HIGH ×4" : scene == "Story_Street" ? "HIGH, HIGH, LOW: CHOP HIS LEGS"
+                           : scene == "Story_Home" ? "UP CLOSE: HIGH ×3" : scene == "Story_Backyard" ? "SWIPE AS HE SWINGS, THEN HIGH"
+                           : scene == "Story_Fortress" ? "LOW, LOW, THEN HIGH" : null;
                 if (ChapterCombo != null && WaveDirector.Instance != null) WaveDirector.Instance.ShowBanner("THIS CHAPTER  ·  " + ChapterCombo + "  ·  " + how, 4.0f);
             }
             if (GestureInput.Instance != null) GestureInput.HoldOnArmed = carried != null && carried.kind == PropKind.Chain && MovesV4;
