@@ -2936,3 +2936,17 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Preview:** `docs/previews/v4/fin_driver.png`.
   - **Not yet in the game:** DriverFinale is to be mirrored and to play fin_driver_hold in place of kneel_hold
     (code, separate).
+- **THE LAST FARE in the game** (the Driver: chapter 2's street and his fight-mode round).
+  - **The finisher:** END IT, then the duck under his overhand, which spins him round; the rear waist lock; the release
+    German suplex onto the asphalt (held in slow motion); the roll through, up onto a knee on his thigh, a fist really in
+    his collar.
+  - **The hand-over is a cut:** both are moved on by their end shifts (his scaled ×1.12), turned round at once
+    (`Fighter.SetFacingNow`, `ClipPlayer.StopTurn`, never an eased spin), and cut into `lie_up` and `fin_driver_hold`, a
+    breathing loop of the grip in step with his heave.
+  - **The interrogation (DriverFinale)** now plays from there, the other way round: the hero at his feet's side, and
+    every shot mirrored with it.
+    - The close shot is on the real grip at his collar. It used to look at the old `kneel_hold` fist, which hung in the
+      air over his knees.
+    - After the interrogation the hero runs off past his feet.
+  - The finisher player gained an ordered shot list (`shots`) and cut-and-flip endings (`cutAtEnd`, `flips`), and a miss
+    or a duck doesn't flash.

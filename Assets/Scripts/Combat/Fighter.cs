@@ -102,6 +102,16 @@ namespace ProjectInk
             transform.rotation = Quaternion.Euler(0f, Facing > 0 ? 0f : 180f, 0f);
         }
 
+        /// <summary>Face that way at once, no eased turn: for a clip that has already turned the body (a finisher that
+        /// ends with him round the other way), cut straight into a clip made facing the new way.</summary>
+        public void SetFacingNow(int dir)
+        {
+            facingSet = true;
+            Facing = dir >= 0 ? 1 : -1;
+            transform.rotation = Quaternion.Euler(0f, Facing > 0 ? 0f : 180f, 0f);
+            if (body != null) body.StopTurn();
+        }
+
         /// <summary>A shove from the world (a gust of wind on the wall walk, a rolling barrel).</summary>
         public void Push(float vx) { velocity.x += vx; }
 

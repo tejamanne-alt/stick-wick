@@ -120,6 +120,9 @@ namespace ProjectInk
             };
         }
 
+        /// <summary>No turn in progress: the body faces the way the parent does at once.</summary>
+        public void StopTurn() { turnOffset = 0f; }
+
         /// <summary>The parent just turned round instantly: ease the body round instead.</summary>
         public void EaseTurn(float degrees)
         {

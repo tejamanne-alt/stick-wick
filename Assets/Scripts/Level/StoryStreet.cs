@@ -410,7 +410,7 @@ namespace ProjectInk
             driver.Puppet();
             driver.PuppetPose(at);
             driver.SetFacing(-1);
-            Enemy.StoryFinale = EndIt((e, hit) => { if (driverStage < 5) { driverStage = 5; StartCoroutine(DriverFinale(e)); } });
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(DriverFinish(e)));        // END IT, THE LAST FARE (Finishers.cs), then DriverFinale
         }
 
         IEnumerator DriverArrives(bool cut)
@@ -832,21 +832,31 @@ namespace ProjectInk
             yield return RealWait(0.8f);
             hero.CinePuppet();
             d.Puppet();
-            // on the ground clear of the wreck (him kneeling at his left) and of the bus (his legs to his right)
-            float dx = Mathf.Clamp(d.transform.position.x, carWrecked ? StreetPlan.WreckClearX + 1.4f : SZ0(3) + 3f, StreetPlan.LaneX1 - 1.4f);
-            d.PuppetPose(new Vector3(dx, 0f, 0f));
-            d.SetFacing(-1);
-            d.PuppetPlay(d.body.Has("lie_up") ? "lie_up" : "lie", 0.2f);
-            hero.CinePose(new Vector3(dx - 0.85f, 0f, 0f));
-            hero.SetFacing(1);
-            if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.2f);
+            // on the ground clear of the wreck (him kneeling at his left) and of the bus (his legs to his right). After THE
+            // LAST FARE they're already there, the other way round (it threw him over the hero): kneeling on his thigh,
+            // a fist really in his collar (fin_driver_hold), at his feet's side; the shots turn with them (m)
+            float dx;
+            if (driverFinished) dx = d.transform.position.x;
+            else
+            {
+                dx = Mathf.Clamp(d.transform.position.x, carWrecked ? StreetPlan.WreckClearX + 1.4f : SZ0(3) + 3f, StreetPlan.LaneX1 - 1.4f);
+                d.PuppetPose(new Vector3(dx, 0f, 0f));
+                d.SetFacing(-1);
+                d.PuppetPlay(d.body.Has("lie_up") ? "lie_up" : "lie", 0.2f);
+                hero.CinePose(new Vector3(dx - 0.85f, 0f, 0f));
+                hero.SetFacing(1);
+                if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.2f);
+            }
+            float m = -d.Facing;                                  // +1 as first laid out (he faced -1); -1 turned round
             barsPx = 92f;
             Sound.Play(Sfx.Cloth, 1f, d.Chest);
             Sound.Play(Sfx.Breath, 0.8f, hero.Chest, 0.9f);
             var dh = HeadOf(d);
-            System.Action close = () => EndShot(new Vector3(dx - 0.2f, 0.9f, -2.2f), new Vector3(dx - 0.3f, 0.6f, 0f), 34f);
-            System.Action onHim = () => EndShot(new Vector3(dx + 1.4f, 0.7f, -1.4f), dh != null ? dh.position : d.Chest, 30f);
-            System.Action onYou = () => EndShot(new Vector3(dx + 0.6f, 1.0f, -1.6f), HeadC(), 28f);
+            // the grip, between his collar and the hero's fist; his face from beyond his head; the hero's face from there
+            float grip = driverFinished ? 0.25f : -0.3f;           // (his collar is 0.25 towards his head; the old kneel_hold fist hung over his knees)
+            System.Action close = () => EndShot(new Vector3(dx + m * (grip + 0.1f), 0.9f, -2.2f), new Vector3(dx + m * grip, 0.55f, 0f), 34f);
+            System.Action onHim = () => EndShot(new Vector3(dx + m * 1.4f, 0.7f, -1.4f), dh != null ? dh.position : d.Chest, 30f);
+            System.Action onYou = () => EndShot(new Vector3(dx + m * 0.6f, 1.0f, -1.6f), HeadC(), 28f);
             yield return Hold(1.0f, close);
             Say("THE DRIVER", "You'd sit in the back and never say a word.", 3.4f, dh);
             yield return Hold(3.6f, onHim);

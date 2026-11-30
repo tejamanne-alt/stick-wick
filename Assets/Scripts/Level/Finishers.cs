@@ -41,6 +41,12 @@ namespace ProjectInk
             /// <summary>Which side of the hero the boss must be on (+1 / -1; 0: as they stand). Voss: towards the broken
             /// edge, where the story drives him next. With a side forced, the boss stays put and the hero is placed.</summary>
             public int bossSide;
+            /// <summary>Its shots in order: (from frame, 0 over his shoulder / 1 in close / 2 wide side on). Null: shoulder,
+            /// then close at closeAt, then wide at wideAt.</summary>
+            public int[] shots;
+            /// <summary>Both clips end exactly on their next clips' first frames (a cut, not a blend), and `flips`: with each
+            /// body turned round from its root (set at once, never eased).</summary>
+            public bool cutAtEnd, flips;
         }
 
         static readonly Dictionary<string, FinSpec> Fins = new Dictionary<string, FinSpec>
@@ -67,6 +73,15 @@ namespace ProjectInk
                                new FinHit(27, Sfx.PunchLight, 4, 0.05f, Sfx.Cloth),
                                new FinHit(35, Sfx.PunchLight, 5, 0.06f, Sfx.Cloth),
                                new FinHit(46, Sfx.CineHit, 16, 0.3f, Sfx.PunchHeavy, 0.22f, 1.2f, true) } } },
+            // THE LAST FARE: under his overhand (it spins him round), the rear waist lock, the release German suplex onto
+            // the asphalt, the roll through and up onto a knee on his thigh, a fist in his collar: the interrogation's
+            // own hold (fin_driver_hold), the two of them turned round from where they stood
+            { "driver", new FinSpec { name = "THE LAST FARE", clip = "fin_driver", vclip = "fin_driver_v", dist = 1.2f, handOver = 76,
+                shots = new[] { 0, 0, 16, 2, 50, 1 }, vnext = "lie_up", hnext = "fin_driver_hold", cutAtEnd = true, flips = true,
+                hits = new[] { new FinHit(12, Sfx.WhooshBig, 0, 0f),
+                               new FinHit(22, Sfx.Cloth, 3, 0.04f),
+                               new FinHit(39, Sfx.BodyFall, 16, 0.36f, Sfx.CineHit, 0.25f, 1.2f, true),
+                               new FinHit(62, Sfx.Cloth, 4, 0.05f, Sfx.Breath) } } },
         };
 
         bool finOn;
@@ -126,8 +141,8 @@ namespace ProjectInk
                     var at = b.Chest;
                     Sound.Play(h.sfx, 1.1f, at);
                     if (h.sfx2.HasValue) Sound.Play(h.sfx2.Value, 0.8f, at, 0.9f);
-                    b.PuppetFlash();
-                    if (tc != null) { tc.HitStop(h.stop); if (h.slow > 0f) tc.SlowMo(h.slow, h.slowFor); }
+                    if (h.stop > 0) b.PuppetFlash();                                   // (a miss, a duck: no flash)
+                    if (tc != null) { if (h.stop > 0) tc.HitStop(h.stop); if (h.slow > 0f) tc.SlowMo(h.slow, h.slowFor); }
                     if (cam != null && h.shake > 0f) cam.Shake(h.shake, 0.2f);
                     if (h.flash && fx != null) fx.ImpactFlash(0.08f);
                     if (h.flash) StreakFx.Sparks(at, new Vector3(side, 0.3f, 0f), 14, 7f);
@@ -149,6 +164,16 @@ namespace ProjectInk
             var he = hero.body.Current;
             var be = b.body.Current;
             float hs = he != null ? he.endShift : 0f, bs = be != null ? be.endShift * b.transform.localScale.x : 0f;
+            if (s.cutAtEnd)
+            {
+                // both land exactly on their next clips: moved on, turned round at once if the clip turned them, a cut
+                hero.CinePose(hero.transform.position + Vector3.right * hero.Facing * hs);
+                b.PuppetPose(b.transform.position + Vector3.right * b.Facing * bs);
+                if (s.flips) { hero.SetFacingNow(-hero.Facing); b.SetFacingNow(-b.Facing); }
+                if (b.body.Has(s.vnext)) b.body.Play(s.vnext, 0f, true, 1f, true);
+                if (hero.body.Has(s.hnext)) hero.body.Play(s.hnext, 0f, true, 1f, true);
+                yield break;
+            }
             var a = StartCoroutine(ShiftInto(b, b.Facing * bs, s.vnext, 0.15f));
             yield return ShiftInto(hero, hero.Facing * hs, hero.body.Has(s.hnext) ? s.hnext : "idle", 0.3f);
             yield return a;
@@ -202,7 +227,21 @@ namespace ProjectInk
             if (vossStage < 5) vossStage = 5;
         }
 
-        bool wardenFinished, vossFinished;
+        bool wardenFinished, vossFinished, driverFinished;
+
+        /// <summary>Chapter 2: END IT, THE LAST FARE, then the interrogation from the hold it ends in (DriverFinale).</summary>
+        IEnumerator DriverFinish(Enemy b)
+        {
+            var s = FinFor("driver", b);
+            if (s != null)
+            {
+                foreach (var e in Enemy.All.ToArray()) if (e != null && e != b && e.Alive) e.PuppetDie();
+                yield return PlayFinisher(b, s);
+                yield return FinSettle(b, s);
+                driverFinished = true;
+            }
+            if (driverStage < 5) { driverStage = 5; StartCoroutine(DriverFinale(b)); }
+        }
 
         /// <summary>The finisher's three shots: over the hero's shoulder at the boss, in close on the two of them, wide side on.</summary>
         void FinShot(Enemy b, int side, float frame, FinSpec s)
@@ -213,8 +252,10 @@ namespace ProjectInk
             var mid = (hp + bp) * 0.5f;
             float sc = b.transform.localScale.y;
             Vector3 pos, look; float fov;
-            if (frame < s.closeAt) { pos = hp + new Vector3(-side * 1.2f, 1.35f, -1.7f); look = bp + Vector3.up * 1.15f * sc; fov = 36f; }
-            else if (frame < s.wideAt) { pos = mid + new Vector3(-side * 0.25f, 0.85f, -2.5f); look = mid + new Vector3(side * 0.2f, 0.95f * sc, 0f); fov = 38f; }
+            int kind = frame < s.closeAt ? 0 : frame < s.wideAt ? 1 : 2;
+            if (s.shots != null) for (int i = 0; i + 1 < s.shots.Length; i += 2) if (frame >= s.shots[i]) kind = s.shots[i + 1];
+            if (kind == 0) { pos = hp + new Vector3(-side * 1.2f, 1.35f, -1.7f); look = bp + Vector3.up * 1.15f * sc; fov = 36f; }
+            else if (kind == 1) { pos = mid + new Vector3(-side * 0.25f, 0.85f, -2.5f); look = mid + new Vector3(side * 0.2f, 0.95f * sc, 0f); fov = 38f; }
             else { pos = mid + new Vector3(0f, 1.15f, -4.4f); look = mid + new Vector3(0f, 1.0f, 0f); fov = 40f; }
             cam.Scripted(pos, look, 1f, fov);
         }
