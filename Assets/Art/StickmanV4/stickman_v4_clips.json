@@ -2792,7 +2792,7 @@
       "file": "StickmanV4_far.fbx"
     },
     {
-      "name": "cf_into",
+      "name": "cf_stepup",
       "frames": 56,
       "fps": 30,
       "loop": false,
@@ -2804,26 +2804,26 @@
       "file": "StickmanV4_far.fbx"
     },
     {
-      "name": "cf_into_a_v",
+      "name": "cf_stepup_a_v",
       "frames": 56,
       "fps": 30,
       "loop": false,
       "hitFrame": -1,
       "loadFrame": -1,
       "reach": 0.0,
-      "endShift": 1.36,
+      "endShift": -0.6,
       "v4": true,
       "file": "StickmanV4_far.fbx"
     },
     {
-      "name": "cf_into_b_v",
+      "name": "cf_stepup_b_v",
       "frames": 56,
       "fps": 30,
       "loop": false,
       "hitFrame": -1,
       "loadFrame": -1,
       "reach": 0.0,
-      "endShift": -0.64,
+      "endShift": -0.8,
       "v4": true,
       "file": "StickmanV4_far.fbx"
     },

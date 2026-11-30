@@ -418,10 +418,10 @@ def settled(spec):
 # the men who end on the floor: on the back (lie) or on the face (prone)
 LIE_ENDS = ("plum_knee_v", "sweep_v", "reap_v", "hip_throw_v", "shoulder_throw_v", "suplex_v", "body_slam_v", "lock_slam_v",
             "lock_suplex_v", "spear_v", "head_scissors_v", "german_suplex_v", "takedown_choke_v", "crossfire_a_v", "crossfire_b_v",
-            "cf_knees_a_v", "cf_knees_b_v", "cf_split_a_v", "cf_into_a_v", "cf_into_b_v", "cut_down_back",
+            "cf_knees_a_v", "cf_knees_b_v", "cf_split_a_v", "cf_stepup_b_v", "cut_down_back",
             "rod_cf_ends_a_v", "rod_cf_scythe_a_v", "rod_cf_scythe_b_v", "rod_cf_windup_b_v", "rod_cf_shoulder_b_v",
             "katana_cf_rise_a_v")
-PRONE_ENDS = ("ddt_v", "guillotine_drop_v", "armbar_drop_v", "cf_split_b_v", "cut_down", "rod_cf_ends_b_v", "rod_cf_windup_a_v",
+PRONE_ENDS = ("ddt_v", "cf_stepup_a_v", "guillotine_drop_v", "armbar_drop_v", "cf_split_b_v", "cut_down", "rod_cf_ends_b_v", "rod_cf_windup_a_v",
               "rod_cf_shoulder_a_v", "katana_cf_line_a_v", "katana_cf_line_b_v", "katana_cf_kneel_a_v", "katana_cf_kneel_b_v",
               "katana_cf_thrust_a_v", "katana_cf_thrust_b_v", "katana_cf_rise_b_v")
 # the ones who go down onto the floor themselves (or a hand, a knee, a head) on the way

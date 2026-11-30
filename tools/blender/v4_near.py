@@ -267,7 +267,7 @@ CLIPS["crossfire_b_v"] = dict(frames=64, hit=None, load=None, loop=False, aim=No
 #   HIGH + HIGH          crossfire      THE CROSSING (above): they hit each other
 #   LOW + LOW            cf_knees       BOTH KNEES: the stamp, the mule kick, the knee, the heel
 #   front HIGH, back LOW cf_split       BOTH AT ONCE: the cross and the back kick on the same frame
-#   front LOW, back HIGH cf_into        ONE INTO THE OTHER: the back elbow, the liver hook, over the hip into him
+#   front LOW, back HIGH cf_stepup      STEPPING STONE: the stamp drops the front man to a knee, a step off his thigh, the spin kick behind
 from v4_clinch import KNEEL, PRONE
 
 
@@ -384,59 +384,91 @@ _cf("cf_split", 50, [
 ], 8, "BOTH AT ONCE: the cross to the front man's jaw and the back kick into the other's gut, on the same frame")
 
 
-# ---- ONE INTO THE OTHER (front LOW, back HIGH): the back elbow into the face behind; the liver hook in
-# front; the front man folds into him, loaded on the hip (o-goshi) and thrown backwards, over, into the
-# other man: both down in a heap.
-_cf("cf_into", 56, [
+# ---- STEPPING STONE (front LOW, back HIGH): the stamp through the front man's knee drops him onto the other
+# knee, his thigh flat; the hero steps up onto it as a stair, drives off it into the air and spins: three
+# quarters of a turn and the stepping leg comes round, the instep through the head of the man behind at the top
+# of it (held: the slow motion), round to face front again, down on the kicking foot, the other, guard. The man
+# behind is spun round by it and goes over backwards; the one in front, driven down by the step, falls on his face.
+# The spin turns the near (R) side forward (tw +): at 270 degrees the right side faces the man behind and the hero
+# faces the camera. Legs and arms in the air are given in the body's own turn (their yaw = the spin + their own).
+def _turned(pose, deg):
+    """A pose turned deg about the vertical, every twist and yaw with it (numbers kept continuous for the keys)."""
+    p = dict(pose)
+    for k in ("tw_hips", "tw_spine", "tw_spine_mid", "tw_chest", "tw_neck", "tw_head",
+              "yw_uaL", "yw_faL", "yw_uaR", "yw_faR", "yw_thL", "yw_shL", "yw_thR", "yw_shR", "yw_ftL", "yw_ftR"):
+        p[k] = p.get(k, 0.0) + deg
+    return p
+
+
+def _air(phi, hx, hz, lean, legR, legL, armR, armL, head=0.0, fpR=-14.0):
+    """The hero in the air, spun phi: his trunk leaning `lean` degrees towards +x (away from the man behind), each
+    limb (side-plane angle, its own yaw in his frame) for the upper and the lower bone."""
+    (thR, ywR, shR, yw2R), (thL, ywL, shL, yw2L) = legR, legL
+    (uaR, ywaR, faR, ywfR), (uaL, ywaL, faL, ywfL) = armR, armL
+    a = 180 - lean
+    return P(hx=hx, hz=hz, hips=a, spine=a - 6, spine_mid=a - 10, chest=a - 14, neck=a - 8, head=a + 6 + head,
+             tw_hips=phi, tw_spine=phi + 2, tw_spine_mid=phi + 4, tw_chest=phi + 6, tw_neck=phi + 8, tw_head=phi + 10,
+             thR=thR, yw_thR=phi + ywR, shR=shR, yw_shR=phi + yw2R, fpR=fpR, tpR=fpR, yw_ftR=phi,
+             thL=thL, yw_thL=phi + ywL, shL=shL, yw_shL=phi + yw2L, fpL=40, tpL=30, yw_ftL=phi,
+             uaR=uaR, yw_uaR=phi + ywaR, faR=faR, yw_faR=phi + ywfR, haR=faR, twR=0, fiR=165,
+             uaL=uaL, yw_uaL=phi + ywaL, faL=faL, yw_faL=phi + ywfL, haL=faL, twL=0, fiL=165,
+             clL=(10, 10), clR=(10, 10))
+
+
+ST_STEP = (0.58, 0.525)                # the right ankle on the kneeling man's thigh (x, z): the sole on its top
+ST_HIT = 19
+_cf("cf_stepup", 56, [
     (0, GUARD, "lin"),
-    (3, G(hx=0.02, spine=172, chest=166, head=166, tw_head=40, tw_chest=12, uaR=30, faR=150, fR=(GR[0], 30)), "in"),   # eyes back
-    (5, G(hx=-0.04, spine=176, chest=172, head=168, tw_head=46, tw_chest=-20, tw_hips=-10, uaR=-86, faR=96, fiR=170, yw_uaR=10,
-          fL=(GL[0], 10), fR=(GR[0] - 0.04, 40)), "in3"),                                                      # HIT 1: the rear elbow back into his face
-    (8, G(hz=0.585, spine=170, spine_mid=164, chest=158, neck=150, head=164, tw_hips=-20, tw_chest=-22, uaL=40, faL=120,
-          fL=(GL[0], 10), fR=(GR[0], 44)), "in"),                                                              # round, the level drops
-    (11, G(hz=0.57, spine=166, spine_mid=160, chest=154, neck=148, head=162, tw_hips=12, tw_spine=10, tw_chest=26,
-           hL=(0.6, 0.76), yw_uaL=-34, yw_faL=-50, twL=-10, fiL=170, fL=(GL[0], 34), fR=(GR[0], 40)), "in3"),  # HIT 2: the liver hook
-    (14, G(hx=0.1, hz=0.6, tw_hips=-60, tw_spine=-70, tw_chest=-80, chest=160, fL=(0.36, 20), fR=(0.16, 30), liftR=0.04,
-           hL=(0.5, 0.86), hR=(0.46, 0.8), fiL=110, fiR=110), "in"),                                         # he folds into him: in, turning his back
-    (17, G(hx=0.18, hz=0.56, tw_hips=-150, tw_spine=-160, tw_chest=-170, spine=150, spine_mid=140, chest=126, neck=130, head=140,
-           fL=(0.32, 10), fR=(0.12, 10), hL=(0.44, 0.88), hR=(0.38, 0.78), fiL=120, fiR=120), "in"),         # loaded on the hip
-    (20, G(hx=0.16, hz=0.52, tw_hips=-160, tw_chest=-178, spine=128, spine_mid=118, chest=104, neck=104, head=116,
-           hL=(0.2, 0.6), hR=(0.14, 0.5), fL=(0.32, 0), fR=(0.12, 0)), "in3"),                                  # the pull over, bent double
-    (23, G(hx=0.12, hz=0.56, tw_hips=-150, tw_chest=-170, spine=134, chest=112, neck=110, head=122, hL=(-0.24, 0.32), hR=(-0.28, 0.28),
-           fiL=60, fiR=60, fL=(0.32, 0), fR=(0.12, 0)), "out"),                                                # HIT 3: down onto the other one
-    (30, G(hx=0.1, hz=0.6, tw_hips=-90, tw_chest=-100, spine=160, chest=146, neck=144, head=152, uaL=40, faL=110, uaR=30, faR=100,
-           fL=(0.32, 0), fR=(0.12, 0)), "out"),
-    (42, G(hx=0.08, hz=0.63, tw_hips=-30, tw_chest=-20, head=170, tw_head=-20, uaL=50, faL=120, uaR=20, faR=110,
-           fL=(0.3, 0), fR=(GR[0] + 0.04, 30)), "smooth"),                                                     # turning back round, looking down at them
-    (56, P(GUARD, fL=(0.3, 0), fR=(GR[0] + 0.04, 38)), "smooth"),
+    (3, G(hz=0.63, spine=180, chest=176, thL=82, shL=-30, fpL=10, fR=(GR[0], 24), uaL=40, faL=160, haL=166), "in"),   # the lead knee comes up
+    (5, G(hx=0.02, hz=0.61, spine=186, chest=186, head=170, fL=(0.315, 0.36, -30), fR=(GR[0], 30),
+          uaL=36, faL=164, haL=170, uaR=20, faR=170), "in3"),                                                   # HIT 1: the stamp through his knee
+    (8, G(hx=0.02, hz=0.63, fL=(0.26, 0), fR=(GR[0], 34), spine=172, chest=166, head=160, uaL=44, faL=160), "out"),   # down: he drops onto the other knee
+    (11, G(hx=0.14, hz=0.62, spine=170, chest=164, neck=158, head=162, fL=(0.26, 10), thR=66, shR=-48, fpR=20,
+           uaL=40, faL=156, uaR=40, faR=150, tw_chest=8), "in"),                                               # the weight onto the lead, the right knee comes up
+    (13, G(hx=0.26, hz=0.66, spine=170, spine_mid=166, chest=162, neck=158, head=162, fL=(0.26, 34), fR=(ST_STEP[0], ST_STEP[1], 0),
+           uaL=30, faL=166, haL=170, uaR=36, faR=160, tw_chest=12, tw_head=6), "in"),                                   # STEP: the right foot on his thigh
+    (15, G(hx=0.27, hz=0.86, hips=184, spine=186, spine_mid=186, chest=186, neck=180, head=176, fR=(ST_STEP[0], ST_STEP[1], 10),
+           thL=70, shL=-40, fpL=40, tw_hips=50, tw_spine=52, tw_spine_mid=54, tw_chest=56, tw_neck=58, tw_head=60, yw_thL=50, yw_shL=50,
+           uaL=40, faL=140, uaR=30, faR=150, yw_uaL=50, yw_faL=50, yw_uaR=50, yw_faR=50), "out"),           # up off him, the spin begins
+    (17, _air(170, 0.36, 1.04, 6, (70, -60, 10, -60), (60, 0, -60, 0), (30, 0, 150, 0), (30, 0, 150, 0)), "lin"),   # in the air, tucked, turning
+    (ST_HIT, _air(270, 0.37, 1.08, 34, (93, -90, 93, -90), (-10, 0, -110, 0), (70, 40, 110, 60), (90, 90, 100, 90), head=4), "in3"),   # HIT 2: the instep through his head
+    (22, _air(292, 0.36, 1.07, 32, (94, -90, 94, -90), (-12, 0, -108, 0), (70, 40, 112, 60), (88, 90, 100, 90), head=4), "lin"),   # held at the top
+    (25, _air(335, 0.24, 0.94, 14, (40, -60, -20, -60), (20, 0, -60, 0), (40, 20, 120, 20), (60, 60, 120, 60)), "out"),    # round, coming down
+    (27, _turned(G(hx=0.1, hz=0.7, spine=172, chest=166, head=166, fR=(GR[0], 10), thL=40, shL=-30, fpL=30,
+                   uaL=50, faL=130, uaR=40, faR=140), 360), "in"),                                             # down on the kicking foot
+    (30, _turned(G(hx=0.04, hz=0.59, spine=166, chest=158, neck=152, head=158, fL=(GL[0], 0), fR=(GR[0], 30),
+                   uaL=50, faL=140, uaR=30, faR=150), 360), "out"),                                            # the other: soaking it up
+    (38, _turned(G(hx=0.02, hz=0.62, head=158, tw_head=10, fR=(GR[0], 34)), 360), "smooth"),                 # looking down at the one in front
+    (46, _turned(G(hx=0.0, hz=0.63, head=170, tw_head=-30, fR=(GR[0], 36)), 360), "smooth"),                 # and back at the other
+    (56, _turned(GUARD, 360), "smooth"),
 ], [
     (0, WIND, "smooth"),
-    (6, LUNGE, "in"),
-    (11, P(FOLD, hx=0.1, hz=0.56, spine=140, chest=118, head=118), "out3"),                                   # THE LIVER: folded, falling in on him
-    (14, P(FOLD, hx=0.16, hz=0.58, spine=146, chest=126, head=126, uaL=60, faL=80, uaR=60, faR=80), "in"),
-    (17, G(hx=0.26, hz=0.72, spine=150, spine_mid=140, chest=128, neck=124, head=130, fL=(0.44, 0.14, 40), fR=(0.04, 0.1, 40),
-           uaL=60, faL=80, uaR=70, faR=90), "in"),                                                            # loaded, his feet leaving the floor
-    (20, G(hx=0.72, hz=1.12, hips=60, spine=50, spine_mid=40, chest=30, neck=24, head=20, thL=190, shL=200, thR=170, shR=190,
-           uaL=40, faL=20, uaR=20, faR=0, fiL=30, fiR=30), "in3"),                                            # over the top, upside down
-    (22, G(hx=1.16, hz=0.62, hips=-40, spine=-48, spine_mid=-54, chest=-60, neck=-66, head=-70, thL=170, shL=160, thR=150, shR=140,
-           uaL=150, faL=160, uaR=130, faR=150), "in"),                                                        # down onto the other man
-    (24, P(LIE, hx=1.34, hz=0.12, thL=110, shL=100, thR=96, shR=90), "in3"),
-    (27, P(LIE, hx=1.36, hz=0.16, chest=262, head=256, thL=100, shL=84), "out"),
-    (56, P(LIE, hx=1.36), "smooth"),
+    (3, P(LUNGE, hx=0.0, fL=(GL[0], 0), uaR=24, faR=168, haR=172, uaL=40, faL=150), "in"),
+    (5, G(hx=-0.04, hz=0.54, spine=176, chest=174, neck=168, head=166, uaR=-30, faR=-10, fiR=60, uaL=-24, faL=-6, fiL=60,
+          fL=(GL[0], 20), fR=(GR[0], 40)), "out3"),                                                           # STAMPED: the lead knee bends the wrong way
+    (9, P(KNEEL, hx=-0.3, tpL=0, spine=184, spine_mid=188, chest=190, neck=168, head=146, uaL=10, faL=20, uaR=8, faR=16,
+          fiL=60, fiR=60), "out"),                                                                            # down on the other knee, slumped back, the head bowed
+    (13, P(KNEEL, hx=-0.3, tpL=0, hz=0.385, spine=194, spine_mid=202, chest=212, neck=192, head=164, uaL=10, faL=18, uaR=8, faR=14,
+           fiL=60, fiR=60), "in"),                                                                            # the foot comes down on his thigh: rocked back
+    (16, P(KNEEL, hx=-0.32, tpL=0, hz=0.36, spine=196, spine_mid=204, chest=214, neck=194, head=166, uaL=16, faL=30, uaR=12, faR=26,
+           fiL=40, fiR=40), "in"),                                                                            # driven down and back by the push
+    (24, P(KNEEL, hx=-0.34, tpL=0, hz=0.34, spine=160, spine_mid=150, chest=140, neck=130, head=124, uaL=20, faL=40, uaR=16, faR=36,
+           fiL=40, fiR=40), "in"),                                                                            # and folding forward
+    (28, P(PRONE, hx=-0.46, hz=0.24, hips=126, spine=114, chest=106, head=106, thL=-30, shL=-90, thR=-40, shR=-90), "in"),   # over onto his face
+    (31, P(PRONE, hx=-0.56, hz=0.08), "in3"),
+    (56, P(PRONE, hx=-0.6), "smooth"),
 ], [
     (0, WIND, "smooth"),
-    (3, LUNGE, "in"),
-    (5, G(hx=0.02, spine=188, spine_mid=192, chest=198, neck=210, head=234, tw_head=10, uaL=104, faL=170, uaR=76, faR=150,
-          fiL=30, fiR=30, fL=(GL[0] + 0.06, 0), fR=(GR[0], 30)), "out3"),                                    # ELBOWED: the head snapped back
-    (10, G(hx=-0.1, spine=172, chest=166, neck=168, head=184, hL=(0.14, 1.0), hR=(0.16, 0.98), fiL=60, fiR=60,
-           fL=(GL[0] - 0.02, 0), fR=(GR[0] - 0.08, 30)), "out"),                                             # reeling, the hands to his face
-    (17, G(hx=-0.12, spine=170, chest=164, head=172, hL=(0.18, 1.0), hR=(0.2, 0.98), fiL=80, fiR=80,
-           fL=(GL[0] - 0.04, 0), fR=(GR[0] - 0.1, 30)), "smooth"),
-    (21, G(hx=-0.12, spine=182, chest=186, head=180, uaL=120, faL=150, uaR=110, faR=140, fiL=30, fiR=30,
-           fL=(GL[0] - 0.04, 0), fR=(GR[0] - 0.1, 30)), "in"),                                               # the other man coming over at him: hands up
-    (23, G(hx=-0.34, hz=0.42, hips=206, spine=214, chest=224, neck=226, head=232, uaL=130, faL=160, uaR=120, faR=150,
-           fL=(GL[0] - 0.2, 0.1, 30), fR=(GR[0] - 0.3, 0.1, 30)), "out3"),                                   # FLATTENED under him
-    (26, P(LIE, hx=-0.62, hz=0.074), "in3"),
-    (29, P(LIE, hx=-0.64, hz=0.11, chest=262, head=258), "out"),
-    (56, P(LIE, hx=-0.64), "smooth"),
-], 5, "ONE INTO THE OTHER: the back elbow behind, the liver hook in front, over the hip and thrown into the other man")
+    (8, P(LUNGE, hx=0.02, fL=(GL[0], 0), uaR=24, faR=168, haR=172), "in"),                                   # coming in at his back, the right cocked
+    (14, P(LUNGE, hx=0.04, fL=(GL[0], 0), spine=164, chest=156, head=164, uaR=40, faR=120, uaL=40, faL=70), "smooth"),   # the right starting to come
+    (ST_HIT, G(hx=0.04, hz=0.6, spine=176, chest=178, neck=184, head=196, tw_hips=-10, tw_spine_mid=-24, tw_chest=-40, tw_neck=-50,
+               tw_head=-70, uaL=40, faL=60, uaR=60, faR=96, fiL=30, fiR=30, fL=(GL[0], 0), fR=(GR[0], 40)), "out3"),   # KICKED: the head whipped round
+    (22, G(hx=0.02, hz=0.6, hips=188, spine=192, chest=196, neck=200, head=204, tw_hips=-60, tw_spine=-80, tw_spine_mid=-100,
+           tw_chest=-120, tw_neck=-140, tw_head=-160, uaL=60, faL=70, uaR=50, faR=60, fiL=30, fiR=30,
+           fL=(GL[0], 0), fR=(GR[0], 30)), "out"),                                                             # spun round with it
+    (26, P(LIE, hx=-0.4, hz=0.36, hips=232, spine=236, chest=240, head=244, tw_hips=-30, tw_chest=-50, tw_head=-60,
+           thL=100, shL=100, thR=96, shR=96), "in"),                                                          # and over backwards, unwinding
+    (29, P(LIE, hx=-0.78, hz=0.074), "in3"),
+    (32, P(LIE, hx=-0.8, hz=0.11, chest=262, head=258), "out"),
+    (56, P(LIE, hx=-0.8), "smooth"),
+], 5, "STEPPING STONE: the stamp drops the front man to a knee, a step up off his thigh, the spin and the instep through the other's head")

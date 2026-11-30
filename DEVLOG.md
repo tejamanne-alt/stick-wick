@@ -2732,3 +2732,23 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **The guard's step-in** towards a man now stops at arm's length (0.75 m), on guard, instead of grabbing him.
   - **The shoulder barge** isn't lost: the running finger's slide across at a man too close to fly at (under 1.9 m)
     is the barge, in place of the short rushing punch.
+- **CROSSFIRE: STEPPING STONE replaces ONE INTO THE OTHER** (front LOW + back HIGH; the user's design).
+  - **The move:** the stamp through the front man's knee drops him onto the other knee, slumped back, his thigh
+    flat. The hero steps up onto that thigh as a stair and drives off it into the air, spinning. Three quarters of
+    a turn in, the stepping leg comes round: the instep goes through the head of the man behind, held at the top
+    for the slow motion, the hero facing the camera. Round to face front, down on the kicking foot, then the other,
+    into the guard.
+  - **The men:** the man behind is spun round by the kick and goes over backwards onto `lie`. The one in front,
+    rocked back under the step, folds forward onto his face (`prone`). Both end exactly on those clips' first
+    frames at their endShift (-0.6 front, -0.8 behind; v4_floor's landings).
+  - **The clips:** `cf_stepup`, `cf_stepup_a_v`, `cf_stepup_b_v` (v4_near, StickmanV4_far.fbx), 56 frames. The
+    `cf_into` clips are gone.
+  - **Checked:**
+    - Contacts: at the stamp (f5) the foot is 1.2 cm off his knee; the stepping sole sits 0-1 cm on his thigh
+      (f13-15); at the kick (f19) the instep is 0.8 cm from the head behind, the shin brushing 1.8 cm in.
+    - No limb goes more than 1.3 cm into either man after the opening frames. (The opening guards at 0.6 m overlap
+      10 cm, as in every CROSSFIRE.)
+    - The floor: nothing under it, feet at the rig's usual 6-8 mm.
+  - **Preview:** `docs/previews/v4/cf_stepup.png`, all three together.
+  - **Not yet seen in play:** the game still plays `cf_into` (it falls back to the crossing until the code is
+    changed).
