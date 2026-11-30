@@ -2814,3 +2814,21 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **The measuring kit** (also for the next finishers): the bodies' exact shapes, a signed-distance gap between any
     parts of two men at any scale, and a pair report (`python tools/blender/v4_fin_warden.py`).
   - `v4_lab --preview` now draws a partner at his own scale. Preview: `docs/previews/v4/fin_warden.png`.
+  - The JSON's hitFrame is the big beat (66, THE BELL); its reach is the pair's distance (1.45).
+- **THE STUDENT: Voss's finisher** (`fin_voss` + `fin_voss_v`, `tools/blender/v4_fin_voss.py`, StickmanV4_story.fbx;
+  84 frames each). Not wired into the game yet.
+  - **The pair:** Voss 1.15 m away on his 1.04 body, both bare-handed.
+  - **The beats:** from hit_front's rocked frame, Voss settles into the kata's stance, open-handed, and the hero opens
+    his hands into the same stance. The three strikes: the chop from his right ear (f19), the left palm (f27), the
+    right spear-hand at the throat (f35). The hero meets each with its mirror (left, right, left), hand against hand,
+    each held 2 frames. On the third his left hand turns over Voss's wrist and grips it: the trap. He pulls Voss onto
+    his front foot, steps in, and lands his right palm on the centre of the chest at f46 (held 6 frames). Voss is
+    driven back, reeling on his feet, arms out, his eyes on his student. The hero holds the finished strike, then
+    lets it down and stands.
+  - **Contacts:** the parries 2 mm, sinking to 4 mm, forearm and hand against forearm and hand (this body's wrist
+    ball is thicker than the hand, so palm-to-palm meets at the wrists). The grip is 3 mm. The palm is 4 mm, sinking
+    to 8 mm. Elsewhere the bodies stay 8 cm or more apart.
+  - **The floor:** planted feet at the rig's usual 3-6 mm.
+  - **Where they end:** Voss's hips 0.70 m back from where they started (endShift -0.72 in his own frame), mid-stagger
+    with his weight past his back foot, ready to go into a backward stagger. There is no `stagger` clip yet, so
+    StoryFinale falls back to hit_front; stumble_back is the nearest. The hero ends at +0.21 (endShift), standing.

@@ -4164,7 +4164,7 @@
       "frames": 112,
       "fps": 30,
       "loop": false,
-      "hitFrame": 18,
+      "hitFrame": 66,
       "loadFrame": -1,
       "reach": 1.45,
       "endShift": 0.8677,
@@ -4180,6 +4180,30 @@
       "loadFrame": -1,
       "reach": 0.0,
       "endShift": -0.56,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_voss",
+      "frames": 84,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 46,
+      "loadFrame": -1,
+      "reach": 1.15,
+      "endShift": 0.2072,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_voss_v",
+      "frames": 84,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": -0.72,
       "v4": true,
       "file": "StickmanV4_story.fbx"
     }

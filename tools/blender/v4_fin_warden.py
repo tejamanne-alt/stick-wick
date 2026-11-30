@@ -773,7 +773,7 @@ def _pair():
     man = _warden()
     hero = c4.clip(N, _hero_keys(_derive(dict(hx1=0.0, ax2=1.0, az2=0.8, lift=0.0, h3x=0.7, h3z=0.9, end_x=0.8))),
                    note="THE BELL: inside the haymaker, the spinning back elbow; the teep; the leap and the elbow down on the crown; over him",
-                   shift=True, striker="R", hit=H1, reach=D)
+                   shift=True, striker="R", hit=H3, reach=D)
     hero["baked"] = _hero(vp.frames(man))
     hero["keys"][-1] = (N, dict(hero["baked"][-1]), "smooth")      # (its endShift: where it ends)
     # how v4_lab --preview shows them: the camera (x, z, ortho scale), and the Warden at D facing him on his scaled body
