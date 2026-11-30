@@ -2843,3 +2843,39 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     fall, hold and out. ArenaFinish's E and F + G became their own steps (`FnFall`, `FnHoldOut`) so both paths share
     them, and a new end, `FnEnd.Down`, is for a finisher that leaves him down already.
   - `ClipPlayer.Seek` starts a clip partway through.
+- **THE BELL: the Warden's finisher** (`fin_warden` + `fin_warden_v`, `tools/blender/v4_fin_warden.py`, StickmanV4_story.fbx;
+  112 frames each, keyed to the same frames). Not wired into the game yet.
+  - **The pair:** the hero's root at 0 facing +x, the Warden's 1.45 m away facing him, on his 1.22 body. Every contact is
+    measured on both bodies as the game shows them (his shapes scaled about his root).
+  - **The beats:** the Warden, rocked (hit_front's frame), throws his last wild haymaker. The hero ducks in under it
+    (7 mm under his arm) and spins on the ball of his lead foot. The back of his right elbow lands on the jaw at f18.
+    The Warden's head snaps round and he staggers away, half turned. The teep goes into his belly at f40 and doubles
+    him over. The hero leaps, elbow up, and drives it down on the crown of the bowed head at f66 (held 7 frames). The
+    Warden's legs go; he sags and topples back onto his back, landing exactly on `lie`'s first frame. The hero lands,
+    steps in and stands at his feet.
+  - **Contacts:** 3.4-4.4 mm at each hit frame, sinking to 6-9 mm through the hold. Nothing else touches: 7 mm is the
+    closest the bodies come outside the blows.
+  - **The floor:** planted feet at the rig's usual 3-7 mm. The Warden lying rests 3 mm above it (3.7 mm scaled).
+  - **Where they end:** the Warden's hips 0.68 m past where they started (endShift -0.56 in his own frame). The back
+    of his head is 0.90 m past his hips. The hero ends at +0.87 (endShift), at the Warden's soles.
+  - **The measuring kit** (also for the next finishers): the bodies' exact shapes, a signed-distance gap between any
+    parts of two men at any scale, and a pair report (`python tools/blender/v4_fin_warden.py`).
+  - `v4_lab --preview` now draws a partner at his own scale. Preview: `docs/previews/v4/fin_warden.png`.
+  - The JSON's hitFrame is the big beat (66, THE BELL); its reach is the pair's distance (1.45).
+- **THE STUDENT: Voss's finisher** (`fin_voss` + `fin_voss_v`, `tools/blender/v4_fin_voss.py`, StickmanV4_story.fbx;
+  84 frames each). Not wired into the game yet.
+  - **The pair:** Voss 1.15 m away on his 1.04 body, both bare-handed.
+  - **The beats:** from hit_front's rocked frame, Voss settles into the kata's stance, open-handed, and the hero opens
+    his hands into the same stance. The three strikes: the chop from his right ear (f19), the left palm (f27), the
+    right spear-hand at the throat (f35). The hero meets each with its mirror (left, right, left), hand against hand,
+    each held 2 frames. On the third his left hand turns over Voss's wrist and grips it: the trap. He pulls Voss onto
+    his front foot, steps in, and lands his right palm on the centre of the chest at f46 (held 6 frames). Voss is
+    driven back, reeling on his feet, arms out, his eyes on his student. The hero holds the finished strike, then
+    lets it down and stands.
+  - **Contacts:** the parries 2 mm, sinking to 4 mm, forearm and hand against forearm and hand (this body's wrist
+    ball is thicker than the hand, so palm-to-palm meets at the wrists). The grip is 3 mm. The palm is 4 mm, sinking
+    to 8 mm. Elsewhere the bodies stay 8 cm or more apart.
+  - **The floor:** planted feet at the rig's usual 3-6 mm.
+  - **Where they end:** Voss's hips 0.70 m back from where they started (endShift -0.72 in his own frame), mid-stagger
+    with his weight past his back foot, ready to go into a backward stagger. There is no `stagger` clip yet, so
+    StoryFinale falls back to hit_front; stumble_back is the nearest. The hero ends at +0.21 (endShift), standing.

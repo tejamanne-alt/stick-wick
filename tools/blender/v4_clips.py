@@ -575,3 +575,11 @@ CLIPS.update(v4_finishers.CLIPS)
 import v4_floor  # noqa: E402
 
 v4_floor.apply(CLIPS)
+
+# the bosses' finishers (END IT): each a pair, the hero's clip and the boss's (<name>_v, on his scaled body), keyed
+# to the same frames; after the floor (they lay the Warden on lie's own first frame)
+import v4_fin_warden  # noqa: E402
+import v4_fin_voss  # noqa: E402
+
+CLIPS.update(v4_fin_warden.CLIPS)
+CLIPS.update(v4_fin_voss.CLIPS)
