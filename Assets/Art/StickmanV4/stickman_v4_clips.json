@@ -4184,6 +4184,42 @@
       "file": "StickmanV4_story.fbx"
     },
     {
+      "name": "fin_driver",
+      "frames": 76,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 39,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": -0.6451,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_driver_v",
+      "frames": 76,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 1.8885,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_driver_hold",
+      "frames": 80,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
       "name": "fin_warden",
       "frames": 112,
       "fps": 30,
