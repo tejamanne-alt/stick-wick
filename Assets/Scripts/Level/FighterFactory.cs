@@ -233,7 +233,9 @@ namespace ProjectInk
         {
             var head = player.Bone("head");
             if (head == null) return null;
-            var center = head.position + Vector3.up * 0.19f;          // head sphere centre above the bone
+            // the head ball where the mesh really has it (on the V4 body the stance tips the head forward, and a centre
+            // straight up from the bone put the eyes 8 cm inside the ball: a plain black disc for a face, every chapter)
+            HeadBall(player, head, out var center, out float radius);
             var eyes = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
@@ -243,7 +245,7 @@ namespace ProjectInk
                 e.transform.SetParent(head, true);
                 // on the sphere's surface, towards the front of the face, one on each side
                 var side = Vector3.Cross(fwd, Vector3.up);
-                e.transform.position = center + (fwd * 0.84f + Vector3.up * 0.17f + side * (i == 0 ? 0.52f : -0.52f)).normalized * 0.2f;
+                e.transform.position = center + (fwd * 0.84f + Vector3.up * 0.17f + side * (i == 0 ? 0.52f : -0.52f)).normalized * radius;
                 e.transform.localScale = new Vector3(0.04f, 0.07f, 0.04f);
                 var r = e.GetComponent<Renderer>();
                 r.sharedMaterial = mat;
@@ -251,6 +253,39 @@ namespace ProjectInk
                 eyes[i] = e.transform;
             }
             return eyes;
+        }
+
+        /// <summary>The head ball's centre and radius in the world, measured on the skinned mesh as it stands (the vertices
+        /// round the head above the bone's base); without the mesh, the old guess (0.19 straight up, 0.2 across).</summary>
+        static void HeadBall(ClipPlayer player, Transform head, out Vector3 center, out float radius)
+        {
+            center = head.position + Vector3.up * 0.19f;
+            radius = 0.2f;
+            var smr = player.GetComponentInChildren<SkinnedMeshRenderer>();
+            if (smr == null || smr.sharedMesh == null) return;
+            var baked = new Mesh();
+            smr.BakeMesh(baked);
+            var verts = baked.vertices;
+            Object.DestroyImmediate(baked);
+            Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
+            int n = 0;
+            float floorY = head.position.y - 0.02f;
+            foreach (var v in verts)
+            {
+                var w = smr.transform.TransformPoint(v);
+                if ((w - center).sqrMagnitude > 0.34f * 0.34f || w.y < floorY) continue;
+                lo = Vector3.Min(lo, w);
+                hi = Vector3.Max(hi, w);
+                n++;
+            }
+            if (n < 24) return;
+            // its width across and in depth is the whole ball (its bottom may dip under the cut when the head is tipped):
+            // the radius from those, the centre that far under its top
+            float r = ((hi.x - lo.x) + (hi.z - lo.z)) * 0.25f;
+            var c = new Vector3((lo.x + hi.x) * 0.5f, hi.y - r, (lo.z + hi.z) * 0.5f);
+            if (r < 0.1f || r > 0.35f) return;                         // not the ball: keep the guess
+            center = c;
+            radius = r;
         }
 
         /// <summary>White motion trail (a slash arc, as in the reference) at the end of a limb.

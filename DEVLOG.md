@@ -3158,3 +3158,8 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
 - **Seen while previewing, not changed here:** `FighterFactory.BuildEyes` puts the V4 body's eyes 0.19 m over the head
   bone and 0.2 m out. The V4 head mesh's centre is about 8 cm further forward, so both eyes sit inside the head and
   his face is a plain black disc. The road's face shots are composed for that silhouette.
+- **His eyes are back** (every chapter, every fighter). `FighterFactory.BuildEyes` put them on a ball 0.19 m straight
+  up from the head bone. On the V4 body the stance tips the head forward, so the real ball sits about 8 cm ahead of
+  that, and the eyes ended up inside it: every face was a plain black disc (found during the chapter 5 rebuild).
+  `HeadBall` now measures the ball on the skinned mesh as it stands: its width gives the radius, and the centre is that
+  far under its top. The eyes go on its surface. If the mesh can't be read, the old guess is kept.
