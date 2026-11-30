@@ -3361,3 +3361,33 @@ head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
   byte-identical.
 - **maya_1:** he stands on the floor in front of the hospital bed, leaning in, not inside it.
 - **maya_4:** he sits on a stool now, not on air.
+
+
+## 2026-11-30: The walkie, held and seen wherever someone talks into it
+
+- **Chapter 4 (`StoryBackyardV2.HoldWalkie`):** one walkie, made once, held with `WalkieInHand` (real size; it
+  used to ride hand.R at x1.1). `WalkieUp` reaches his right arm with `PuppetRig` so the speaker is at his lips
+  (`WalkieTalkHand(MouthOf(...))`) over whatever clip plays. Its screen lights while her voice comes through. A
+  weapon in that hand is put away for the beat and comes back after (ch6's tower, the L10 climb).
+  - 4.3-4.7: raised the whole exchange.
+  - Between the fights: raised to answer her, but only when nobody is fighting and he is free.
+  - LoseHer: up to his face as her signal dies (its screen flickers out), let down for "...Maya.", put away.
+  - The van silhouette: her walkie in ink beside her head, the real model pressed flat.
+- **Chapter 5 (`StoryRoad`):** one walkie, the seat one. It stays on the seat while he listens. In his hand at his
+  mouth while he talks (HandProp `turnRate` 0 in the moving car), with its pip and backlight. Back on the seat
+  after. At the end he takes it and walks into the headlights with it in his hand.
+- **Chapter 6 tower:** Maya (0.58) holds hers, screen out, its pip lit. She lifts it to her mouth for her two
+  lines. It is destroyed with her.
+- **Previews (`tools/blender/road_shots.py`):**
+  - `load_walkie(name)` is module-level, so other stills can import it.
+  - HandProp's placement is ported (palm, `WalkieAim`, grip, scale 1), and so is PuppetRig's two-bone reach
+    (`walkie_up`).
+  - The head ball and the Mouth marker are measured as FighterFactory does. This also puts his eyes on the ball:
+    they used to sit inside it.
+  - `--clip-hand` renders the clip's hand alone.
+- **Checked:** the talk shots (5.2d, 5.3c, 5.4b, 5.9c) show the walkie at his mouth, in front of the face below the
+  eyes. Before, it was at the wheel. With the clip's hand alone it sits about 11 cm off the mouth at the side of
+  the chin. Measured: no corner of the walkie is inside the head ball, with or without the reach.
+- **Left:** in the over-the-shoulder shots (5.4c, 5.7e) his head hides the walkie, as it did before.
+  - Carried at the side in the walk clip, the walkie barely shows: his hand is at the hip and it sits against the
+    thigh.

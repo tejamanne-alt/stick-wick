@@ -138,8 +138,37 @@ namespace ProjectInk
             PlaceSeated();
             string clip = talking ? "sit_drive_talk" : "sit_drive";
             hero.body.Play(hero.body.Has(clip) ? clip : hero.body.Has("sit_bound") ? "sit_bound" : "idle", 0.25f);
-            HoldWalkie(talking);
-            if (seatWalkie != null) seatWalkie.gameObject.SetActive(!talking);
+            if (talking) WalkieInHisHand(true);
+            else WalkieOnSeat();
+        }
+
+        /// <summary>The seat walkie picked up: in his right hand (HandProp: in the palm after the arm IK every frame,
+        /// real size; its battery pip and its screen go with it), and up at his mouth (the arm reached so the speaker
+        /// is at his lips) or, getting out, carried at his side. In the moving car it turns with the hand at once
+        /// (turnRate 0: an eased turn would lag the car's).</summary>
+        void WalkieInHisHand(bool atMouth)
+        {
+            if (seatWalkie == null || hero == null || hero.body == null) return;
+            var hand = hero.body.Bone("hand.R");
+            if (hand == null) return;
+            var hp = WalkieInHand(seatWalkie, hero.body, hand, 1f, false);
+            if (hp != null) hp.turnRate = atMouth ? 0f : 9f;
+            WalkieUp(atMouth, atMouth ? 5f : 3f);
+        }
+
+        /// <summary>Put down: back on the passenger seat, leaning on the backrest, riding in the cabin.</summary>
+        void WalkieOnSeat()
+        {
+            WalkieUp(false, 5f);
+            if (seatWalkie == null) return;
+            var hp = seatWalkie.GetComponent<HandProp>();
+            if (hp != null) DestroyImmediate(hp);                     // (now: a pick-up in the same frame makes a fresh one)
+            var cab = carInterior != null ? carInterior : carBody;
+            if (cab == null) return;
+            seatWalkie.SetParent(cab, false);
+            seatWalkie.localPosition = RoadShots.SeatWalkiePos;
+            seatWalkie.localRotation = Quaternion.Euler(RoadShots.SeatWalkieEuler);
+            seatWalkie.localScale = Vector3.one;
         }
 
         void PlaceSeated()
@@ -396,7 +425,7 @@ namespace ProjectInk
             yield return Cut(2.0f, u => Nobody(), 0.004f);
             Sound.Play(Sfx.CarDoor, 0.9f, CarPt(RoadShots.DriverRoot));
             Sound.Ambience(0.4f, 0.25f, 22000f);                    // out into the wind
-            HoldWalkie(false);
+            WalkieInHisHand(false);                                  // he takes it with him: in his hand at his side
             seated = false;
             hero.CinePose(RoadPlan.GetOutSpot);
             hero.transform.rotation = Quaternion.identity;

@@ -229,6 +229,7 @@ namespace ProjectInk
                 // he stands, the walkie out of his coat and up to his mouth (not a boxer's guard: he's talking to his girl)
                 hero.body.Play(hero.body.Has("talk_walkie") ? "talk_walkie" : hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
                 HoldWalkie(true);
+                WalkieUp(true, 3f);                         // its speaker at his lips (the clip's hand, set right by the arm IK)
                 // ------------------------------------------------ 4.4 he answers: an extreme close on the walkie at his mouth
                 System.Action atMouth = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.45f, -0.12f, -0.55f), HeroHead() + Vector3.down * 0.12f, 26f));
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, atMouth));
