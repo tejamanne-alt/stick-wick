@@ -119,7 +119,8 @@ namespace ProjectInk
                 KatanaRetreat();                                     // the retreat: out of distance (timed: NUKI-WAZA, HeroSwordV4)
                 return;
             }
-            string cut = ang > 67f ? "kiriage" : ang > 22f ? "gyaku" : ang > -22f ? "yoko" : ang > -67f ? "kesa" : "oroshi";
+            // (straight down throws it: GestureInput; oroshi is the steep down-forward line, kesa the shallow one)
+            string cut = ang > 67f ? "kiriage" : ang > 22f ? "gyaku" : ang > -22f ? "yoko" : ang > -40f ? "kesa" : "oroshi";
             float reach = cut == "yoko" ? 1.3f : cut == "kiriage" ? 1.15f : cut == "gyaku" ? 1.2f : 1.25f;
             var t = PickTarget(Facing, 3.2f, false);
             if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) t = null;
@@ -270,7 +271,7 @@ namespace ProjectInk
                 invulnerableUntil = Time.time + 0.3f;
                 return;
             }
-            string clip = ang > 40f ? "uppercut" : ang < -55f ? "hammer_fist" : "hook";
+            string clip = ang > 40f ? "uppercut" : ang < -38f ? "hammer_fist" : "hook";     // (straight down throws it)
             var t = PickTarget(Facing, 2.2f, false);
             katanaCut = "knife";
             if (t != null) BeginFar(clip, t, "knife", 0.9f); else BeginFarClip(clip, "knife");
@@ -328,12 +329,14 @@ namespace ProjectInk
         }
 
         // ------------------------------------------------------------------ the mirror parry
-        bool TryMirrorParry(Vector2 swipe)
+        /// <summary>The swordsman whose coming line this swipe meets (the mirror parry), if any.</summary>
+        bool MirrorMatch(Vector2 swipe, out Enemy best, out bool thrust, out float diff)
         {
-            Enemy best = null;
+            best = null;
+            thrust = false;
+            diff = 180f;
             float bd = 2.8f;
             Vector2 line = Vector2.zero;
-            bool thrust = false;
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.KatanaThreat(out var d, out var th)) continue;
@@ -341,18 +344,23 @@ namespace ProjectInk
                 if (dist < bd) { bd = dist; best = e; line = d; thrust = th; }
             }
             if (best == null) return false;
-            float diff;
             if (thrust)
             {
                 float a = Mathf.Atan2(swipe.y, Mathf.Abs(swipe.x)) * Mathf.Rad2Deg;     // a thrust: answered by a rising swipe
                 diff = Mathf.Abs(90f - a);
-                if (diff > 45f) return false;
             }
-            else
-            {
-                diff = LineDiff(swipe, line);
-                if (diff > 45f) return false;
-            }
+            else diff = LineDiff(swipe, line);
+            if (diff > 45f) { best = null; return false; }
+            return true;
+        }
+
+        /// <summary>Would this swipe parry a sword coming at him? (GestureInput asks before a swipe down with a
+        /// weapon becomes the throw: meeting his line comes first.)</summary>
+        public bool WouldParry(Vector2 swipe) => KatanaMode && MirrorMatch(swipe, out _, out _, out _);
+
+        bool TryMirrorParry(Vector2 swipe)
+        {
+            if (!MirrorMatch(swipe, out var best, out bool thrust, out float diff)) return false;
             bool perfect = diff < 20f;
             FaceTowards(best.transform.position.x);
             string cut = best.KatanaCutName;

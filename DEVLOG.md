@@ -2518,3 +2518,22 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
       eat it.
     - The katana's and the knife's lines are unchanged.
   - **Not yet seen in play:** compiles only.
+- **A swipe down throws the katana and the knife too** (asked for, after the pipe).
+  - **The input:** with any weapon in hand (pipe, katana, knife), a swipe within 35° of straight down is the down
+    swipe: the throw (a second within 0.45 s drops through the floor). An armed throw waits up to 0.6 s in the queue.
+  - **The parry comes first:** if the swipe would mirror-parry a swordsman's coming line (his line within 45°), it
+    parries (`HeroController.WouldParry`, the same match as `TryMirrorParry`). Before this, the pipe's throw had taken
+    that swipe from the parry.
+  - **Moved strikes:**
+    - katana: oroshi (the cut straight down through him) is now the steep down-forward line, kesa the shallow one;
+      tsubame-gaeshi is oroshi then up;
+    - knife: the stab down (hammer-fist) is the steep down-forward line;
+    - pipe: the overhead, as before.
+    - The keys keep their own: S throws, I is the straight-down line.
+  - **In the air:** the falling cut and the pipe's smash are a tap; a swipe down throws.
+  - **The thrown katana isn't spent:** it comes down where it struck (or where the zone's wall stopped it, with a
+    clang) as a pickup that never fades, to be taken back. The pipe and the knife are spent as before. The story
+    already copes with him without it (Voss hands him one; Kessel's levels say where it is).
+  - **The prologue's THROW beat** ("SWIPE DOWN: throw the knife") expects `ThrowWeapon`. With the knife's lines a
+    swipe down used to come as a cut, so now it reads as asked.
+  - **Not yet seen in play:** compiles only.

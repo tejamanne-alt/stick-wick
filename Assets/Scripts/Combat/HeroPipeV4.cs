@@ -69,8 +69,6 @@ namespace ProjectInk
         void PipeSwipe(Vector2 v, float speed, bool high)
         {
             if (state != State.Idle && state != State.Traverse) return;
-            // straight down (the input reads it as the throw already; a line from the keys may still come here)
-            if (v.sqrMagnitude > 1e-6f && Vector2.Angle(v, Vector2.down) <= 35f) { ThrowWeapon(); return; }
             lastStroke = InkStroke.Draw(GestureInput.CutStart, GestureInput.CutEnd, 0.14f, transform.position.z);
             if (TryMirrorParry(v)) return;                                    // a swordsman's line: meet it
             float ang = CutAngle(v);

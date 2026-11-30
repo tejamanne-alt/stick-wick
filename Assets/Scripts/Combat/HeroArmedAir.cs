@@ -4,7 +4,7 @@ namespace ProjectInk
 {
     /// <summary>In the air with a weapon (docs/design/pipe.md, sword.md). With a pipe or a sword every swipe is
     /// a strike along its line, so the jump is a LEAP: swipe up while running. Both hands stay on the weapon
-    /// through it (rod_jump / katana_jump, their running versions). In the air, swipe down (or tap): the pipe
+    /// through it (rod_jump / katana_jump, their running versions). In the air, a tap (a swipe down throws it): the pipe
     /// comes down FROM ABOVE (the heaviest pipe blow, always a knockdown) / the FALLING CUT (it cuts an
     /// ordinary man down if it's enough), landing as he does. The landings keep the weapon in hand.
     /// (A keyboard's jump key jumps standing too, with the same weapon jumps.)</summary>
@@ -29,7 +29,8 @@ namespace ProjectInk
             return state != before;                                           // jumped (or vaulted): the swipe is spent
         }
 
-        /// <summary>In the air, armed: a swipe down or a tap brings the weapon down with the fall.</summary>
+        /// <summary>In the air, armed: a tap brings the weapon down with the fall (a swipe down is the throw; the keys'
+        /// straight-down line still comes here).</summary>
         bool ArmedAirStrike(Command cmd)
         {
             if (!KatanaMode || airStrikeOn) return false;

@@ -1062,7 +1062,7 @@ namespace ProjectInk
                 return;
             }
             throwPending = false;
-            ThrownWeapon.Throw(this, Style, from, target, Facing, weaponMaterial, trailMaterial);
+            ThrownWeapon.Throw(this, Style, from, target, Facing, weaponMaterial, trailMaterial, Style == FightStyle.Sword ? SwordUses : 0);
             Style = FightStyle.Fists;
             ApplyStyleVisuals();
         }

@@ -64,9 +64,9 @@ namespace ProjectInk
         /// <summary>A swipe down with a weapon in hand (the throw) waits this long, not bufferSeconds: made while he
         /// staggers from a blow, lands, or finishes a move, it still throws the moment he can.</summary>
         const float ArmedThrowKeep = 0.6f;
-        /// <summary>With the pipe in hand, a swipe within this many degrees of straight down is the throw (the
-        /// pipe's other swipes are its swings).</summary>
-        const float PipeThrowCone = 35f;
+        /// <summary>With a weapon in hand (the pipe, the katana, the knife), a swipe within this many degrees of
+        /// straight down is the throw (every other line is a strike along it).</summary>
+        const float ArmedThrowCone = 35f;
         readonly Queue<Pending> queue = new Queue<Pending>();
 
         // touches
@@ -346,12 +346,13 @@ namespace ProjectInk
                 return side < 0 ? Command.StrikeLeft : Command.StrikeRight;
             }
             LastSwipeHigh = start.y >= Screen.height * kickLine;
-            // the pipe in hand: a swipe straight down throws it, as with anything else in his hands (its other
-            // swipes are its swings; the katana's and the knife's every line stays a cut)
-            if (Grammar == WeaponGrammar.Katana && Vector2.Angle(d, Vector2.down) <= PipeThrowCone)
+            // a weapon in hand (the pipe, the katana, the knife): a swipe straight down throws it, as with anything in
+            // his hands; every other line is a strike along it. Meeting a sword coming at him (the mirror parry, its
+            // line within 45 degrees) comes first.
+            if (Grammar == WeaponGrammar.Katana && Vector2.Angle(d, Vector2.down) <= ArmedThrowCone)
             {
                 var hc = HeroCtl;
-                if (hc != null && hc.Style == FightStyle.Pipe) return DownSwipe();
+                if (hc != null && hc.Style != FightStyle.Fists && !hc.WouldParry(d.normalized)) return DownSwipe();
             }
             if (Grammar == WeaponGrammar.Katana)
             {

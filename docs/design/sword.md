@@ -12,9 +12,10 @@ Code: `HeroKatanaV4.cs` (the cuts, the thrust, the draw, the pass, the mirror pa
 
 ## What v1 already did well (kept)
 
-- **Every swipe is a cut along its own line**, drawn anywhere: ↘ kesa, ↗ gyaku, ↓ oroshi, ↑ kiriage, → yoko. ← cuts a man behind (ushiro); with no one behind, it steps out of distance. A tap is the thrust (high: the throat, low: the belly).
-- **The mirror parry** against swordsmen's red lines: within 20° is PERFECT, within 45° a parry, then a free return cut (kaeshi).
-- **Combos:** ↓ then ↑ is tsubame-gaeshi; ↘ then ↗ is jūji.
+- **Every swipe is a cut along its own line**, drawn anywhere: shallow ↘ kesa, steep ↘ oroshi (the cut straight down through him), ↗ gyaku, ↑ kiriage, → yoko. ← cuts a man behind (ushiro); with no one behind, it steps out of distance. A tap is the thrust (high: the throat, low: the belly).
+- **↓ throws it** (a swipe within 35° of straight down), as with anything in his hands. The katana isn't spent: it lies where it struck (or where the wall stopped it), on the floor to be taken back, and it never fades.
+- **The mirror parry** against swordsmen's red lines: within 20° is PERFECT, within 45° a parry, then a free return cut (kaeshi). It comes first: a swipe down that meets his coming line parries it, it doesn't throw.
+- **Combos:** oroshi (steep ↘) then ↑ is tsubame-gaeshi; ↘ then ↗ is jūji.
 - **The draw:** hold on the hero to sheathe (the world slows), drag out and let go for the draw cut, or THE PASS through two or three men in a line.
 - **Swordsmen read you:** use the same line three times and they parry the third.
 - **Cut down:** a killing cut is a stillness, then the knees go; the flick (chiburi) cleans the blade.
@@ -104,7 +105,7 @@ On guard (standing or stepping, facing him, not mid-swing, not running, crouched
 
 **The leap:** swipe up while running. Standing still, swipe up stays the rising cut, and the swallow combo is untouched. The blade is raised overhead (jodan) for the leap.
 
-**THE FALLING CUT:** in the air, swipe down (or tap). The blade comes down through him with the fall as he lands: 30 damage, and an ordinary man it would finish is cut down.
+**THE FALLING CUT:** in the air, tap (a swipe down throws the katana). The blade comes down through him with the fall as he lands: 30 damage, and an ordinary man it would finish is cut down.
 
 **Landing:** the knees take it, the point rising back into the guard.
 

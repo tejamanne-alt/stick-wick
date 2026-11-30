@@ -26,7 +26,7 @@ Draw the line the pipe should travel, where it should land.
 | ← right after a swing | **Backhand**: back from where the forehand left the pipe | 20 | arc |
 | ↘ shallow | **Chop**: short and quick, down across the collarbone | 18 | his guard arm drops (1.2 s) |
 | ↘ steep | **Overhead**: two hands, the whole back | 30 | he goes down. With a man on the floor and no one standing: **PUT DOWN** |
-| ↓ (within 35° of straight down) | **THROW IT**, as with anything in his hands: always, in every state (mid-swing it goes as that swing lands; staggering or landing, the moment he can, up to 0.6 s) | | |
+| ↓ (within 35° of straight down) | **THROW IT**, as with anything in his hands (the katana and the knife too): always, in every state (mid-swing it goes as that swing lands; staggering or landing, the moment he can, up to 0.6 s). Only the mirror parry comes first: a swipe down that meets a swordsman's coming line parries it | | |
 | ↑ ↗ | **Rising**: up under the jaw | 18 | launched |
 | low → / ↘ | **Leg sweep** through his shins | 14 | he buckles (0.8 s) |
 | ← with nothing to return to | **Back-hop**: out of reach, the pipe kept cocked | — | brief invulnerability |

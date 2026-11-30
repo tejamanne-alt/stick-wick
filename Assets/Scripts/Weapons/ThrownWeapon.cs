@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ProjectInk
 {
     /// <summary>A weapon the hero throws: it spins through the air and kills the first enemy it
-    /// meets (homing gently on its target). A sword pins the kill with a long white streak.</summary>
+    /// meets (homing gently on its target). A sword pins the kill with a long white streak. A katana isn't spent:
+    /// it lies where it struck (or where the wall stopped it), on the floor for him to take back.</summary>
     public class ThrownWeapon : MonoBehaviour
     {
         public float speed = 24f;
@@ -16,8 +17,11 @@ namespace ProjectInk
         FightStyle kind;
         float born;
         Transform spinner;
+        int keepUses;
+        Material mat;
 
-        public static void Throw(HeroController hero, FightStyle kind, Vector3 from, Enemy target, int facing, Material mat, Material trailMat)
+        /// <param name="keepUses">A sword's uses left (the katana: 999): it comes down to the floor afterwards, not spent.</param>
+        public static void Throw(HeroController hero, FightStyle kind, Vector3 from, Enemy target, int facing, Material mat, Material trailMat, int keepUses = 0)
         {
             var go = new GameObject("Thrown" + kind);
             go.transform.position = from;
@@ -25,6 +29,8 @@ namespace ProjectInk
             t.thrower = hero;
             t.kind = kind;
             t.target = target;
+            t.keepUses = kind == FightStyle.Sword ? keepUses : 0;
+            t.mat = mat;
             t.dir = target != null ? (target.Chest - from).normalized : new Vector3(facing, 0f, 0f);
             t.spinner = new GameObject("Spin").transform;
             t.spinner.SetParent(go.transform, false);
@@ -68,7 +74,22 @@ namespace ProjectInk
                     return;
                 }
             }
-            if (Time.time - born > maxLifetime) Destroy(gameObject);
+            // the zone's wall stops it (a clang); out of its time, it's come down
+            var x = transform.position.x;
+            bool wall = thrower != null && (x < thrower.arenaMinX - 0.4f || x > thrower.arenaMaxX + 0.4f);
+            if (wall && keepUses > 0) Sound.Play(Sfx.MetalClang, 0.8f, transform.position, 1.2f);
+            if (wall || Time.time - born > maxLifetime) { Settle(transform.position.x); Destroy(gameObject); }
+        }
+
+        /// <summary>A katana isn't spent: it lies on the floor here, inside the zone, there to be taken back (it
+        /// never fades). Anything else thrown is gone.</summary>
+        void Settle(float x)
+        {
+            if (keepUses <= 0 || kind != FightStyle.Sword) return;
+            if (thrower != null) x = Mathf.Clamp(x, thrower.arenaMinX + 0.3f, thrower.arenaMaxX - 0.3f);
+            float y = Fighter.GroundY(new Vector3(x, transform.position.y + 0.3f, 0f), 0.6f);
+            WeaponPickup.Spawn(FightStyle.Sword, keepUses, new Vector3(x, y, 0f), mat);
+            keepUses = 0;
         }
 
         void Hit(Enemy e)
@@ -87,6 +108,7 @@ namespace ProjectInk
             if (WaveDirector.Instance != null)
                 WaveDirector.Instance.OnHeroKill(e, kind == FightStyle.Sword ? "SWORD THROW" : kind == FightStyle.Gun ? "GUN THROW"
                                                  : kind == FightStyle.Pipe ? "PIPE THROW" : "KNIFE!", 260, kind != FightStyle.Knife);
+            Settle(e.transform.position.x + d * 0.4f);                     // (the katana: down by him, to be taken back)
             Destroy(gameObject);
         }
     }
