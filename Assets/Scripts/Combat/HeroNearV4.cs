@@ -201,7 +201,7 @@ namespace ProjectInk
         //   HIGH + HIGH            crossfire   THE CROSSING: under both punches, they land on each other
         //   LOW + LOW              cf_knees    BOTH KNEES: stamp, mule kick; the knee, the heel
         //   front HIGH, back LOW   cf_split    BOTH AT ONCE: the cross and the back kick on the same frame
-        //   front LOW, back HIGH   cf_into     ONE INTO THE OTHER: back elbow, liver hook, over the hip into him
+        //   front LOW, back HIGH   cf_stepup   STEPPING STONE: stamp his knee, step up off him, spin into the head behind
         struct CfHit { public int f; public int who; public float dmg; public Sfx sfx; public int stop; public string label; }
         static readonly System.Collections.Generic.Dictionary<string, CfHit[]> CfHits = new System.Collections.Generic.Dictionary<string, CfHit[]>
         {
@@ -215,9 +215,9 @@ namespace ProjectInk
                                   new CfHit { f = 23, who = 1, dmg = 30, sfx = Sfx.PunchHeavy, stop = 7 },
                                   new CfHit { f = 33, who = 2, dmg = 30, sfx = Sfx.Kick, stop = 8, label = "BOTH KNEES" } } },
             { "cf_split", new[] { new CfHit { f = 8, who = 3, dmg = 40, sfx = Sfx.CineHit, stop = 16, label = "BOTH AT ONCE" } } },
-            { "cf_into", new[] { new CfHit { f = 5, who = 2, dmg = 12, sfx = Sfx.PunchHeavy, stop = 5 },
-                                 new CfHit { f = 11, who = 1, dmg = 14, sfx = Sfx.Bone, stop = 6 },
-                                 new CfHit { f = 23, who = 3, dmg = 30, sfx = Sfx.BodyFall, stop = 9, label = "ONE INTO THE OTHER" } } },
+            { "cf_stepup", new[] { new CfHit { f = 5, who = 1, dmg = 14, sfx = Sfx.Bone, stop = 6 },                       // the stamp: down on one knee
+                                   new CfHit { f = 13, who = 1, dmg = 6, sfx = Sfx.Cloth, stop = 2 },                      // the foot on his thigh
+                                   new CfHit { f = 19, who = 2, dmg = 34, sfx = Sfx.CineHit, stop = 12, label = "STEPPING STONE" } } },
             // the pipe (each one wears it once)
             { "rod_cf_ends", new[] { new CfHit { f = 6, who = 2, dmg = 20, sfx = Sfx.PipeHit, stop = 6 },
                                      new CfHit { f = 14, who = 1, dmg = 32, sfx = Sfx.PipeHit, stop = 8, label = "BOTH ENDS" } } },
@@ -243,7 +243,7 @@ namespace ProjectInk
         /// <summary>The four, per kit: HIGH + HIGH, LOW + LOW, front HIGH back LOW, front LOW back HIGH.</summary>
         static readonly System.Collections.Generic.Dictionary<string, string[]> CfMoves = new System.Collections.Generic.Dictionary<string, string[]>
         {
-            { "bare", new[] { "crossfire", "cf_knees", "cf_split", "cf_into" } },
+            { "bare", new[] { "crossfire", "cf_knees", "cf_split", "cf_stepup" } },
             { "rod", new[] { "rod_cf_ends", "rod_cf_scythe", "rod_cf_windup", "rod_cf_shoulder" } },
             { "katana", new[] { "katana_cf_line", "katana_cf_kneel", "katana_cf_thrust", "katana_cf_rise" } },
         };
@@ -254,7 +254,7 @@ namespace ProjectInk
             switch (move)
             {
                 case "cf_split": case "rod_cf_ends": return !front;
-                case "rod_cf_windup": case "rod_cf_shoulder": return front;
+                case "rod_cf_windup": case "rod_cf_shoulder": case "cf_stepup": return front;
                 case "katana_cf_line": case "katana_cf_kneel": case "katana_cf_thrust": return true;
                 case "katana_cf_rise": return !front;
                 default: return false;
@@ -353,6 +353,7 @@ namespace ProjectInk
                 {
                     tc.HitStop(h.stop);
                     if (crossMove == "cf_split") tc.SlowMo(0.22f, 0.9f);                     // the frame frozen on both at once
+                    else if (crossMove == "cf_stepup" && last) tc.SlowMo(0.2f, 1.0f);       // the spinning kick held at the top
                     else if (last) tc.SlowMo(0.3f, 0.7f);
                 }
                 if (crossMove == "cf_split" && InkFx.Instance != null)
@@ -361,7 +362,6 @@ namespace ProjectInk
                     if (crossA != null) InkFx.Instance.Splash(crossA.Chest + Vector3.up * 0.3f, Vector3.right * dir, 12, Color.white);
                     if (crossB != null) InkFx.Instance.Splash(crossB.Chest, -Vector3.right * dir, 12, Color.white);
                 }
-                if (crossMove == "cf_into" && crossStep == 2 && tc != null) tc.SlowMo(0.3f, 0.5f);   // up over the hip: slow at the top
                 if (!string.IsNullOrEmpty(h.label) && WaveDirector.Instance != null)
                 {
                     WaveDirector.Instance.AddStyle(last ? 400 : 150, h.label);

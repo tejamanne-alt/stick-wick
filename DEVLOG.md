@@ -2752,3 +2752,10 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Preview:** `docs/previews/v4/cf_stepup.png`, all three together.
   - **Not yet seen in play:** the game still plays `cf_into` (it falls back to the crossing until the code is
     changed).
+- **STEPPING STONE in the game** (`HeroNearV4`): front LOW + back HIGH now plays `cf_stepup`.
+  - **Hits:** the stamp on the front man (f5), the foot landing on his thigh (f13, light), then the spinning kick on
+    the man behind (f19), held under deep slow motion (0.2× for 1 s) with the STEPPING STONE banner.
+  - **Landings:** the front man ends on his face, the man behind on his back.
+  - **Renamed** in the lesson (CROSSFIRE: STEPPING STONE, the same thumbs), the MOVES help, docs/design/crossfire.md
+    and the test checkpoints.
+  - **Checks:** layout audit clean.

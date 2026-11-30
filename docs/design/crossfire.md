@@ -1,6 +1,6 @@
 # CROSSFIRE: two men on you
 
-Code: `Assets/Scripts/Combat/HeroNearV4.cs`; input in `Core/GestureInput.cs`. Clips: `tools/blender/v4_near.py` (`crossfire`, `cf_knees`, `cf_split`, `cf_into`, each with `_a_v` for the man in front and `_b_v` for the man behind).
+Code: `Assets/Scripts/Combat/HeroNearV4.cs`; input in `Core/GestureInput.cs`. Clips: `tools/blender/v4_near.py` (`crossfire`, `cf_knees`, `cf_split`, `cf_stepup`, each with `_a_v` for the man in front and `_b_v` for the man behind).
 
 ## The control: both thumbs at once
 
@@ -33,10 +33,11 @@ When one man is close in front of him and one close behind, **tap both thumbs at
 - The frame freezes (a long hit-stop, deep slow motion, white ink at both impacts).
 - The front man goes over stiff, like a felled tree. The other folds round the heel and goes down on his face.
 
-**front LOW + back HIGH: ONE INTO THE OTHER** (`cf_into`). The idea: one man used as a weapon against the other.
-- A back elbow into the face behind, then a liver hook in front.
-- The front man folds into him, and the hero loads him on his hip (o-goshi) and throws him backwards, over, into the other man.
-- Slow motion at the top of the throw; both go down in a heap.
+**front LOW + back HIGH: STEPPING STONE** (`cf_stepup`) *(changed: replaces ONE INTO THE OTHER, the hip throw into the other man; the user's design)*. The idea: one man used as the step to reach the other.
+- A stamp through the front man's knee drops him onto the other knee, head bowed (hit on frame 5).
+- The hero plants a foot on that bent thigh (frames 13 to 15) and drives up off it.
+- In the air he spins back round and the stepping leg comes through flat: the instep across the back man's head at the top (frame 19). The pose holds there under deep slow motion.
+- He lands in his guard. The man behind is whipped round and goes over onto his back; the man in front, pressed down by the step, folds onto his face.
 
 ## Why these four (the debate)
 
@@ -44,7 +45,7 @@ When one man is close in front of him and one close behind, **tap both thumbs at
 - **Considered and rejected:**
   - **Banging their heads together:** impossible with him standing between them.
   - **A fireman's-carry slam:** too slow mid-fight, and it repeats the one-into-the-other idea.
-- **The rule:** each move rests on a different idea (they hit each other / precise brutality / both at once / one into the other) and has a distinct silhouette (a duck, kicks low then high, a frozen star, a man over the hip).
+- **The rule:** each move rests on a different idea (they hit each other / precise brutality / both at once / one man as the step to the other) and has a distinct silhouette (a duck, kicks low then high, a frozen star, a spinning kick off a kneeling man).
 - **The taps say what happens to each man:** the thumb on a man's side picks where he's hit.
 
 ## In every chapter
