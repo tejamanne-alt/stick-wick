@@ -111,7 +111,7 @@ namespace ProjectInk
                 Q("VOSS|Bring them to me. All of them. Alive.",
                   "SILAS|He said bring her. ...I didn't feel like it."),
                 T("SILAS", "WALKIE"), learned: L(3, 4, 6)),
-            Card(1, "THAT NIGHT  ·  THE PLAYGROUND", "", "SHE LEFT A TRAIL", "Story/Flash/taken_3", 0.45f, 0.4f,
+            Card(1, "THAT NIGHT  ·  THE PLAYGROUND", "", "SHE LEFT A TRAIL", "Story/Flash/taken_1", 0.4f, 0.5f,
                 N("Maya hid under the slide, until her walkie crackled.",
                   "Voss's men carried her off to a van."),
                 Q("MAYA  ·  ON THE WALKIE|I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost."),
@@ -875,11 +875,22 @@ namespace ProjectInk
                     }
                     Fill(new Rect(r.center.x - 2f, r.y + 4f, 4f, r.height - 4f), col);
                     break;
-                case 4:                                                           // the walkie: its body, its antenna
-                    Fill(new Rect(r.x + 3f, r.y + 4f, 8f, r.height - 4f), col);
-                    Fill(new Rect(r.x + 8f, r.y, 2f, 5f), col);
-                    Fill(new Rect(r.x + 5f, r.y + 6f, 4f, 3f), new Color(0f, 0f, 0f, 0.5f * a));
-                    break;
+                case 4:                                                           // the walkie (Walkie.fbx from the front): its tall body,
+                    {                                                             // a knob on top, the antenna at its right with the ball
+                        var dark = new Color(0f, 0f, 0f, 0.5f * a);               // tip, the LCD and the round grille
+                        Fill(new Rect(r.x + 4f, r.y + 4f, 6f, r.height - 4f), col);
+                        Fill(new Rect(r.x + 8.5f, r.y + 1.5f, 1.5f, 3f), col);
+                        Fill(new Rect(r.x + 5f, r.y + 3f, 1.5f, 1f), col);
+                        Fill(new Rect(r.x + 5f, r.y + 5.5f, 4f, 2f), dark);
+                        if (circle != null)
+                        {
+                            GUI.color = col;
+                            GUI.DrawTexture(new Rect(r.x + 8f, r.y, 2.5f, 2.5f), circle);
+                            GUI.color = dark;
+                            GUI.DrawTexture(new Rect(r.x + 5.5f, r.y + 9f, 3f, 3f), circle);
+                        }
+                        break;
+                    }
                 case 5:                                                           // a blade
                     {
                         var m0 = GUI.matrix;

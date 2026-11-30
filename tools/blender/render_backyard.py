@@ -80,9 +80,12 @@ def y1_hide():
     F.wall(2.0, -5, 5, 4, g=0.2)
     F.box((0.2, 0.6, 0.8), (2.2, 0.6, 0.04), F.flat(0.45), rot=(0, 0.55, 0))       # the slide over her
     crouch = B.pose(B.STRAIGHT, spine=150, chest=140, head=170, thigh_L=110, shin_L=-30, thigh_R=105, shin_R=-35,
-                    upperarm_L=60, forearm_L=150, upperarm_R=55, forearm_R=145, dz=-0.35)
-    MY.maya(crouch, (0.1, 0.62, 0.0), facing=-1, size=0.6, smile="blow")
-    F.camera((-0.9, -1.7, 0.5), (0.1, 0.6, 0.45), 44, roll=-6)
+                    upperarm_L=40, forearm_L=110, upperarm_R=36, forearm_R=104, dz=-0.35)
+    m = MY.maya(crouch, (0.1, 0.62, 0.0), facing=-1, size=0.6, smile="blow")
+    cam = Vector((-0.9, -1.7, 0.5))
+    at = (MY.hand_ball(m, "L") + MY.hand_ball(m, "R")) / 2 + Vector((0, 0, -0.04))   # her walkie clutched to her in both hands, its screen lit
+    MY.walkie("HideWalkie", at, front=cam - at, scale=1.2, arm=m, bone="chest", lit=True)
+    F.camera(tuple(cam), (0.1, 0.6, 0.45), 44, roll=-6)
 
 
 def y2_hand():

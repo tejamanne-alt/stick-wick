@@ -11,7 +11,7 @@ in the stills' figure language: flat inks, white eyes, Elena and Maya as the mem
   roof         chapter 6: the last roof in the rain, Voss at the broken end holding Maya, him facing them
   edge         chapter 6: Voss hanging from the broken front edge by both hands, his back to us, him on his
                knee above, leaning out over the lip with her ribbon on his wrist, reaching down to his hand
-  walkout      chapter 6: dawn, the two of them walking out hand in hand, the hill going up behind them
+  walkout      chapter 6: dawn, the two of them walking out hand in hand, a walkie in each free hand
   grave        chapter 7: Elena's stone, her walkie on it, him on his knee with a hand on it, Maya beside him
   road, hill   chapter 5 as the game frames it (tools/blender/road_shots.py, at 16:9 with no bars):
                5.3a the two-shot of nobody, 5.9e him walking up to Kessel Hill in the headlights
@@ -35,6 +35,7 @@ from mathutils import Vector  # noqa: E402
 OUT = os.environ.get("STILLS_OUT") or os.path.join(F.ROOT, "Assets", "Resources", "Story", "Recap")
 rnd = random.Random(417)
 RED = (0.62, 0.03, 0.04)
+WALKIE_SCALE = 1.2                          # Maya's walkie (Walkie.fbx), a size up so it reads at 960x540
 
 
 # ------------------------------------------------------------------ materials and parts
@@ -229,12 +230,21 @@ def portrait(build, frame=1.0, yaw=-62):
     F.camera((0.35 * frame, -4.9 * frame, h + 0.05 * frame), (0.0, 0.0, h), 80)
 
 
+def cast_maya():
+    """Maya, her toy walkie up in her right hand, its screen to us."""
+    portrait(lambda: maya(B.pose(B.STRAIGHT, upperarm_L=20, forearm_L=50, upperarm_R=20, forearm_R=96, head=184),
+                          (0, 0, 0), size=0.6, smile="laugh"), frame=0.72)
+    her = bpy.data.objects["Maya"]
+    cam = bpy.context.scene.camera.matrix_world.translation
+    at = MY.hand_ball(her, "R")
+    MY.walkie("MayaWalkie", at, front=cam - at, scale=WALKIE_SCALE, grip=(-0.03, 0.0, 0.045), arm=her, bone="forearm.R")
+
+
 CAST = {
     "cast_him": lambda: portrait(lambda: hero(STAND_EASY, (0, 0, 0))),
     "cast_elena": lambda: portrait(lambda: RM.elena(B.pose(B.STRAIGHT, upperarm_L=14, forearm_L=40, upperarm_R=10, forearm_R=30, head=182),
                                                     (0, 0, 0), outfit="dress", hair="down")),
-    "cast_maya": lambda: portrait(lambda: maya(B.pose(B.STRAIGHT, upperarm_L=20, forearm_L=50, upperarm_R=16, forearm_R=40, head=184),
-                                               (0, 0, 0), size=0.6, smile="laugh"), frame=0.72),
+    "cast_maya": lambda: cast_maya(),
     "cast_voss": lambda: portrait(lambda: voss(CANE, (0, 0, 0))),
     "cast_silas": lambda: portrait(lambda: silas(B.pose(B.STRAIGHT, upperarm_L=10, forearm_L=24, upperarm_R=30, forearm_R=70, hand_R=110, head=174), (0, 0, 0))),
     "cast_foreman": lambda: portrait(lambda: foreman(BIG, (0, 0, 0)), frame=1.12),
@@ -372,7 +382,7 @@ def edge():
 
 
 def walkout():
-    """Dawn: the two of them walking out over the bridge hand in hand, towards us; the hill going up behind them."""
+    """Dawn: the two of them walking out over the bridge hand in hand, towards us, a walkie each in the other hand."""
     sky(0.86, y=30, w=80, h=40, z=10)
     F.disc((0.0, 28.0, 2.2), 7.0, F.halo(1.0, 0.6, "Dawn"))
     F.plane((0, 10, 0), (6, 26, 1), F.flat(0.5), rot=(0, 0, 0))                # the bridge's road
@@ -394,10 +404,10 @@ def walkout():
         F.box((rnd.uniform(-8, 8), rnd.uniform(14, 22), rnd.uniform(3, 11)), (0.3, 0.3, 0.3), F.flat(0.08),
               rot=(rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)))
     # the two of them, hand in hand, towards us (his right hand in her left)
-    him = hero(B.pose(B.STRAIGHT, thigh_L=18, shin_L=4, thigh_R=-14, shin_R=-12, upperarm_L=-12, forearm_L=6, upperarm_R=40, forearm_R=44, head=178),
+    him = hero(B.pose(B.STRAIGHT, thigh_L=18, shin_L=4, thigh_R=-14, shin_R=-12, upperarm_L=22, forearm_L=30, upperarm_R=40, forearm_R=44, head=178),
                (0.3, 3.0, 0), facing=1)
     him.rotation_euler = (0, 0, math.radians(-118))                              # turned a little to her
-    her = maya(B.pose(B.STRAIGHT, thigh_L=-14, shin_L=-10, thigh_R=16, shin_R=6, upperarm_L=72, forearm_L=76, upperarm_R=-10, forearm_R=0, head=190),
+    her = maya(B.pose(B.STRAIGHT, thigh_L=-14, shin_L=-10, thigh_R=16, shin_R=6, upperarm_L=72, forearm_L=76, upperarm_R=14, forearm_R=64, head=190),
                (-0.06, 3.0, 0), size=0.6, smile="smile")
     her.rotation_euler = (0, 0, math.radians(-38))                               # turned a little to him, her arm up into his hand
     bpy.context.view_layer.update()
@@ -407,7 +417,14 @@ def walkout():
     her.location.y += a.y - b.y
     bpy.context.view_layer.update()
     F.ball(tuple(a), 0.042, F.flat(0.02))
-    F.camera((0.1, -0.9, 0.62), (0.05, 6.0, 1.9), 26)
+    # a walkie each in the free hands (StoryWalkout: his in his left at his side, hers in her right before her),
+    # their screens out to us
+    cam = Vector((0.1, -0.9, 0.62))
+    hl = (him.matrix_world @ him.pose.bones["hand.L"].head + him.matrix_world @ him.pose.bones["hand.L"].tail) / 2
+    MY.walkie("HisWalkie", hl, up=(0, -0.25, 1), front=cam - hl, scale=WALKIE_SCALE, arm=him, bone="hand.L")
+    hr = MY.hand_ball(her, "R")
+    MY.walkie("HerWalkie", hr, up=(0, -0.2, 1), front=cam - hr, scale=WALKIE_SCALE, grip=(-0.03, 0.0, 0.045), arm=her, bone="forearm.R")
+    F.camera(tuple(cam), (0.05, 6.0, 1.9), 26)
 
 
 def grave():
@@ -436,11 +453,8 @@ def grave():
     t.data.materials.append(F.flat(0.25))
     for k in range(9):                                                         # white flowers at its foot
         F.ball((0.45 + k * 0.06 + rnd.uniform(-0.02, 0.02), 0.72, 0.08 + rnd.uniform(0, 0.12)), 0.04, F.flat(1.0))
-    # her walkie on top of it, standing, its antenna up
-    F.box((0.62, 0.9, 1.125), (0.075, 0.045, 0.16), F.flat(0.95))
-    F.box((0.62, 0.874, 1.15), (0.046, 0.004, 0.028), F.flat(0.25))           # its screen
-    F.box((0.62, 0.874, 1.09), (0.05, 0.004, 0.04), F.flat(0.7))              # the grille
-    rod((0.645, 0.9, 1.2), (0.645, 0.9, 1.38), 0.007, 0.15, verts=6)
+    # her walkie standing on top of it (StoryEpilogue's), its screen to us, its antenna up
+    MY.walkie("GraveWalkie", (0.62, 0.9, 1.04), scale=WALKIE_SCALE, grip=False)
     # him on a knee, his hand on the stone; Maya beside him
     kneel = B.pose(B.STRAIGHT, thigh_L=92, shin_L=2, thigh_R=-6, shin_R=-94, upperarm_L=96, forearm_L=110, upperarm_R=20, forearm_R=40,
                    chest=170, head=168, dz=-0.31)

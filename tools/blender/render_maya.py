@@ -163,6 +163,48 @@ def maya(pose, at, facing=1, size=0.6, smile="smile", eyes="open", hair="pigtail
     return arm
 
 
+def walkie(name, at, up=(0, 0, 1), front=(0, -1, 0), scale=1.0, grip=True, arm=None, bone=None, lit=False):
+    """Her toy walkie as the game has it (Resources/Story/Props/Walkie.fbx, through road_shots.load_walkie):
+    standing along `up`, its screen and grille to `front`, the antenna to the right of them. With grip, `at` is
+    the grip (HandProp.WalkieGrip, 5 cm up its body: in the fist), or `grip` itself (a point in the walkie's
+    own frame, metres, Blender axes: x to the antenna side, -y its front, z up); without, its base. Hung on arm's bone if
+    given; lit puts StoryControls.WalkieBacklight's pale wash over the LCD (a voice coming through)."""
+    import road_shots as RS
+    from mathutils import Matrix
+    root = RS.load_walkie(name)
+    z = Vector(up).normalized()
+    f = Vector(front)
+    f = (f - f.dot(z) * z).normalized()
+    y = -f
+    R = Matrix((y.cross(z), y, z)).transposed() * scale
+    M = R.to_4x4()
+    g = Vector((0, 0, 0.05)) if grip is True else Vector(grip) if grip else Vector()
+    M.translation = Vector(at) - R @ g
+    root.matrix_world = M
+    parts = [root]
+    if lit:
+        bpy.ops.mesh.primitive_plane_add(size=1.0)
+        q = bpy.context.active_object
+        q.data.materials.append(RS.unlit(name + "Lcd", color=(0.92, 0.97, 0.96), cull=False, alpha=0.5))
+        q.matrix_world = M @ Matrix.Translation((0, -0.0187, 0.0925)) @ Matrix.Rotation(math.pi / 2, 4, "X") \
+            @ Matrix.Diagonal((0.036, 0.019, 1, 1))
+        parts.append(q)
+        glow = F.disc((0, 0, 0), 1.0, F.halo(1.0, 0.45, name + "Glow"))
+        glow.matrix_world = M @ Matrix.Translation((0, -0.03, 0.0925)) @ Matrix.Rotation(math.pi / 2, 4, "X") \
+            @ Matrix.Diagonal((0.07, 0.07, 1, 1))
+        parts.append(glow)
+    if arm is not None:
+        to_bone(parts, arm, bone)
+    return root
+
+
+def hand_ball(arm, side):
+    """Where Maya's hand is (the ball at her forearm's end, render_maya.maya), in the world."""
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones["forearm." + side]
+    return arm.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted() @ (rest("forearm." + side, "tail") + Vector((0, 0, -0.02)))
+
+
 def bundle(p, s=1.0):
     """A newborn swaddled: a soft white parcel and a tiny face."""
     RM.sph(p, 0.14 * s, 0.94, scale=(1.5, 1, 0.9))
@@ -304,8 +346,11 @@ def f2_run():
     push = B.pose(B.STRAIGHT, spine=165, chest=155, head=160, upperarm_L=95, forearm_L=95, upperarm_R=90, forearm_R=95, thigh_L=30, thigh_R=-20)
     RM.elena(push, (0.1, 0.6, 0), facing=1, outfit="dress", hair="down", smile="oh")
     run = B.pose(B.STRAIGHT, thigh_L=50, shin_L=-10, thigh_R=-30, shin_R=-70, upperarm_L=-40, upperarm_R=60, head=200)
-    maya(run, (0.75, 0.9, 0.02), facing=1, size=0.6, smile="blow")
-    F.camera((-0.6, -2.0, 0.9), (0.5, 0.8, 0.8), 42, roll=-7)
+    m = maya(run, (0.75, 0.9, 0.02), facing=1, size=0.6, smile="blow")
+    cam = Vector((-0.6, -2.0, 0.9))
+    at = hand_ball(m, "R")                     # the walkie Elena gave her, clutched in her raised hand, its screen back to us
+    walkie("RunWalkie", at, up=(0.3, 0, 1), front=cam - at, scale=1.2, grip=(-0.03, 0.0, 0.045), arm=m, bone="forearm.R")
+    F.camera(tuple(cam), (0.5, 0.8, 0.8), 42, roll=-7)
 
 
 def f3_hand():
