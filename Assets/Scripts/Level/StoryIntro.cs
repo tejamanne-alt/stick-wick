@@ -163,7 +163,7 @@ namespace ProjectInk
             {
                 setUp = true;
                 HeadWound.Chapter = 1;                       // the warehouse: the night of the blow
-                if (!Retry) { EscapeSeen = false; TrainedThisRun = false; }   // from the top: he has not found the knife yet
+                if (!Retry) { EscapeSeen = false; TrainedThisRun = false; }   // from the top: he has not found the katana yet
                 if (TestEnding > 0) { JumpToEnding(); }                         // TEST: straight into the ending
                 else if (HallCheckpoint >= 0) { BeginHall(HallCheckpoint, true); }      // a defeat in the hall: back to that zone
                 else if (Retry) { BeginAtDoor(); }
@@ -860,15 +860,15 @@ namespace ProjectInk
             if (AtB(ReleaseAt) && CanEscape) { BeginEscape(); return; }       // he runs (see StoryEscape)
             if (AtB(ReleaseAt) && !TrainedThisRun)
             {
-                // the training ground (StoryTraining): the knife stays in his belt until it is real
+                // the training ground (StoryTraining): bare-handed (the katana was kicked out of his hands)
                 if (floorKnife != null && EscapeSeen) floorKnife.gameObject.SetActive(false);
                 BeginTraining();
                 return;
             }
             if (AtB(ReleaseAt))
             {
-                // a retry after a defeat in the real fight: the knife is already his
-                if (EscapeSeen) { hero.GiveWeapon(FightStyle.Knife, 4); if (floorKnife != null) floorKnife.gameObject.SetActive(false); }
+                // a retry after a defeat in the real fight: bare-handed, as it was (the katana went flying)
+                if (floorKnife != null) floorKnife.gameObject.SetActive(false);
                 foreach (var e in men) if (e != null) e.Passive = false;
                 hero.CineRelease();
                 chipUntil = Time.unscaledTime + 7f;
@@ -1019,7 +1019,7 @@ namespace ProjectInk
                 Fill(r, new Color(0f, 0f, 0f, 0.5f * a));
                 cap.alignment = TextAnchor.MiddleCenter;
                 cap.normal.textColor = new Color(1f, 1f, 1f, 0.9f * a);
-                GUI.Label(r, EscapeSeen ? "TAP HIGH  STAB    ·    TAP LOW  KICK    ·    SWIPE SIDEWAYS  DODGE" : "TAP HIGH  PUNCH    ·    TAP LOW  KICK    ·    SWIPE SIDEWAYS  DODGE", cap);
+                GUI.Label(r, "TAP HIGH  PUNCH    ·    TAP LOW  KICK    ·    SWIPE SIDEWAYS  DODGE", cap);
                 cap.alignment = TextAnchor.MiddleLeft;
             }
             ForemanGUI(w, h);

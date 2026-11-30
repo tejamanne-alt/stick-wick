@@ -22,8 +22,9 @@ namespace ProjectInk
     /// The men are sparring partners (Enemy.Sparring / HoldFire / Keep): they swing only when the lesson
     /// needs it, go down and get up, nobody can lose (HeroController.Sparring). After the last lesson (or
     /// at FREE PLAY) it is a playground: all three come at him, a checklist lights each move he lands, a
-    /// row tapped replays that lesson, and CONTINUE STORY makes it real (the knife out of his belt, the men
-    /// fight to the finish, then the memory). A retry after a defeat in that fight skips the ground.
+    /// row tapped replays that lesson, and CONTINUE STORY makes it real (bare-handed: the katana he found was
+    /// kicked out of his hands; the men fight to the finish, then the memory). A retry after a defeat in that
+    /// fight skips the ground.
     /// Moves are recognised from HeroController.Did / Landed and WaveDirector.Styled.</summary>
     public partial class StoryIntro
     {
@@ -111,7 +112,7 @@ namespace ProjectInk
             if (cam != null) { cam.ScriptRoll = 0f; cam.Scripted(Vector3.zero, Vector3.zero, 0f); }
             barsPx = 0f;
             if (TimeController.Instance != null) TimeController.Instance.CineScale = 1f;
-            hero.SetStyle(FightStyle.Fists);                // bare hands: the knife stays in his belt until it is real
+            hero.SetStyle(FightStyle.Fists);                // bare hands (the katana was kicked out of them)
             hero.CineRelease(hero.transform.position);
             hero.runSpeed = runSpeed;
             HeroController.Sparring = true;
@@ -179,7 +180,7 @@ namespace ProjectInk
             hero.HealFull();
             hero.TrainWith(FightStyle.Fists);
             SetFencer(false);
-            if (EscapeSeen) { hero.GiveWeapon(FightStyle.Knife, 4); Sound.Play(Sfx.KnifeGrab, 1f); if (floorKnife != null) floorKnife.gameObject.SetActive(false); }
+            if (floorKnife != null) floorKnife.gameObject.SetActive(false);   // (the set's old knife: the story's blade was the katana)
             Sound.Tension(true);
             Sound.Play(Sfx.CineHit, 0.7f);
             Say("THUG", "Enough. Boss said breathing. Nobody said walking.", 1.8f);

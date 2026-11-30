@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace ProjectInk
@@ -6,14 +7,19 @@ namespace ProjectInk
     /// three men walk in. He does not know them, does not know he can fight: he backs off, turns
     /// and runs. The heavy chain lying across the floor takes his foot and he goes down full
     /// length into the puddle, in slow motion. On the ground, ears ringing, he hears them coming,
-    /// laughing. Lightning: in the flash, a glint on the floor ahead, his knife. He drags himself
-    /// to it through the water and his fingers close on the handle, and the past breaks in: four
-    /// and a half seconds of fights he does not remember, in black and white, the world and the
-    /// men as the fight mode draws them, cut in a frame at a time (rooftops, corridors, rain,
-    /// glass, a white moon) over a racing heart. Thunder, then silence. He gets
-    /// up with the knife, turns to face them, and they stop. "My hands remember."
+    /// laughing. Lightning: in the flash, a glint on the floor ahead: a katana, lying in the water. He
+    /// drags himself to it and his fingers close on the hilt, and the past breaks in: four and a half
+    /// seconds of fights he does not remember, in black and white, the world and the men as the fight
+    /// mode draws them, cut in a frame at a time (rooftops, corridors, rain, glass, a white moon) over a
+    /// racing heart. Thunder, then silence. He gets up with the blade into a swordsman's guard, turns to
+    /// face them, and they stop. "My hands remember."
+    /// THE DISARM (EscapeDisarm): the nearest of them doesn't step back. A laugh; he walks in on him,
+    /// sure, and explodes into a spinning kick that sweeps through his hands: the frame freezes on it,
+    /// the katana spins away end over end in slow motion (the camera with it), clangs down and slides
+    /// off into the dark, out of reach. He shakes the sting out of his hand. "No toys." The three close
+    /// in: the fight, bare-handed, and the training ground (StoryTraining).
     ///
-    /// Runs once; a retry after a defeat starts at the door with the knife already in his hand.</summary>
+    /// Runs once; a retry after a defeat starts at the door, bare-handed.</summary>
     public partial class StoryIntro
     {
         public static bool EscapeSeen;
@@ -22,6 +28,13 @@ namespace ProjectInk
         float tripAt = -1f, impactAt = -1f;   // escape-clock times of the trip and of hitting the floor
         float runX, tripX, landX, crawlFrom, crawlTo;
         Transform chain, floorKnife, knifeGlint;
+        // the katana in the water (where the set's knife lay: floorKnife is its mark), the one in the air, who kicks it
+        Transform floorKatana, flyingKatana;
+        Vector3 katanaHilt;
+        Enemy disarmer;
+        bool disarmOn, disarmDone, disarmCam;
+        /// <summary>Root → his hand on the hilt at the grip (reach_grab), metres: where the crawl stops.</summary>
+        const float GripReach = 0.8f;
         Transform[] links;
         Vector3[] linkBase;
         Vector3[] menFrom = new Vector3[3];
@@ -32,7 +45,8 @@ namespace ProjectInk
 
         // after the fall, on the ground (D = seconds since he hit the floor)
         const float D_Glint = 1.9f, D_Crawl = 3.4f, D_Reach = 5.6f, D_Grip = 6.07f, D_Flash = 7.0f, D_FlashLen = 4.95f,
-                    D_Rise = D_Flash + D_FlashLen, D_Turn = D_Rise + 1.55f, D_Release = D_Rise + 3.3f;
+                    D_Rise = D_Flash + D_FlashLen, D_Turn = D_Rise + 1.55f,
+                    D_Disarm = D_Turn + 2.1f;          // the nearest of them walks in on him (EscapeDisarm); then the fight
         const float TripSlow = 0.45f, TripFall = 0.89f, TripSlide = 1.25f;
 
         // the montage: (seconds, what): 0 white, -1 black, -2 a cut back to him (the real world), 1..8 a memory
@@ -53,6 +67,9 @@ namespace ProjectInk
             }
             flashTex = new Texture2D[9];
             for (int i = 1; i <= 8; i++) flashTex[i] = Resources.Load<Texture2D>("Story/Flash/flash_" + i);
+            // the story's blade is a katana, lying in the water from the start (where the set's knife lay)
+            if (chapter == 1 && !FightMode.Active && !EscapeSeen && floorKnife != null && hero != null) BuildFloorKatana();
+            else if (chapter == 1 && !FightMode.Active && EscapeSeen && floorKnife != null) floorKnife.gameObject.SetActive(false);
         }
 
         bool CanEscape => !EscapeSeen && chain != null && floorKnife != null;
@@ -72,6 +89,9 @@ namespace ProjectInk
             phase = Phase.Escape;
             e = prevE = 0f;
             tripAt = impactAt = -1f;
+            disarmOn = disarmDone = disarmCam = false;
+            disarmer = null;
+            BuildFloorKatana();
             hero.CinePuppet();
             runX = hero.transform.position.x;
             tripX = chain.position.x + 0.25f;
@@ -181,8 +201,7 @@ namespace ProjectInk
             {
                 HeroAnim("crawl", 0.25f, 0.95f);
                 crawlFrom = hero.transform.position.x;
-                var handle = floorKnife.TransformPoint(new Vector3(0f, 0f, -0.07f));
-                crawlTo = handle.x + 0.8f;
+                crawlTo = katanaHilt.x + GripReach;             // his hand on the hilt at the grip
             }
             if (d >= D_Crawl && d < D_Reach)
             {
@@ -201,26 +220,30 @@ namespace ProjectInk
             if (AtD(D_Grip))
             {
                 Sound.Play(Sfx.KnifeGrab, 1f);
-                floorKnife.gameObject.SetActive(false);
-                hero.GiveWeapon(FightStyle.Knife, 4);
+                Sound.Play(Sfx.SwordSwing, 0.35f, hp, 1.5f);                      // the steel lifting off the floor
+                if (floorKatana != null) floorKatana.gameObject.SetActive(false);
+                hero.GiveWeapon(FightStyle.Sword, 999);
+                // (equipping plays his standing guard: straight on into the prone hold, so it never shows)
+                HeroAnim(hero.body.Has("prone_katana") ? "prone_katana" : "prone_knife", 0.3f);
                 Buzz();
             }
-            if (AtD(D_Grip + 0.45f)) HeroAnim("prone_knife", 0.25f);
             if (AtD(D_Grip + 0.6f)) { Sound.Play(Sfx.Heartbeat, 1f); Sound.Play(Sfx.Whispers, 0.7f); }
 
             // the past, cut in (drawn in OnGUI); the sound of it here
             if (d >= D_Flash && d < D_Flash + D_FlashLen) FlashSounds(d - D_Flash, prevE - impactAt - D_Flash);
 
-            // up, with the knife; he turns to face them
+            // up, with the blade, into a swordsman's guard; he turns to face them
             if (AtD(D_Rise))
             {
-                HeroAnim("rise_knife", 0.1f, 0.85f);
+                HeroAnim(hero.body.Has("rise_katana") ? "rise_katana" : "rise_knife", 0.1f, 0.85f);
                 Sound.Play(Sfx.Cloth, 0.9f);
                 Sound.Play(Sfx.HeroEffort, 0.7f, null, 0.75f);
                 Sound.Play(Sfx.Drone, 0.9f);
                 foreach (var m0 in men) if (m0 != null) m0.PuppetPlay("idle", 0.3f);
             }
             if (AtD(D_Rise + 0.5f)) { Lightning(1f, 1f, 0.05f); Sound.Play(Sfx.CineHit, 0.7f); if (cam != null) cam.Shake(0.12f, 0.3f); }
+            if (d >= D_Rise && heroAnim != "katana_guard" && !disarmOn && hero.body.Finished && hero.body.Has("katana_guard"))
+                HeroAnim("katana_guard", 0.2f);                                  // the rise ends in the guard: held there
             if (AtD(D_Turn)) { hero.SetFacing(1); Sound.Play(Sfx.Cloth, 0.7f, null, 1.2f); }
             if (AtD(D_Turn + 0.35f)) Say("YOU", "...My hands remember.", 2.2f);
             if (AtD(D_Turn + 0.9f)) Sound.Play(Sfx.Riser, 0.5f);
@@ -234,35 +257,282 @@ namespace ProjectInk
                 if (AtD(D_Rise + 0.5f)) foreach (var m0 in men) if (m0 != null) m0.PuppetPlay("retreat", 0.2f, 0.8f);
                 if (AtD(D_Rise + 1.4f)) foreach (var m0 in men) if (m0 != null) m0.PuppetPlay("idle", 0.3f);
                 for (int i = 0; i < men.Length; i++)
-                    if (men[i] != null)
+                    if (men[i] != null && !(disarmOn && men[i] == disarmer))       // (the one walking in is the disarm's)
                     {
                         var p = men[i].transform.position;
                         if (AtD(D_Rise + 0.5f)) menStop[i] = p.x;
-                        if (d >= D_Rise + 0.5f) men[i].PuppetPose(new Vector3(menStop[i] + back, p.y, Mathf.MoveTowards(p.z, 0f, dt * 0.5f)));
+                        if (d >= D_Rise + 0.5f) men[i].PuppetPose(new Vector3(menStop[i] + back - escCloseIn, p.y, Mathf.MoveTowards(p.z, 0f, dt * 0.5f)));
                     }
             }
 
-            EscapeCamera(d, head, hp);
-
-            if (AtD(D_Release))
+            // the nearest of them doesn't step back: the disarm (its own clock: the kick and the katana's flight
+            // run in game time, slowed); when it's done, the fight
+            if (disarmDone)
             {
                 EscapeSeen = true;
                 StoryCameraFX.Set(0f, 0f);
                 BeginTraining();                              // INSTINCT: the training ground (StoryTraining)
                 return;
             }
-            if (d > D_Release)
+            EscapeCamera(d, head, hp);
+            if (AtD(D_Disarm) && !disarmOn) StartCoroutine(EscapeDisarm());
+            barsPx = Mathf.MoveTowards(barsPx, 70f, dt * 120f);
+        }
+
+        // ---------------------------------------------------------------- the katana in the water
+
+        /// <summary>The katana, lying in the water where the set's knife lay (its mark): flat on the floor, the hilt
+        /// towards him, the blade pointing away, the size it is in his hand; the glint on its blade by the guard.</summary>
+        void BuildFloorKatana()
+        {
+            if (floorKatana != null || floorKnife == null) return;
+            var at = floorKnife.TransformPoint(new Vector3(0f, 0f, -0.07f));          // the knife's handle: the hilt here
+            float fy = Fighter.GroundY(new Vector3(at.x, at.y + 0.4f, 0f), 0.6f);
+            var go = new GameObject("FloorKatana");
+            go.transform.position = new Vector3(at.x, fy + 0.02f, 0f);
+            // the blade along the floor, pointing away from him (he comes from +x), its broad side down
+            go.transform.rotation = Quaternion.LookRotation(Vector3.left, Vector3.forward);
+            go.transform.localScale = Vector3.one * 0.8f;
+            FighterFactory.Model(go.transform, FightStyle.Sword, hero.weaponMaterial);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            floorKatana = go.transform;
+            katanaHilt = go.transform.position;
+            floorKnife.gameObject.SetActive(false);
+            if (knifeGlint != null) knifeGlint.position = go.transform.TransformPoint(new Vector3(0f, 0f, 0.3f)) + Vector3.up * 0.03f;
+        }
+
+        /// <summary>A katana on its own (the one knocked out of his hands): pivoted at its middle, so it spins end
+        /// over end about it.</summary>
+        Transform FlyingKatana(Vector3 at)
+        {
+            var go = new GameObject("FlyingKatana");
+            go.transform.position = at;
+            go.transform.localScale = Vector3.one * 0.8f;
+            var holder = new GameObject("Holder").transform;
+            holder.SetParent(go.transform, false);
+            holder.localPosition = new Vector3(0f, 0f, -0.44f);                      // the model's middle on the pivot
+            FighterFactory.Model(holder, FightStyle.Sword, hero.weaponMaterial);
+            foreach (var r in go.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
+        /// <summary>In the side plane, turned `spin` degrees: at 0 (and 180) it lies flat along the floor.</summary>
+        static void PoseKatana(Transform k, Vector3 at, float spin)
+        {
+            if (k == null) return;
+            k.position = at;
+            k.rotation = Quaternion.AngleAxis(spin, Vector3.forward) * Quaternion.LookRotation(Vector3.left, Vector3.forward);
+        }
+
+        // ---------------------------------------------------------------- the disarm
+
+        Vector3 disPos, disLook;
+        float disFov = 40f, escCloseIn;
+
+        void DisarmShot(Vector3 pos, Vector3 look, float fov)
+        {
+            disPos = pos; disLook = look; disFov = fov;
+            if (cam == null) return;
+            cam.ScriptRoll = 0f;
+            cam.Scripted(pos, look, 1f, fov);
+        }
+
+        void DisarmEnd()
+        {
+            if (TimeController.Instance != null) TimeController.Instance.Clear();
+            disarmCam = false;
+            disarmDone = true;
+        }
+
+        /// <summary>He stands with the blade up and they stop; the nearest of them doesn't. A laugh, a sure walk in on
+        /// him, then an explosive spinning kick through his hands: the frame freezes on it, the katana tears away and
+        /// spins end over end in slow motion (the camera with it), clangs down on the wet floor and slides off into
+        /// the dark, out of reach. He shakes the sting out of his hand. "No toys." The three close in: the fight.</summary>
+        IEnumerator EscapeDisarm()
+        {
+            disarmOn = true;
+            escCloseIn = 0f;
+            var tc = TimeController.Instance;
+            var fx = InkFx.Instance;
+            var hp = hero.transform.position;
+            Enemy a = null;
+            float best = float.MaxValue;
+            foreach (var m in men)
+                if (m != null && m.Alive) { float dd = Mathf.Abs(m.transform.position.x - hp.x); if (dd < best) { best = dd; a = m; } }
+            if (a == null) { DisarmEnd(); yield break; }
+            disarmer = a;
+            int side = a.transform.position.x >= hp.x ? 1 : -1;                     // where he stands, from the hero
+            hero.SetFacing(side);
+            a.SetFacing(-side);
+            string kick = a.body.Has("disarm_kick") ? "disarm_kick" : "mawashi_geri";
+            var ke = a.body.moves != null ? a.body.moves.Get(kick) : null;
+            float reach = ke != null && ke.reach > 0.05f ? ke.reach : 0.95f;
+            float kickX = hp.x + side * (reach + 0.08f * (a.transform.localScale.x - 1f));
+            float ay = a.transform.position.y;
+            disarmCam = true;
+
+            // 1. a laugh; he walks in on him, slow and sure, to a stride short of the kick
+            Sound.Play(Sfx.BruteLaugh, 0.75f, a.Chest, 0.95f);
+            float x0 = a.transform.position.x, stopX = kickX + side * 0.45f;
+            const float pace = 0.85f;                                                   // m/s
+            bool walks = (x0 - stopX) * side > 0.05f;
+            float tw = walks ? Mathf.Abs(stopX - x0) / pace : 0f;
+            if (walks) a.PuppetPlay("walk", 0.2f, pace / Fighter.SceneWalkPace);        // ("walk" covers SceneWalkPace m/s at 1)
+            for (float t = 0f; t < Mathf.Max(0.8f, tw + 0.25f);)
             {
-                float k = Ease(D_Release, D_Release + 0.7f, d);
-                barsPx = Mathf.Lerp(70f, 0f, k);
-                if (k >= 1f)
+                t += Time.deltaTime;
+                if (a == null) { DisarmEnd(); yield break; }
+                if (walks)
                 {
-                    if (cam != null) { cam.Scripted(Vector3.zero, Vector3.zero, 0f); cam.ScriptRoll = 0f; }
-                    barsPx = 0f;
-                    phase = Phase.Fight;
+                    a.PuppetPose(new Vector3(Mathf.MoveTowards(x0, stopX, pace * t), ay, Mathf.MoveTowards(a.transform.position.z, 0f, Time.deltaTime)));
+                    if (t >= tw && a.body.CurrentName != "idle") a.PuppetPlay("idle", 0.2f);
                 }
+                // low over his shoulder: the man coming, the other two beyond him
+                var hp1 = hero.transform.position;
+                DisarmShot(hp1 + new Vector3(-side * 1.3f, 1.1f, -1.5f), a.Chest + Vector3.up * 0.15f, 38f);
+                yield return null;
             }
-            else barsPx = Mathf.MoveTowards(barsPx, 70f, dt * 120f);
+
+            // 2. the kick, in slow motion: he explodes in, the foot sweeping through the hands
+            if (tc != null) tc.SlowMo(0.45f, 1.2f, 0.06f, 0.2f);
+            Sound.Play(Sfx.WhooshBig, 1f, a.Chest, 0.9f);
+            Sound.Play(Sfx.EnemyEffort, 1f, a.Chest);
+            a.PuppetPlay(kick, 0.04f);
+            var ent = a.body.Current;
+            float hitT = ent != null && ent.hitTime > 0f ? ent.hitTime : 0.3f;
+            float ax0 = a.transform.position.x;
+            while (a != null && a.body.Time < hitT)
+            {
+                float k = Mathf.Clamp01(a.body.Time / hitT);
+                a.PuppetPose(new Vector3(Mathf.Lerp(ax0, kickX, k * k * (3f - 2f * k)), ay, 0f));
+                float mid = (hero.transform.position.x + a.transform.position.x) * 0.5f;
+                DisarmShot(new Vector3(mid, 0.95f, -3.0f), new Vector3(mid, 1.0f, 0f), 36f);
+                yield return null;
+            }
+            if (a == null) { DisarmEnd(); yield break; }
+
+            // 3. it lands: the frame freezes on it, the katana torn out of his hands
+            var hand = hero.body.Bone("hand.R");
+            var from = hand != null ? hand.position : hero.Chest;
+            if (tc != null) { tc.Clear(); tc.HitStop(14); }
+            if (fx != null) fx.ImpactFlash(0.08f);
+            StreakFx.Sparks(from, new Vector3(-side, 0.7f, 0f), 20, 9f);
+            StreakFx.Slash(from, new Vector3(-side, 0.25f, 0f), 2.6f, 0.06f, 0.3f);
+            Sound.Play(Sfx.Kick, 1f, from, 0.9f);
+            Sound.Play(Sfx.SwordClash, 1.1f, from, 0.85f);
+            Sound.Play(Sfx.HeroHurt, 0.7f, from);
+            Sound.Play(Sfx.CineMassive, 0.8f);
+            if (cam != null) cam.Shake(0.22f, 0.25f);
+            Haptics.Vibrate();
+            hero.SetStyle(FightStyle.Fists);                                           // out of his hands
+            string reel = hero.body.Has("disarmed") ? "disarmed" : "stumble_back";
+            HeroAnim(reel, 0.03f);
+            var reelEntry = hero.body.Current;
+            flyingKatana = FlyingKatana(from);
+            PoseKatana(flyingKatana, from, 30f * side);
+            float freezeEnd = Time.unscaledTime + 14f / 60f;
+            var fp0 = disPos;
+            while (Time.unscaledTime < freezeEnd)
+            {
+                float u = 1f - (freezeEnd - Time.unscaledTime) / (14f / 60f);
+                DisarmShot(Vector3.Lerp(fp0, disLook, 0.14f * u), disLook, disFov);   // a push in on the frozen frame
+                yield return null;
+            }
+
+            // 4. the katana: end over end through the air in slow motion, the camera with it; it clangs down on the
+            //    wet floor, sparks, and slides on into the dark at the back, out of reach
+            if (tc != null) tc.SlowMo(0.32f, 1.6f, 0.02f, 0.5f);
+            var v = new Vector3(-side * 3.4f, 3.6f, 0.9f);
+            var pos = from;
+            float spin = 30f * side, spinV = -side * 1100f, slideV = 0f;
+            bool landed = false, reelDone = false;
+            float lo = hero.arenaMinX + 0.25f, hi = hero.arenaMaxX - 0.25f;
+            for (float t = 0f; t < 4f;)
+            {
+                float dt = Time.deltaTime;
+                t += dt;
+                if (!landed)
+                {
+                    v.y -= 14f * dt;
+                    pos += v * dt;
+                    spin += spinV * dt;
+                    if (pos.x < lo || pos.x > hi) { pos.x = Mathf.Clamp(pos.x, lo, hi); v.x = -v.x * 0.25f; Sound.Play(Sfx.MetalClang, 0.5f, pos, 1.2f); }
+                    float gy = Fighter.GroundY(new Vector3(pos.x, hp.y + 0.6f, 0f), 0.6f);
+                    if (pos.y <= gy + 0.03f && v.y < 0f)
+                    {
+                        landed = true;
+                        pos.y = gy + 0.02f;
+                        slideV = Mathf.Abs(v.x) * 0.45f;
+                        Sound.Play(Sfx.MetalClang, 1f, pos, 1.05f);
+                        Sound.Play(Sfx.SwordClash, 0.5f, pos, 1.35f);
+                        StreakFx.Sparks(pos, new Vector3(-side, 0.4f, 0f), 12, 6f);
+                        if (fx != null) fx.Splash(pos, Vector3.up, 10, new Color(0.55f, 0.62f, 0.76f));
+                        if (cam != null) cam.Shake(0.06f, 0.15f);
+                    }
+                }
+                else
+                {
+                    // sliding on the wet floor, settling flat, to rest
+                    slideV = Mathf.MoveTowards(slideV, 0f, 5.5f * dt);
+                    pos += new Vector3(-side * slideV * dt, 0f, slideV * 0.3f * dt);
+                    pos.x = Mathf.Clamp(pos.x, lo, hi);
+                    spin = Mathf.MoveTowardsAngle(spin, Mathf.Round(spin / 180f) * 180f, 900f * dt);
+                }
+                PoseKatana(flyingKatana, pos, spin);
+                // him: when the reel has played out, a step back's worth on (its end shift), his hands up, empty
+                if (!reelDone && hero.body.Current == reelEntry && hero.body.Finished)
+                {
+                    reelDone = true;
+                    if (reelEntry != null && Mathf.Abs(reelEntry.endShift) > 0.001f)
+                    {
+                        var h = hero.transform.position;
+                        hero.CinePose(new Vector3(h.x + hero.Facing * reelEntry.endShift, h.y, 0f));
+                    }
+                    HeroAnim("idle", 0.25f);
+                }
+                if (!landed) DisarmShot(pos + new Vector3(side * 0.9f, -0.25f, -2.1f), pos, 40f);
+                else DisarmShot(pos + new Vector3(side * 1.4f, 0.18f, -1.0f), pos + new Vector3(-side * 0.2f, 0.02f, 0f), 36f);
+                if (landed && slideV <= 0.001f && Mathf.Abs(Mathf.DeltaAngle(spin, Mathf.Round(spin / 180f) * 180f)) < 0.5f)
+                {
+                    Sound.Play(Sfx.MetalClang, 0.4f, pos, 1.3f);
+                    break;
+                }
+                yield return null;
+            }
+            if (a == null) { DisarmEnd(); yield break; }
+            a.PuppetPlay("idle", 0.25f);
+
+            // 5. him, empty-handed, the sting in his hand; then the three, closing in
+            if (!reelDone)
+            {
+                if (reelEntry != null && Mathf.Abs(reelEntry.endShift) > 0.001f && hero.body.Current == reelEntry)
+                {
+                    var h = hero.transform.position;
+                    hero.CinePose(new Vector3(h.x + hero.Facing * reelEntry.endShift, h.y, 0f));
+                }
+                HeroAnim("idle", 0.25f);
+            }
+            Say("THUG", "No toys.", 1.4f, HeadOf(a));
+            for (float t = 0f; t < 1.2f;)
+            {
+                t += StoryDt;
+                var h = hero.transform.position;
+                DisarmShot(h + new Vector3(side * 1.3f, 0.8f, -1.6f), h + new Vector3(0f, 1.0f, 0f), 36f);
+                yield return null;
+            }
+            if (cam != null) cam.Shake(0.05f, 0.4f);
+            Sound.Play(Sfx.Riser, 0.6f);
+            foreach (var m0 in men) if (m0 != null && m0 != a) m0.PuppetPlay("walk", 0.2f, 0.5f / Fighter.SceneWalkPace);
+            for (float t = 0f; t < 1.4f;)
+            {
+                t += StoryDt;
+                escCloseIn = Mathf.Lerp(0f, 0.5f, Mathf.Clamp01(t / 1.0f));            // the other two step in
+                if (t > 1.0f) foreach (var m0 in men) if (m0 != null && m0 != a && m0.body.CurrentName == "walk") m0.PuppetPlay("idle", 0.2f);
+                var h = hero.transform.position;
+                DisarmShot(new Vector3(h.x - side * 2.4f, 0.55f, -3.6f), new Vector3(h.x + side * 1.6f, 1.0f, 0f), 44f);
+                yield return null;
+            }
+            DisarmEnd();
         }
 
         void Trip()
@@ -319,9 +589,9 @@ namespace ProjectInk
 
         void EscapeCamera(float d, Vector3 head, Vector3 hp)
         {
-            if (cam == null) return;
+            if (cam == null || disarmCam) return;                              // (the disarm films itself)
             Vector3 pos, look; float fov;
-            var knife = floorKnife != null ? floorKnife.position : head + Vector3.left;
+            var knife = floorKatana != null ? katanaHilt + new Vector3(-0.3f, 0f, 0f) : floorKnife != null ? floorKnife.position : head + Vector3.left;
             if (d < D_Glint)
             {
                 // on the floor with him, creeping in on his head in the water
@@ -351,7 +621,7 @@ namespace ProjectInk
             else if (d < D_Grip + 0.6f)
             {
                 // the hand on the handle
-                var handle = floorKnife != null && floorKnife.gameObject.activeSelf ? floorKnife.TransformPoint(new Vector3(0f, 0f, -0.07f)) : head + new Vector3(-0.55f, -0.1f, 0f);
+                var handle = floorKatana != null && floorKatana.gameObject.activeSelf ? katanaHilt : head + new Vector3(-0.55f, -0.1f, 0f);
                 pos = handle + new Vector3(0.12f, 0.26f, -0.42f);
                 look = handle;
                 fov = 30f;
@@ -368,13 +638,13 @@ namespace ProjectInk
             else
             {
                 // up: low and wide from in front, the men beyond him, pushing in
-                float k = Ease(D_Rise, D_Release, d);
+                float k = Ease(D_Rise, D_Disarm, d);
                 pos = new Vector3(hp.x - 2.7f + 0.6f * k, 0.32f + 0.1f * k, -2.5f + 0.5f * k) + Sway(0.02f, 0.4f, 17f);
                 look = new Vector3(hp.x + 0.5f, 1.0f, 0.1f);
                 fov = 42f;
                 cam.ScriptRoll = Mathf.Lerp(-3f, 0f, k);
             }
-            float w = d > D_Release ? 1f - Ease(D_Release, D_Release + 0.7f, d) : 1f;
+            const float w = 1f;
             cam.Scripted(pos, look, w, fov);
         }
 
