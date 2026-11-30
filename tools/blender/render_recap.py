@@ -9,7 +9,8 @@ in the stills' figure language: flat inks, white eyes, Elena and Maya as the mem
   street       chapter 2: THE LAST FARE's end, the Driver on the asphalt, a fist in his collar, the black
                car wrecked behind them
   roof         chapter 6: the last roof in the rain, Voss at the broken end holding Maya, him facing them
-  edge         chapter 6: Voss hanging from the broken parapet by one hand, him on his knee at the edge
+  edge         chapter 6: Voss hanging from the broken front edge by both hands, his back to us, him on his
+               knee above, leaning out over the lip with her ribbon on his wrist, reaching down to his hand
   walkout      chapter 6: dawn, the two of them walking out hand in hand, the hill going up behind them
   grave        chapter 7: Elena's stone, her walkie on it, him on his knee with a hand on it, Maya beside him
   road, hill   chapter 5 as the game frames it (tools/blender/road_shots.py, at 16:9 with no bars):
@@ -186,10 +187,15 @@ def harrow(pose, at, facing=1, name="Harrow"):
     return arm
 
 
-def maya(pose, at, facing=1, size=0.6, smile="smile", name="Maya", ribbon=True):
-    """Maya as the memories draw her (render_maya.maya), her ribbon red."""
+def maya(pose, at, facing=1, size=0.6, smile="smile", name="Maya", ribbon=True, bow=True):
+    """Maya as the memories draw her (render_maya.maya), her ribbon red; bow=False leaves the bow off her
+    hair (chapter 6 before he ties it back: the ribbon is on his wrist then, the one red in the picture)."""
     arm = MY.maya(pose, at, facing=facing, size=size, smile=smile, name=name)
-    if ribbon:                                     # her satin bow (render_maya.ribbon_bow, flat 0.97) in the game's red
+    if not bow:                                    # her satin bow is the only flat 0.97 on her (the bobbles are 0.95)
+        for o in list(arm.children):
+            if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("Flat0.97"):
+                bpy.data.objects.remove(o)
+    elif ribbon:                                     # her satin bow (render_maya.ribbon_bow, flat 0.97) in the game's red
         red = flat_rgb(RED, "Ribbon")
         for o in arm.children:
             if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("Flat0.97"):
@@ -312,34 +318,57 @@ def roof():
     hold = B.pose(B.STRAIGHT, upperarm_L=75, forearm_L=90, upperarm_R=72, forearm_R=95, head=176)
     voss(hold, (2.3, 0.6, 0), facing=-1, cane=False)
     up = B.pose(B.STRAIGHT, upperarm_L=150, forearm_L=160, upperarm_R=40, forearm_R=60, thigh_L=30, shin_L=-30, thigh_R=-10, shin_R=-40, head=170)
-    maya(up, (1.85, 0.55, 0.42), facing=-1, size=0.6, smile="oh")
+    maya(up, (1.85, 0.55, 0.42), facing=-1, size=0.6, smile="oh", bow=False)   # her ribbon is on his wrist now
     hero(B.pose(B.STRAIGHT, upperarm_L=18, forearm_L=30, upperarm_R=24, forearm_R=40, head=178, chest=176), (-1.0, 0.6, 0), facing=1, ribbon=True)
     F.rain(260, -3.5, 4.0, -0.8, 3.0, 0.1, 3.2, 0.6, slant=8)
     F.camera((0.65, -4.0, 0.95), (0.65, 0.8, 1.05), 30)
 
 
 def edge():
-    """Voss hanging from the broken parapet by one hand; the hero on his knee at the edge; the drop and the storm."""
+    """Voss hanging from the broken parapet by his hands, facing the stone; the hero on his knee at the edge,
+    reaching down to him; the drop and the storm."""
     sky(0.08, y=14)
     bolt(3.8, 8.0, 1.6, 0.6, 12.0, g=1.0)
     for i in range(60):                                                          # the valley's lights far below
         F.box((rnd.uniform(-8, 9), 13.0, rnd.uniform(-6.0, -3.5)), (0.05, 0.02, 0.05), F.flat(rnd.choice((0.75, 0.95))))
-    F.disc((1.8, 11.0, 0.5), 6.0, F.halo(0.7, 0.5, "StormGlow"))
+    F.disc((0.9, 11.0, 1.6), 6.0, F.halo(0.7, 0.5, "StormGlow"))                # the storm lit behind them, the hero against it
     F.box((-2.4, 1.6, -0.2), (5.6, 3.0, 0.4), F.flat(0.3))                      # the terrace, ending at x 0.4
     F.box((-2.4, 1.6, -2.6), (5.6, 3.0, 4.4), F.flat(0.14))                     # its wall going down
     for k in range(4):                                                           # the broken lip
         F.box((0.38 + rnd.uniform(-0.06, 0.06), 0.25 + k * 0.5, -0.06 + rnd.uniform(-0.04, 0.04)), (0.2, 0.3, 0.2), F.flat(0.3),
               rot=(rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), rnd.uniform(-0.4, 0.4)))
     F.box((0.56, 0.35, -0.07), (0.26, 0.34, 0.16), F.flat(0.3), rot=(0.1, -0.12, 0.2))   # the last stone, the one he holds
-    hang = B.pose(B.STRAIGHT, upperarm_R=172, forearm_R=176, upperarm_L=20, forearm_L=50, head=192, chest=184,
+    # the break, plain to see along the front lip by the end: stones snapped and standing up jagged, a dark crack
+    # down the face, chips falling away into the dark (their own dice, so the stills after this one keep theirs)
+    brk = random.Random(334)
+    for k in range(6):
+        F.box((-0.05 + k * 0.1 + brk.uniform(-0.02, 0.02), 0.16 + brk.uniform(-0.03, 0.03), 0.02 + brk.uniform(0.0, 0.06)),
+              (0.1, 0.12, 0.08 + brk.uniform(0, 0.08)), F.flat(0.3),
+              rot=(brk.uniform(-0.4, 0.4), brk.uniform(-0.5, 0.5), brk.uniform(-0.5, 0.5)))
+    for a_, b_ in (((0.14, 0.095, 0.0), (0.08, 0.095, -0.1)), ((0.08, 0.095, -0.1), (0.1, 0.095, -0.22)),
+                   ((0.1, 0.095, -0.22), (0.0, 0.095, -0.33)), ((0.08, 0.095, -0.1), (-0.04, 0.095, -0.14))):
+        rod(a_, b_, 0.012, 0.05, verts=6)                                       # the crack, down the face from his hands
+    for k in range(6):                                                           # chips of the lip, falling
+        F.box((0.25 + brk.uniform(-0.25, 0.35), -0.05 + brk.uniform(-0.15, 0.1), -0.35 - k * 0.32 + brk.uniform(-0.1, 0.1)),
+              (0.06, 0.05, 0.05), F.flat(0.3), rot=(brk.uniform(0, 3), brk.uniform(0, 3), brk.uniform(0, 3)))
+    # the hero on his knee at the front edge, leaning out over it towards us, his left hand (her ribbon on its
+    # wrist) reaching down; his right braced on the stone
+    reach = B.pose(B.STRAIGHT, thigh_L=92, shin_L=4, thigh_R=-8, shin_R=-96, upperarm_L=34, forearm_L=18, upperarm_R=30, forearm_R=10,
+                   chest=98, head=104, spine=140, dz=-0.32)
+    h = hero(reach, (-0.16, 0.5, 0.0), facing=1, ribbon=True)
+    h.rotation_euler = (0, 0, math.radians(-50))
+    bpy.context.view_layer.update()
+    hl = h.matrix_world @ h.pose.bones["hand.L"].tail
+    # Voss below him on the face, both hands on the lip, facing in at the stone, his back to us
+    hang = B.pose(B.STRAIGHT, upperarm_R=168, forearm_R=172, upperarm_L=168, forearm_L=172, head=170, chest=182,
                   thigh_L=14, shin_L=6, thigh_R=-8, shin_R=-14, dz=0.0)
-    v = voss(hang, (0.72, 0.35, -1.58), facing=-1, cane=False)
-    v.rotation_euler = (0, math.radians(-8), math.pi)
-    reach = B.pose(B.STRAIGHT, thigh_L=92, shin_L=4, thigh_R=-8, shin_R=-96, upperarm_L=30, forearm_L=60, upperarm_R=46, forearm_R=24,
-                   chest=122, head=118, spine=150, dz=-0.32)
-    hero(reach, (0.02, 0.3, 0.0), facing=1, ribbon=True)
+    v = voss(hang, (0.0, 0.0, -1.5), facing=1, cane=False)
+    v.rotation_euler = (0, 0, math.radians(90))
+    bpy.context.view_layer.update()
+    mid = ((v.matrix_world @ v.pose.bones["hand.R"].tail) + (v.matrix_world @ v.pose.bones["hand.L"].tail)) / 2
+    v.location += Vector((hl.x + 0.07, 0.07, 0.02)) - mid                    # his left hand under the hero's, the right at the break
     F.rain(240, -2.5, 3.5, -0.6, 2.0, -2.5, 2.5, 0.62, slant=10)
-    F.camera((1.0, -4.6, -0.3), (0.45, 0.6, -0.45), 30, roll=3)
+    F.camera((1.0, -4.6, -0.3), (0.3, 0.4, -0.3), 36, roll=3)
 
 
 def walkout():
@@ -365,17 +394,19 @@ def walkout():
         F.box((rnd.uniform(-8, 8), rnd.uniform(14, 22), rnd.uniform(3, 11)), (0.3, 0.3, 0.3), F.flat(0.08),
               rot=(rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)))
     # the two of them, hand in hand, towards us (his right hand in her left)
-    him = hero(B.pose(B.STRAIGHT, thigh_L=18, shin_L=4, thigh_R=-14, shin_R=-12, upperarm_L=-12, forearm_L=6, upperarm_R=22, forearm_R=30, head=178),
+    him = hero(B.pose(B.STRAIGHT, thigh_L=18, shin_L=4, thigh_R=-14, shin_R=-12, upperarm_L=-12, forearm_L=6, upperarm_R=40, forearm_R=44, head=178),
                (0.3, 3.0, 0), facing=1)
-    him.rotation_euler = (0, 0, math.radians(-78))
-    her = maya(B.pose(B.STRAIGHT, thigh_L=-14, shin_L=-10, thigh_R=16, shin_R=6, upperarm_L=55, forearm_L=70, upperarm_R=-10, forearm_R=0, head=190),
+    him.rotation_euler = (0, 0, math.radians(-118))                              # turned a little to her
+    her = maya(B.pose(B.STRAIGHT, thigh_L=-14, shin_L=-10, thigh_R=16, shin_R=6, upperarm_L=72, forearm_L=76, upperarm_R=-10, forearm_R=0, head=190),
                (-0.06, 3.0, 0), size=0.6, smile="smile")
-    her.rotation_euler = (0, 0, math.radians(-102))
+    her.rotation_euler = (0, 0, math.radians(-38))                               # turned a little to him, her arm up into his hand
     bpy.context.view_layer.update()
     a = him.matrix_world @ him.pose.bones["hand.R"].tail                         # his hand round hers
     b = her.matrix_world @ her.pose.bones["hand.L"].tail
-    rod(a, b, 0.028, 0.02, verts=10)
-    F.ball(tuple(a.lerp(b, 0.7)), 0.042, F.flat(0.02))
+    her.location.x += a.x - b.x
+    her.location.y += a.y - b.y
+    bpy.context.view_layer.update()
+    F.ball(tuple(a), 0.042, F.flat(0.02))
     F.camera((0.1, -0.9, 0.62), (0.05, 6.0, 1.9), 26)
 
 

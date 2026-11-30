@@ -184,7 +184,7 @@ def k1_born():
     RM.elena(sit, (-0.35, 0.5, 0.35), facing=1, outfit="dress", hair="down", smile="smile")
     bundle(Vector((-0.12, 0.42, 1.12)))
     lean = B.pose(B.STRAIGHT, spine=160, chest=150, head=140, upperarm_L=60, forearm_L=90)
-    RM.him(lean, (0.85, 0.2, 0), facing=-1)
+    RM.him(lean, (0.85, -0.3, 0), facing=-1)                                                       # on the floor before the bed, leaning in
     RM.bokeh(14, -2, 2, 1.4, 2.4, 1.6, 0.1)
     F.camera((0.2, -2.8, 1.3), (0.1, 0.4, 1.0), 36)
 
@@ -210,9 +210,9 @@ def k3_shoulders():
     F.disc((-2.5, 38.9, 2.6), 5.0, F.halo(1.0, 0.35), rot=(math.pi / 2, 0, 0))
     F.box((0, 20, -0.02), (200, 40, 0.04), F.flat(0.34))
     F.box((0, -2, -0.01), (40, 8, 0.02), F.flat(0.55))
-    stand = B.pose(B.STRAIGHT, upperarm_L=150, forearm_L=200, upperarm_R=150, forearm_R=200, head=176)
+    stand = B.pose(B.STRAIGHT, upperarm_L=45, forearm_L=168, upperarm_R=45, forearm_R=168, head=176)   # his hands on her shins
     RM.him(stand, (-0.25, 0.5, 0), facing=1)
-    ride = B.pose(B.STRAIGHT, thigh_L=80, shin_L=10, thigh_R=80, shin_R=10, upperarm_L=170, forearm_L=180, upperarm_R=165, forearm_R=175, head=188)
+    ride = B.pose(B.STRAIGHT, thigh_L=80, shin_L=40, thigh_R=80, shin_R=48, upperarm_L=170, forearm_L=180, upperarm_R=165, forearm_R=175, head=188)
     maya(ride, (-0.3, 0.62, 0.98), facing=1, size=0.62, smile="laugh")
     walk = B.pose(B.STRAIGHT, head=190, upperarm_L=30, forearm_L=60)
     RM.elena(walk, (0.55, 0.55, 0), facing=-1, outfit="sundress", hair="down", hat=True, smile="laugh")
@@ -238,6 +238,7 @@ def k4_story():
     sit = B.pose(B.STRAIGHT, thigh_L=90, shin_L=0, thigh_R=90, shin_R=0, upperarm_L=40, forearm_L=90, upperarm_R=40, forearm_R=90,
                  chest=170, head=150, dz=-0.35)
     RM.him(sit, (-0.55, 0.5, 0), facing=1)
+    F.box((-0.6, 0.5, 0.19), (0.42, 0.42, 0.38), F.flat(0.25))                                     # the stool he sits on
     F.box((-0.28, 0.45, 0.62), (0.3, 0.22, 0.02), F.flat(0.95), rot=(0, 0.3, 0))                   # the open book
     F.camera((0.2, -2.6, 1.0), (0.2, 0.6, 0.65), 40)
 

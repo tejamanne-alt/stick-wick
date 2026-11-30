@@ -263,12 +263,14 @@ def m1_rain():
     bokeh(18, -3, 3, 0.6, 2.4, 3.0, 0.1)
     her_pose = B.pose(B.STRAIGHT, head=190, chest=182, upperarm_L=30, forearm_L=150, upperarm_R=-20, forearm_R=20)
     elena(her_pose, (0.25, 0, 0), facing=-1, outfit="dress", hair="down", smile="laugh")
-    him_pose = B.pose(B.STRAIGHT, head=168, upperarm_R=150, forearm_R=165, upperarm_L=10, forearm_L=10)
+    him_pose = B.pose(B.STRAIGHT, head=168, upperarm_R=100, forearm_R=168, upperarm_L=10, forearm_L=10)
     h = him(him_pose, (-0.32, 0.05, 0), facing=1)
-    # the umbrella, over her
+    # the umbrella, over her, its shaft in his hand (held out before his face, not over his head)
+    bpy.context.view_layer.update()
+    hand = h.matrix_world @ h.pose.bones["hand.R"].tail
     top = Vector((0.12, 0.05, 1.82))
     sph(top, 0.55, 0.06, scale=(1, 1, 0.35))
-    rod(top, top + Vector((-0.12, 0, -0.62)), 0.012, 0.06)
+    rod(hand + Vector((0, 0, -0.12)), top, 0.012, 0.06)
     rain_streaks(260, -2.6, 2.6, 0.0, 2.8, -0.6, 1.2)
     for k in range(12):                                                               # water dripping off its edge
         a = k / 12 * math.tau

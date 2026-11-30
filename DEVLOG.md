@@ -3331,3 +3331,33 @@ text over the brightest pictures; it now has the story's own SKIP backing.
 **The preview.** `tools/ui_audit/recap_preview.py` drew every faded text fully opaque (Pillow writes the alpha
 instead of blending on an RGBA image) and gave SKIP a box the game did not have. It now composites text, matches
 every change above, and the previews in `docs/previews/recap_*.png` were made again from it.
+
+
+## 2026-11-30: Stills fixed after the recap review (docs/previews/recap_stills_fix.png)
+
+Ten stills from the recap review re-staged and re-rendered (before on the left, after on the right in the sheet).
+Most of the problems came from the V4 body: arms posed for the old body now came out through the new, bigger
+head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
+
+- **edge (THE STUDENT):** Voss now hangs off the terrace's front edge by both hands, with his back to us and
+  his hands on the lip by the broken end. Snapped stones stand up along the lip, a crack runs down the face, and
+  chips fall away. The hero kneels above him and leans out over the lip, his ribbon wrist reaching down to
+  Voss's hand. Before, Voss floated beside the stone holding air. The new stones use their own random seed, so
+  walkout's blast and debris come out the same as before. The camera is a little tighter, and the storm glow
+  moved to sit behind the hero.
+- **roof:** Maya has no bow (`maya(bow=False)` deletes it), so the only red is the ribbon on his wrist. He ties
+  it back in her hair later.
+- **walkout:** hand in hand reads now. He is turned a little to her and she to him, her pale arm runs up into
+  his black hand between them, and the black bar across her dress is gone.
+- **maya_3:** his hands hold her feet in front of his face (her shins are angled forward a little so they show).
+  Before, an arm came out of the top of his head and covered her face.
+- **wed_1:** the umbrella's shaft now runs from his fist, held out in front of his face, up to the canopy. Before,
+  an arm came out of his head and the pole floated beside it.
+- **taken_2:** his reach is lower, so the arm passes under his face and his white eye looks down at her again.
+- **voss_1 ("I'm out, Voss."):** the desk top is pale (0.42) with a dark front, and a pistol (slide, grip,
+  trigger guard) lies on it, black on grey, clear of his hand. The camera is raised a little so the desk top
+  shows through the harsh grade.
+- **voss_2:** the phone hand is folded up at his face, so the lump on his crown is gone. voss_3 came out
+  byte-identical.
+- **maya_1:** he stands on the floor in front of the hospital bed, leaning in, not inside it.
+- **maya_4:** he sits on a stool now, not on air.

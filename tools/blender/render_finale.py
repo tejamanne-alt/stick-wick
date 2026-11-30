@@ -45,19 +45,36 @@ def voss(pose, at, facing=1):
     return arm
 
 
+def gun(at):
+    """A pistol on its side on a desk, its grip tipped up a little to the camera: slide, grip, trigger guard."""
+    import bpy
+    piv = bpy.data.objects.new("Gun", None)
+    bpy.context.scene.collection.objects.link(piv)
+    ink = F.flat(0.02)
+    parts = [F.box((0.0, 0.0, 0.0), (0.24, 0.035, 0.06), ink),                                   # the slide and barrel
+             F.box((-0.075, 0.0, -0.075), (0.065, 0.032, 0.13), ink, rot=(0, math.radians(-14), 0)),   # the grip
+             F.box((-0.01, 0.0, -0.05), (0.05, 0.02, 0.012), ink)]                               # the trigger guard
+    for o in parts:
+        o.parent = piv
+    piv.rotation_euler = (math.radians(110), 0, math.radians(-12))
+    piv.location = (at[0], at[1], at[2] + 0.025)
+    return piv
+
+
 def v1_out():
     F.floor(0.18, -3, 3, -4, 4, trim=False)
     F.wall(2.2, -5, 5, 4, g=0.16)
     F.box((0.0, 2.15, 1.7), (3.0, 0.05, 1.8), F.halo(1.0, 0.75, "CityWindow"))
     for _ in range(40):
         F.box((rnd.uniform(-1.4, 1.4), 2.12, rnd.uniform(0.9, 2.5)), (0.05, 0.02, 0.07), F.flat(1.0))
-    F.box((0.2, 0.6, 0.75), (1.8, 0.8, 0.06), F.flat(0.1))                         # the desk
-    F.box((0.15, 0.45, 0.8), (0.24, 0.08, 0.05), F.flat(0.03))                     # his gun on it
+    F.box((0.2, 0.6, 0.75), (1.8, 0.8, 0.06), F.flat(0.42))                        # the desk, its top pale enough to show
+    F.box((0.2, 0.6, 0.4), (1.7, 0.7, 0.7), F.flat(0.06))                          # and its dark front
+    gun((0.26, 0.3, 0.78))                                                         # his gun on it, clear of his hand
     sit = B.pose(B.STRAIGHT, thigh_L=90, shin_L=0, thigh_R=90, shin_R=0, upperarm_L=40, forearm_L=90, upperarm_R=40, forearm_R=90, dz=-0.35)
     voss(sit, (0.6, 1.2, 0), facing=-1)
     stand = B.pose(B.STRAIGHT, upperarm_R=60, forearm_R=70)
     F.figure(stand, at=(-0.55, 0.3, 0), facing=1, hero=True)
-    F.camera((-0.6, -3.0, 1.05), (0.1, 0.8, 0.95), 50, roll=-4)
+    F.camera((-0.6, -3.0, 1.45), (0.1, 0.8, 0.95), 50, roll=-4)
 
 
 def v2_phone():
@@ -65,7 +82,7 @@ def v2_phone():
     F.box((0.3, 1.95, 1.6), (2.4, 0.05, 2.4), F.halo(1.0, 0.9, "CityWindow"))
     for _ in range(50):
         F.box((rnd.uniform(-0.8, 1.4), 1.92, rnd.uniform(0.6, 2.7)), (0.05, 0.02, 0.07), F.flat(1.0))
-    phone = B.pose(B.STRAIGHT, upperarm_R=150, forearm_R=230, hand_R=230, head=176)
+    phone = B.pose(B.STRAIGHT, upperarm_R=35, forearm_R=170, hand_R=170, head=176)      # the hand folded up to his ear
     voss(phone, (0.3, 1.2, 0), facing=1)
     F.camera((-0.6, -1.6, 1.15), (0.3, 1.2, 1.2), 46, roll=6)
 

@@ -93,7 +93,7 @@ def y2_hand():
     scream = B.pose(B.STRAIGHT, spine=196, chest=200, head=205, thigh_L=100, shin_L=-20, thigh_R=95, shin_R=-30,
                     upperarm_L=120, forearm_L=170, upperarm_R=110, forearm_R=160, dz=-0.35)
     MY.maya(scream, (0.45, 0.62, 0.0), facing=-1, size=0.6, smile="laugh")
-    reach = B.pose(B.STRAIGHT, spine=130, chest=110, head=120, upperarm_R=95, forearm_R=92, thigh_L=40, thigh_R=-20)
+    reach = B.pose(B.STRAIGHT, spine=130, chest=110, head=120, upperarm_R=70, forearm_R=75, thigh_L=40, thigh_R=-20)   # the arm under his face, his eye on her
     MY.thug(reach, (-0.85, 0.55, 0), facing=1)
     F.camera((0.6, -1.6, 0.55), (-0.1, 0.6, 0.6), 46, roll=7)
 
