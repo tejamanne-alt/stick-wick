@@ -2424,3 +2424,13 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
   - **Past the zone's limits:** the camera may look up to 3 m past them. Every set continues there (the next room, more hall, more street), so the house's rooms and the warehouse's bays can hold a man at either end. They were held to 6–8 m by the zone's walls.
   - **Lookouts:** a lookout at his post doesn't pull the shot.
   - The story and the Tower keep their framing.
+- **Fight mode: each level a game of its own** (`ArenaPlan`).
+  - **The campaign:** nine designed rounds with the chapter's boss at 3, 6 and 9; MASTERED at round 9 (a badge on the card), then endless.
+  - **A gentle start:** two men at most, one attacking at a time (`AttackTokens.Max`), softer than usual (80% health, 60% damage), all from in front.
+  - **One new kind of man every round or two:** the first of each comes alone, from in front, on a near-clear floor, with a moment of slow motion and a line on how to beat him.
+  - **Weapons come late:** the first armed man in round 4 or 5, blades last.
+  - **The ways in widen:** in front, then both ends in turn, then out of the back.
+  - **Pressure rises round by round:** men at once and men attacking together.
+  - **Each level teaches its own crowd:** the warehouse the basics; the street knife throwers in the open; the house grapplers in tight rooms (at most four at once); the park runners flanking on open ground; the fortress blades.
+  - **The boss:** gentle the first time (x0.85), stronger at 6 (x1.0) and 9 (x1.15).
+  - **The contract's twists** reshape a round's roster: more men, half of them armed, or none armed.

@@ -89,6 +89,7 @@ namespace ProjectInk
         {
             Instance = this;
             ArenaMode = scripted && FightMode.Active;              // (statics outlive a scene: set for this one)
+            AttackTokens.Max = 2;                                    // (fight mode's rounds set their own)
             ArenaResults = null;
             if (!scripted) { StoryBoss = false; BossWeapon = FightStyle.Fists; }
             AttackTokens.Clear();

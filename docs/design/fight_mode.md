@@ -27,23 +27,41 @@ The story's levels are fought in the story's own scenes with the story's combat,
 and animation, the contact controls, the clinch, CROSSFIRE, the weapons and pick-ups, the story's men and their brain
 (guard, combos, feints, flanking, the pincer), the lookouts to take quietly. Only the story is gone (`StoryArena`).
 
-## A run
+## A run: each level a game of its own (`ArenaPlan`)
 
-Endless rounds, the Tower's pattern:
+**A campaign of nine designed rounds, then endless.** The chapter's boss ends rounds 3, 6 and 9 on his own ground (the
+crane bay, the crossroads, upstairs, the car park, the great hall). Clearing round 9 marks the level MASTERED (a badge
+on its card); after that it's endless, everything of the level's mixed, a little tougher every round.
 
-- **A round** is fought in one arena; the arenas come round in turn. It brings `6 + 2 x round` men (22 at most).
-- **On him at once:** 3, then 4 from round 2, 5 from round 4 (the house's small rooms: 4). Never a crowd: a scene.
-- **They arrive at random:** when there's room, after a random 0.9 to 2.4 s (sooner when he's alone), through a
-  random one of the zone's own ways in (the far end, the near end, out of the back, the warehouse's rack tops and
-  office door), never the one he's standing by.
-- **Who:** the chapter's crowd. Brawlers, runners, grapplers, the doorman with his sheet of iron. More of them are
-  armed as the rounds climb (12% plus 6% a round, at most 55%):
-  - the warehouse's pipes, and from round 4 a sword;
-  - knife throwers on the street and in the park;
-  - swordsmen at the fortress.
+**It starts gently and climbs slowly:**
+- **Round 1:** two men on him at most, one attacking at a time (`AttackTokens.Max`), softer than usual (80% health,
+  60% damage), all coming from in front of him.
+- **A new kind of man every round or two, never two at once.** The first of each comes alone, from in front, when the
+  floor is nearly clear, with a moment of slow motion on him and a line on how to beat him:
+  - a runner: meet him as he comes;
+  - a grappler: hit him first or break the hold;
+  - the doorman: kick low, go round;
+  - a pipe: dodge, punish, take it;
+  - a knife thrower: swat, close the gap;
+  - a blade: never stand in front of it.
+- **Weapons come late:** the first armed man in round 4 or 5, blades last.
+- **The ways in widen:** in front of him, then both ends in turn, then out of the back too.
+- **Men at once (cap) and men attacking together rise round by round:** 2/1 to 4-5/2. Toughness rises from 0.8 to 1.1.
 
-  Each round they're 7% tougher.
-- **The boss** ends every third round, 30% stronger each time round.
+**Each level teaches its own crowd:**
+
+| Level | Crowd | Its lesson |
+|---|---|---|
+| The Warehouse | the night crew | the basics, one thing at a time; pipes at round 5, the doorman at 7, a blade at 8 |
+| The Street | the Driver's men | out in the open from both ends; knife throwers at round 4 |
+| The House | the cleaners | tight rooms, never more than four at once; grapplers from round 2 |
+| The Park | the Handler's crew | open ground, runners, men round the back, knives across the grass |
+| The Fortress | Voss's guard | blades; the hardest climb, but it still starts with fists |
+
+**A round:** its roster arrives in order. An unarmed man always opens, the new kind is held back to two-fifths of the
+way through, and the rest come at random moments while there's room, through the ways in the round's plan allows,
+never the one he's standing by.
+
 - **Round clear:**
   - bonus = 400 x the round, plus up to 900 for speed, plus 1,000 untouched;
   - a third of his health back;

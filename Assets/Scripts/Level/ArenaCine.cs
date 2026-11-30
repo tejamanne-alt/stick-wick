@@ -12,7 +12,7 @@ namespace ProjectInk
     /// The smaller ones keep three seconds apart (four for the specials), so it never becomes the fight's speed.</summary>
     public static class ArenaCine
     {
-        public enum Kind { MultiKill, Environment, Special, RoundEnd, BossIn, BossDown, LastStand }
+        public enum Kind { MultiKill, Environment, Special, RoundEnd, BossIn, BossDown, LastStand, Introduce }
 
         /// <summary>Set by the arena: is this man the round's last (nobody else to come, nobody else standing)?</summary>
         public static System.Func<Enemy, bool> IsRoundsLast;
@@ -88,6 +88,10 @@ namespace ProjectInk
                     break;
                 case Kind.Special:
                     if (tc != null) tc.SlowMo(0.4f, 0.6f, 0.03f, 0.25f);
+                    break;
+                case Kind.Introduce:                                         // a new kind of man walks in: a look at him
+                    if (tc != null) tc.SlowMo(0.55f, 0.9f, 0.08f, 0.3f);
+                    if (cam != null && who != null) cam.Focus(who, 1.1f);
                     break;
                 case Kind.LastStand:
                     if (tc != null) tc.SlowMo(0.45f, 0.8f, 0.05f, 0.3f);

@@ -134,26 +134,61 @@ namespace ProjectInk
             At(SpawnKind.LeftDoor, new Vector3(kx0 + 0.8f, FloorAt(kx0 + 0.8f, L.y), 0f));
         }
 
+        ArenaPlan.Round arPlan;
+        List<EnemyType> arQueue = new List<EnemyType>();
+        readonly HashSet<EnemyType> arTaught = new HashSet<EnemyType>();
+        int arSide = 1;
+
+        /// <summary>The round's plan (ArenaPlan: the level's campaign, then endless), its men in order, the twist applied.</summary>
         void StartRound()
         {
-            bool dbl = FightMode.TwistOn(FightMode.Twist.DoubleTrouble);
-            arQuota = Mathf.Min(6 + 2 * arRound, 22);
-            if (arRound % 3 == 0) arQuota = Mathf.Min(3 + 2 * (arRound / 3), 9);     // the boss's round: a few of his men first, then him
-            if (dbl) arQuota = Mathf.RoundToInt(arQuota * 1.4f);
+            var L = FightMode.Current;
+            arPlan = ArenaPlan.For(L.id, arRound);
+            // the contract's twist
+            if (FightMode.TwistOn(FightMode.Twist.DoubleTrouble))
+            {
+                int extra = Mathf.RoundToInt(arPlan.roster.Count * 0.4f);
+                for (int i = 0; i < extra; i++) arPlan.roster.Add(i % 2 == 0 ? EnemyType.Brawler : EnemyType.Runner);
+                arPlan.cap = Mathf.Min(arPlan.cap + 1, chapter == 4 ? 4 : 5);
+            }
+            if (FightMode.TwistOn(FightMode.Twist.ArmedToTheTeeth))
+                for (int i = 0; i < arPlan.roster.Count; i++)
+                    if (arPlan.roster[i] == EnemyType.Brawler && i % 2 == 1) arPlan.roster[i] = ArenaArmedKind();
+            if (FightMode.TwistOn(FightMode.Twist.BareKnuckle))
+            {
+                for (int i = 0; i < arPlan.roster.Count; i++) if (ArenaPlan.IsArmed(arPlan.roster[i])) arPlan.roster[i] = EnemyType.Brawler;
+                if (ArenaPlan.IsArmed(arPlan.featured)) arPlan.hasFeatured = false;
+            }
+            arQueue = ArenaPlan.Order(arPlan);
+            arQuota = arQueue.Count;
             arSpawned = 0;
-            arBossRound = arRound % 3 == 0;
+            arBossRound = arPlan.boss;
             arBossIn = arBossDown = false;
             arBoss = null;
             arClearing = false;
-            int maxCap = chapter == 4 ? 4 : 5;                     // the house's rooms are small
-            arCap = dbl ? maxCap : Mathf.Min(maxCap, 3 + (arRound >= 2 ? 1 : 0) + (arRound >= 4 ? 1 : 0));
+            arCap = Mathf.Min(arPlan.cap, chapter == 4 ? 4 : 5);   // the house's rooms are small
+            AttackTokens.Max = arPlan.attackers;                     // how many may swing at him together
             arNextSpawn = Time.time + 1.8f;
             arScoreAtStart = director != null ? director.Score : 0;
             arHealthAtStart = hero.Health;
             arRoundStart = Time.time;
             if (director != null)
-                director.ShowBanner($"ROUND {arRound}  ·  {arArenaName}" + (arBossRound ? $"  ·  {FightMode.Current.boss} IS COMING" : ""), 2.8f);
+            {
+                string of = arRound <= ArenaPlan.Campaign ? $"ROUND {arRound} OF {ArenaPlan.Campaign}" : $"ROUND {arRound}  ·  ENDLESS";
+                string first = arRound == 1 ? $"{L.name}  ·  {L.crew}  ·  " : "";
+                director.ShowBanner(first + of + $"  ·  {arArenaName}" + (arBossRound ? $"  ·  {L.boss} IS COMING" : ""), arRound == 1 ? 3.6f : 2.8f);
+            }
             Sound.Play(Sfx.CineHit, 0.5f);
+        }
+
+        EnemyType ArenaArmedKind()
+        {
+            switch (FightMode.Current.id)
+            {
+                case "street": case "park": return Random.value < 0.5f ? EnemyType.Thrower : EnemyType.Piper;
+                case "fortress": return Random.value < 0.5f ? EnemyType.Swordsman : EnemyType.Piper;
+            }
+            return EnemyType.Piper;
         }
 
         void UpdateArena()
@@ -173,15 +208,28 @@ namespace ProjectInk
             foreach (var e in arMen) if (e != null && e.Alive && !e.Unaware) active++;
             if (arSpawned < arQuota)
             {
-                // room for one, and his moment has come (straight away when nobody is on him)
+                var next = arQueue[arSpawned];
+                // the round's new kind comes ALONE, the first time: when the floor is nearly clear, in front of him,
+                // with a line on how to beat him
+                bool teach = arPlan.hasFeatured && next == arPlan.featured && !arTaught.Contains(next);
+                int room = teach ? Mathf.Min(arCap, 1 + active) : arCap;
                 bool due = Time.time >= arNextSpawn || (active == 0 && Time.time >= arNextSpawn - 1.2f);
-                if (active < arCap && due)
+                if (teach) due = active <= 1 && Time.time >= arNextSpawn - 0.6f;
+                if (active < room && due)
                 {
-                    ArenaSpawn(ArenaPick(), ArenaDoor());
+                    var e = ArenaSpawn(next, teach ? ArenaFront() : ArenaDoor());
                     arSpawned++;
-                    arNextSpawn = Time.time + Random.Range(0.9f, 2.4f) * (active >= 2 ? 1f : 0.5f);
+                    if (teach)
+                    {
+                        arTaught.Add(next);
+                        if (director != null && arPlan.teach != null) director.ShowBanner(arPlan.teach, 3.6f);
+                        if (e != null) ArenaCine.Moment(ArenaCine.Kind.Introduce, e.Chest, e.transform);
+                        arNextSpawn = Time.time + 3.2f;                          // a moment with him alone
+                    }
+                    else arNextSpawn = Time.time + Random.Range(0.9f, 2.4f) * (active >= 2 ? 1f : 0.5f) * (arRound <= 2 ? 1.4f : 1f);
                 }
             }
+
             else if (arBossRound && !arBossIn) { if (active == 0) ArenaBossIn(); }
             else if (active == 0 && (!arBossRound || arBossDown)) StartCoroutine(RoundClear());
         }
@@ -213,17 +261,33 @@ namespace ProjectInk
             return id == "house" ? EnemyType.Brawler : EnemyType.DoorMan;
         }
 
-        /// <summary>Which way in: one of the zone's own, never the one beside him.</summary>
+        /// <summary>Which way in, by the round's plan: in front of him (where he faces), from both ends in turn, or from
+        /// everywhere (out of the back too); never the way in he's standing by.</summary>
         SpawnKind ArenaDoor()
         {
+            var ways = arPlan != null ? arPlan.ways : ArenaPlan.Ways.AllRound;
+            if (ways == ArenaPlan.Ways.Front) return ArenaFront();
             float hx = hero.transform.position.x;
             var pts = director != null ? director.spawnPoints : null;
             bool Near(SpawnKind k) => pts != null && pts[(int)k] != null && Mathf.Abs(pts[(int)k].position.x - hx) < 2.6f;
-            bool back = chapter != 6 && Random.value < 0.28f && !Near(SpawnKind.Background);
-            if (back) return SpawnKind.Background;
-            if (chapter == 1 && Random.value < 0.12f && !Near(SpawnKind.UpperDoor)) return SpawnKind.UpperDoor;
-            var side = Random.value < 0.6f ? SpawnKind.RightDoor : SpawnKind.LeftDoor;
+            if (ways == ArenaPlan.Ways.AllRound)
+            {
+                if (chapter != 6 && Random.value < 0.28f && !Near(SpawnKind.Background)) return SpawnKind.Background;
+                if (chapter == 1 && Random.value < 0.12f && !Near(SpawnKind.UpperDoor)) return SpawnKind.UpperDoor;
+            }
+            arSide = -arSide;                                            // both ends in turn
+            var side = arSide > 0 ? SpawnKind.RightDoor : SpawnKind.LeftDoor;
             if (Near(side)) side = side == SpawnKind.RightDoor ? SpawnKind.LeftDoor : SpawnKind.RightDoor;
+            return side;
+        }
+
+        /// <summary>The way in in front of him (the end he faces), unless he's standing at it.</summary>
+        SpawnKind ArenaFront()
+        {
+            var side = hero.Facing > 0 ? SpawnKind.RightDoor : SpawnKind.LeftDoor;
+            var pts = director != null ? director.spawnPoints : null;
+            if (pts != null && pts[(int)side] != null && Mathf.Abs(pts[(int)side].position.x - hero.transform.position.x) < 2.6f)
+                side = side == SpawnKind.RightDoor ? SpawnKind.LeftDoor : SpawnKind.RightDoor;
             return side;
         }
 
@@ -232,8 +296,10 @@ namespace ProjectInk
             if (director == null) return null;
             var e = director.SpawnScripted(type, kind);
             if (e == null) return null;
-            float k = 1f + 0.07f * (arRound - 1);                  // a little tougher every round
-            if (k > 1.001f) e.SetMaxHealth(e.maxHealth * k);
+            // the round's toughness: softer at first (less health, lighter blows), harder later
+            float k = arPlan != null ? arPlan.tough : 1f;
+            if (Mathf.Abs(k - 1f) > 0.001f) e.SetMaxHealth(e.maxHealth * k);
+            e.DamageScale *= k < 1f ? Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.8f, 1f, k)) : k;
             if (FightMode.TwistOn(FightMode.Twist.GlassJaw)) e.DamageScale *= 2f;
             arMen.Add(e);
             return e;
@@ -273,7 +339,7 @@ namespace ProjectInk
             arBossIn = true;
             if (director == null) { arBossDown = true; return; }
             string id = FightMode.Current.id;
-            float k = 1f + 0.3f * (arRound / 3 - 1);               // stronger each time round
+            float k = ArenaPlan.BossStrength(arRound);              // gentle the first time, stronger each time round
             // the chapter's own boss with his set piece (ArenaBoss*.cs: the crane, the car, the van...), or else as a fighter
             Enemy b = ArenaBossSetPiece(k);
             if (b != null) id = "";
@@ -372,6 +438,8 @@ namespace ProjectInk
             }
             Sound.Tension(false);
             Sound.Play(Sfx.WaveClear, 0.8f);
+            if (arRound == ArenaPlan.Campaign && FightMode.MarkMastered(FightMode.Current) && director != null)
+                director.ShowBanner($"{FightMode.Current.name}  ·  MASTERED  ·  ENDLESS FROM HERE", 3.4f);
             if (FightMode.ContractRun && arRound >= FightMode.ContractRound && FightMode.FulfilContract() && director != null)
                 director.ShowBanner($"CONTRACT FULFILLED  ·  STREAK {FightMode.Streak}", 3f);
             // a breath: a third of his health back (none, under the contract's NO MERCY)
@@ -416,7 +484,8 @@ namespace ProjectInk
                 arSmall.normal.textColor = new Color(1f, 1f, 1f, 0.8f);
                 string left = arBossRound && !arBossDown ? (arBossIn ? FightMode.Current.boss : $"{Mathf.Max(0, arQuota - arSpawned)} MORE, THEN {FightMode.Current.boss}")
                                                          : $"{Mathf.Max(0, arQuota - arSpawned) + arMen.Count} LEFT";
-                GUI.Label(new Rect(r.x, r.yMax, r.width, 22), $"ROUND {arRound}  ·  {arArenaName}  ·  {left}", arSmall);
+                string rn = arRound <= ArenaPlan.Campaign ? $"ROUND {arRound}/{ArenaPlan.Campaign}" : $"ROUND {arRound}";
+                GUI.Label(new Rect(r.x, r.yMax, r.width, 22), $"{rn}  ·  {arArenaName}  ·  {left}", arSmall);
             }
             if (arFade > 0.001f)
             {

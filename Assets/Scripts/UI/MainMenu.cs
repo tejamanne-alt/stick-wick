@@ -460,6 +460,7 @@ namespace ProjectInk
                 }
                 else if (l == cl && !FightMode.ContractDoneToday) Badge(new Rect(img.xMax - 128, img.y + 8, 120, 26), "CONTRACT", new Color(0.8f, 0.06f, 0.07f, 0.95f));
                 else if (FightMode.IsNew(l)) Badge(new Rect(img.xMax - 78, img.y + 8, 70, 26), "NEW", new Color(1f, 0.75f, 0.1f, 0.95f));
+                if (unlocked && l.chapter > 0 && FightMode.Mastered(l)) Badge(new Rect(img.x + 8, img.y + 8, 110, 26), "MASTERED", new Color(0.85f, 0.65f, 0.15f, 0.95f));
                 if (unlocked && Clicked(r, true))
                 {
                     FightMode.Current = l;
