@@ -169,6 +169,11 @@ namespace ProjectInk
             float floorY = KesselPlan.Levels[kLevel].y;
             float lowest = floorY;
             foreach (var p in KesselPlan.Platforms) if (p.x1 > kx0 && p.x0 < kx1 && p.x0 >= 280f) lowest = Mathf.Min(lowest, p.y);
+            // and its stairs: the wall walk's level starts at the foot of the stair up from the passage (15.4, 7 m under
+            // the walk). Without them, standing there read as a fall: he was put back with 10 damage every frame, and
+            // the men coming down the stair to him were killed on the spot
+            foreach (var st in KesselPlan.Stairs)
+                if (Mathf.Max(st.x0, st.x1) > kx0 && Mathf.Min(st.x0, st.x1) < kx1) lowest = Mathf.Min(lowest, Mathf.Min(st.y0, st.y1));
             // and the stairs in the level (the wall walk is entered at the foot of its stair, 7 m below the walk)
             foreach (var s in KesselPlan.Stairs)
                 if (Mathf.Max(s.x0, s.x1) > kx0 && Mathf.Min(s.x0, s.x1) < kx1) lowest = Mathf.Min(lowest, Mathf.Min(s.y0, s.y1));
@@ -451,13 +456,20 @@ namespace ProjectInk
             yield return KWalkTo(new Vector3(hub.x, KesselPlan.Windlass.y, 0.98f), 0.9f);
             hero.LookAtXZ(hub);
             hero.body.Play(hero.body.Has("push") ? "push" : "idle", 0.15f);
+            // framed on him at the wheel AND the gate it lifts (the play camera kept him at the screen's edge with the
+            // portcullis cut off beyond it)
+            var gateShot = new CineCam.Shot(new Vector3(KesselPlan.PortcullisBack.x - 0.2f, 18.2f, -7.5f),
+                new Vector3(KesselPlan.PortcullisBack.x - 0.4f, 18.0f, 1.0f), 46f);
+            Cine(gateShot);
             yield return MashTo("HEAVE THE WINDLASS", 16, u =>
             {
+                Cine(gateShot);
                 if (kPortB != null) kPortB.position = Vector3.Lerp(kPortBUp - Vector3.up * 4.2f, kPortBUp, u);
                 if (Random.value < 0.1f) Sound.Play(Sfx.Chain, 0.6f, kPortB != null ? kPortB.position : hero.transform.position);
             });
             Sound.Play(Sfx.Latch, 1f, hero.transform.position);
             yield return KWalkTo(new Vector3(hub.x, KesselPlan.Windlass.y, 0f), 0.8f);          // back to the lane
+            CineOff();
             hero.SetFacing(1);
             SetArena(449.6f, KesselPlan.Levels[4].x0 + 2f);
             hero.CineRelease();

@@ -3418,3 +3418,14 @@ head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
 - **Verified:** the `--preview` props sheet imports the game's `Walkie.fbx` where the game spawns it, with the game's
   three shelf shots (the dolly close-up, the take from the left over the chest, the outlines). The hero isn't in the
   preview. His reach was worked out from the rig's sizes, not rendered. Compile check OK.
+
+## 2026-11-30: Chapter 6, the gate passage to the wall walk
+
+- **The glitch after the windlass:** the fall safety (`UpdateKessel`) took a level's lowest point from its
+  platforms only. The wall walk's level starts at the foot of the stair up from the passage, 7 m under the walk,
+  so as it began he counted as fallen. He was put back at the stair's foot with 10 damage every frame (the red
+  flashing), and the wall-walk men coming down the stair to him were killed on the spot (the dead men in the
+  corridor). The lowest point now includes the level's stairs.
+- **The gate:** during HEAVE THE WINDLASS the play camera kept him at the screen's right edge, with the
+  portcullis he lifts cut off beyond it. A fixed shot now frames him at the wheel and the whole gate rising, and
+  the play camera comes back as he steps back to the lane.
