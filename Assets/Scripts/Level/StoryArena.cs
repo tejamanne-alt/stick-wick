@@ -209,7 +209,7 @@ namespace ProjectInk
             if (arClearing) return;
 
             int active = 0;
-            foreach (var e in arMen) if (e != null && e.Alive && !e.Unaware) active++;
+            foreach (var e in arMen) if (e != null && e.Alive && !e.Unaware && !e.Fleeing) active++;
             if (arSpawned < arQuota)
             {
                 var next = arQueue[arSpawned];
@@ -401,31 +401,7 @@ namespace ProjectInk
             ArenaCine.Moment(ArenaCine.Kind.BossIn, b.Chest, b.transform);
         }
 
-        /// <summary>The boss's last blow (Enemy.FinalBlow holds him at the last of his health): the end in slow motion,
-        /// the camera round him, then he goes down.</summary>
-        void ArenaBossFinale(Enemy e, HitInfo hit)
-        {
-            StartCoroutine(BossDown(e, hit));
-        }
-
-        IEnumerator BossDown(Enemy e, HitInfo hit)
-        {
-            ArenaCine.Moment(ArenaCine.Kind.BossDown, e.Chest, e.transform);
-            if (director != null) director.ShowBanner(FightMode.Current.boss + "  ·  DOWN", 2.4f);
-            Sound.Play(Sfx.CineMassive, 1f);
-            float t = 0f;
-            while (t < 0.45f) { t += Time.unscaledDeltaTime; yield return null; }
-            if (e != null && e.Alive)
-            {
-                var hi = hit;
-                hi.knockback = 7f;
-                hi.attacker = hero;
-                e.Kill(hi);
-                if (e.Alive) e.Kill(hi);
-            }
-            if (director != null) { director.OnBossFinished(e); director.AddArenaScore(1500 * arRound, null); }
-            arBossDown = true;
-        }
+        // (the boss's last blow and his finish: ArenaFinish.cs)
 
         // ------------------------------------------------------------------ between rounds
         IEnumerator RoundClear()
@@ -478,7 +454,7 @@ namespace ProjectInk
                 arBig = new GUIStyle { font = font, fontSize = 30, alignment = TextAnchor.UpperRight };
                 arSmall = new GUIStyle { font = body, fontSize = 16, alignment = TextAnchor.UpperRight };
             }
-            if (!arOver && director != null)
+            if (!arOver && director != null && !fnOn)
             {
                 var r = new Rect(w - 330, 62, 310, 34);
                 arBig.normal.textColor = new Color(0f, 0f, 0f, 0.6f);
@@ -491,10 +467,8 @@ namespace ProjectInk
                 string rn = arRound <= ArenaPlan.Campaign ? $"ROUND {arRound}/{ArenaPlan.Campaign}" : $"ROUND {arRound}";
                 GUI.Label(new Rect(r.x, r.yMax, r.width, 22), $"{rn}  ·  {arArenaName}  ·  {left}", arSmall);
             }
-            if (!arOver) ArenaBossBar(w);
-            // the lines, once, for everyone (the bosses', the men's barks, the katana's lessons): the story's own
-            // subtitles, which fight mode's screen otherwise never reaches (OnGUI hands it to the arena first)
-            if (cardAt < 0f) DrawSubtitle(w, h, barsPx * h / 720f);
+            if (!arOver && !fnOn) ArenaBossBar(w);
+            FinishGUI(w, h);                                   // the boss's finish: his name in the bar, DOWN
             if (arFade > 0.001f)
             {
                 var old = GUI.color;

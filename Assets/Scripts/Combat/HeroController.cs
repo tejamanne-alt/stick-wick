@@ -2610,9 +2610,12 @@ namespace ProjectInk
             Style = keep;
         }
 
+        /// <summary>A cutscene that must not be broken into (fight mode's boss finish): nothing hurts him.</summary>
+        public bool CineGuard;
+
         public override void TakeHit(HitInfo hit)
         {
-            if (Invulnerable) return;
+            if (Invulnerable || CineGuard) return;
             if (state == State.Hang)
             {
                 // hit while hanging: torn off the edge

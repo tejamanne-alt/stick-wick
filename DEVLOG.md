@@ -2462,6 +2462,28 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
   - **The hero during entrances:** he's held only for each entrance (2–3 s), never while he's caught in a move or in the air, and moved clear of the boss's way out when needed (a cut hides it).
   - **On screen:**
     - every boss has his health bar with the story's phase marks; the arena draws it for the Handler, the Warden and any stand-in;
-    - every line said in fight mode shows: the bosses', the men's barks, the katana's lessons. `StoryArena.ArenaGUI` draws the story's subtitles once. Before this, fight mode's screen never reached them.
+    - every line said in fight mode showed (`StoryArena.ArenaGUI` drew the story's subtitles once); fight mode then went to no words at all (below).
   - **Between arenas:** the last arena's bodies and ink stains are cleared.
   - **Not yet seen in play:** compiles only; none of this has been run in Unity.
+- **Fight mode: the boss never went down** (reported: "after winning the boss nothing is happening, boss standing like dead").
+  - **Why:** the killing blow is caught by `Enemy.FinalBlow`, which leaves him at 1 health in `State.Stagger`. Stagger is
+    `Untouchable`, so the arena's `Kill` 0.45 s later was ignored. He stood there at 1 health, still counted as standing,
+    and the round never cleared.
+  - **Now: a cinematic finish for every boss** (`ArenaFinish`, replacing `BossDown`):
+    - **The catch:** a frozen frame, near-stopped time; his men flee. He reels in slow motion with the camera easing round him.
+    - **The marks:** both are placed where everything fits on flat, open floor, probed for crates and tables, from
+      either side, with a cut hiding any shift.
+    - **The string:** each blow lands on its clip's own contact frame (`hitTime`), at its reach, with his answering
+      reaction and push. The shots are over the shoulder, the reverse, then profile.
+    - **The last blow:** a freeze frame, and the boss's iron or knife flies out as a pickup.
+    - **The fall:** with fists or the pipe, thrown 2.2 m in slow motion, the arc capped by the headroom over him. With the
+      knife, or with no room, he drops in place. With the katana: the pass, the click, then he falls face down.
+    - **The hold:** low beside the body. With empty hands the hero walks up at the walk clip's own pace and stands over him.
+    - **Out:** his name in the bar (DOWN), `PuppetDie` (he settles as a body), the score, the camera eased back, the round cleared.
+  - **The strings:** three for the hands (rounds 3, 6 and 9 differ), one each for the pipe, the knife and the katana.
+    All are V4 clips, checked to exist before use.
+  - **Around it:** the HUD and the boss bars hide for it (`HideHud`); fleeing men don't hold the round up;
+    `HeroController.CineGuard` keeps hazards from breaking into it.
+- **Fight mode has no dialogue, in every level:** `Say` returns while `FightMode.Active`. That covers the bosses' lines,
+  the men's barks, CROSSFIRE, the katana's lessons and the walkie. The arena no longer draws subtitles. Banners, phase names and tips stay.
+- **Not yet seen in play:** compiles only.

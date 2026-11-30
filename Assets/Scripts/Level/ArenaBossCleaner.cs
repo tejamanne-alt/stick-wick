@@ -298,7 +298,7 @@ namespace ProjectInk
             scale = sc;
             GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
             float w = Screen.width / sc, h = Screen.height / sc;
-            bool on = cleaner != null && cleaner.Alive && cleanerStage >= 1 && cleanerStage < 5;
+            bool on = cleaner != null && cleaner.Alive && cleanerStage >= 1 && cleanerStage < 5 && !fnOn;
             // the choke: the world narrowing
             if (on && cleanerStage >= 2 && hero.IsGrabbedBy(cleaner))
             {

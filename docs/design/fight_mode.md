@@ -86,8 +86,30 @@ His last blow is the arena's (no story finale, no question), and each set piece'
 
 - **The hero during an entrance:** held only for it (2 to 3 s), and only once he stands free, never caught in a move.
   Where he'd be in the boss's way, the cut moves him clear.
-- **On screen:** the boss's bar with his phase. Every line said in the arena shows as the story's subtitle: the boss's,
-  the men's barks, the katana's lessons.
+- **On screen:** the boss's bar with his phase.
+
+### His finish (`ArenaFinish`)
+
+The blow that would kill him is caught (`Enemy.FinalBlow`: he staggers at the last of his health, out of reach of any
+more blows) and becomes a finish in the story's own moves, chosen by what the hero holds:
+
+| Beat | |
+|---|---|
+| **The catch** | a frozen frame, the flash, time almost stops; his men see it and run. He reels on his feet in slow motion, the camera easing round him. |
+| **The marks** | both put where all of it fits on flat, open floor, from either side (a cut hides any shift); no room to throw him, and he drops where he stands. |
+| **The string** | at full speed, each blow landing on its clip's contact frame, his body answering it; over the hero's shoulder, the reverse onto his face, then side on. |
+| **The last blow** | the frame freezes on it: ink, the streak, the iron or the knife knocked out of his hand (there to be taken). |
+| **The fall** | fists or the pipe: lifted off his feet and thrown down in slow motion, the floor shaking, the lamps swinging. The knife: he folds over the thrust and drops. The katana: the pass, through him, the blade home with a click, and only then does he fall. |
+| **The hold** | low beside the body; with empty hands the hero walks up and stands over it; his name in the bar: DOWN. |
+| **Out** | he's a body like the others, the score, the bars go, the round clears. |
+
+The strings: three for the hands (a different one each visit), the pipe's, the knife's, the katana's. About eight
+seconds in all. Nothing breaks into it (`HeroController.CineGuard`).
+
+## No words
+
+Fight mode has no dialogue anywhere: no lines, no barks, no lessons (`Say` says nothing while `FightMode.Active`).
+Banners, phase names and the round's tips stay.
 
 ## More to fight with (`ArenaKit`)
 

@@ -43,6 +43,7 @@ namespace ProjectInk
         /// YOU is the hero, THE FOREMAN the boss, any other on-screen name the nearest of his men.</summary>
         void Say(string who, string line, float seconds, Transform source)
         {
+            if (FightMode.Active) return;                  // fight mode has no words: no lines, no barks, no lessons
             SkipReachedLine();                             // a SKIP lands on the next line
             if (fastForward) return;                       // TO PLAY: the scenes running through behind black, silent
             string w = who.ToUpperInvariant();

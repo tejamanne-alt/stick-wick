@@ -261,11 +261,11 @@ namespace ProjectInk
         }
 
         /// <summary>The finale is over: the boss is down.</summary>
-        public void OnBossFinished(Enemy e)
+        public void OnBossFinished(Enemy e, string label = "BRUTE DEFEATED")
         {
             Kills++;
             WaveKills++;
-            AddScore(1500, "BRUTE DEFEATED");
+            AddScore(1500, label);
             AddStylePoints(400f, "boss finale");
         }
 

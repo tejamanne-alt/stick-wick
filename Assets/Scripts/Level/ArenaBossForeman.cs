@@ -504,7 +504,7 @@ namespace ProjectInk
         void ForemanArenaGUI(float w, float h)
         {
             if (phase != Phase.Arena || !fmCame) return;
-            if (!bossLive || foreman == null || !foreman.Alive || arBossDown) return;
+            if (!bossLive || foreman == null || !foreman.Alive || arBossDown || fnOn) return;
             float bw = Mathf.Min(460f, w * 0.4f), y = 96f, bh = 14f;
             float x = Mathf.Max(24f, Mathf.Min((w - bw) * 0.5f, w - 350f - bw));
             float hp = Mathf.Clamp01(foreman.Health / Mathf.Max(1f, foreman.maxHealth));
