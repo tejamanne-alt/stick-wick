@@ -3391,3 +3391,30 @@ head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
 - **Left:** in the over-the-shoulder shots (5.4c, 5.7e) his head hides the walkie, as it did before.
   - Carried at the side in the walk clip, the walkie barely shows: his hand is at the hip and it sits against the
     thigh.
+
+
+## 2026-11-30: Maya's shelf: the real walkie, and he takes it
+
+- **The set:** the old primitive toy walkie (a box, a grille, a 6-sided aerial) is gone from `build_home_set.py`.
+  The prop group is now `ShelfWalkieDust`: two clean outlines in the dust, 66 x 48 mm (the 60 x 35 body and its
+  belt clip, a few mm spare). One is under the walkie, the other where its twin stood, beside it and a little
+  askew. The spot moved to the shelf's right end (`SHELF_WALKIE`, Unity (16.22, 4.463, 4.06), yaw +8). The shelf
+  is at 1.26 m, over the toy chest, and his shoulder is at about 1 m, so at the old spot (over the chest) no arm
+  could reach it. The rabbit swapped places with it. Rebaked (`Story_ShelfWalkieDust.png` replaces
+  `Story_ShelfWalkie.png`); `SceneVersion` 60.
+- **The game:** `StoryIntro.PlaceShelfWalkie` puts `MakeWalkie("ShelfWalkie")` (the redesigned model) standing on
+  its outline, its screen to the room. It runs in the story's house set-up and in fight mode's THE HOUSE
+  (`BeginArena`, chapter 4). If a scene was built before the rebake, it hides the stale baked mesh of the same name.
+  Past the H13 checkpoint, the walkie is hidden.
+- **ch3 H13 (`StoryHomeV2.ShelfWalkie`):** the close-up and the lines as before, then:
+  - he walks round the rocking horse to stand right of the toy chest, square to the wall;
+  - his left arm reaches up (`PuppetRig`; he leans in, his head on it). The walkie goes into his palm
+    (`WalkieInHand`), turned from how it stood over half a second;
+  - he holds it before his chest and turns to the room: "Then I'll keep the other.", a medium shot with the walkie
+    in frame;
+  - his hand goes in under his lapel, the cloth sound plays, and it's gone;
+  - a beat on the shelf: two outlines;
+  - he walks back to the middle of the room for the arc ("...Where are you, sweetheart?").
+- **Verified:** the `--preview` props sheet imports the game's `Walkie.fbx` where the game spawns it, with the game's
+  three shelf shots (the dolly close-up, the take from the left over the chest, the outlines). The hero isn't in the
+  preview. His reach was worked out from the rig's sizes, not rendered. Compile check OK.

@@ -24,8 +24,12 @@ Parts (each its own baked texture, Story_<name>.png):
   Story props, separate so the story can find and frame them (origin at each one's base centre):
     HallTable, HarrowCard, ElenaNote     the hall table, Harrow's card and Elena's note on it
     FamilyPhoto                          the photo frame on the study desk
-    ShelfWalkie, MayaDrawing             Maya's room: the one walkie-talkie left on her shelf (a
-                                         clean gap beside it where its twin stood), her drawing
+    ShelfWalkieDust, MayaDrawing         Maya's room: the two clean outlines in the dust on her shelf
+                                         (where the walkie-talkie left there stands, and where its twin
+                                         stood), her drawing. The walkie itself is the game's own model
+                                         (Resources/Story/Props/Walkie.fbx), placed on the shelf at run
+                                         time at SHELF_WALKIE (StoryIntro.PlaceShelfWalkie); --preview
+                                         puts it there too
     CleanSheeting, Bleach                the kitchen: plastic sheeting on the floor; the bleach
                                          bottle and bucket by the back door
     KitchenChair                         the chair in the middle of the kitchen (the interrogation)
@@ -61,6 +65,10 @@ DOORS1 = (3.0, 9.0, 15.0, 25.0)     # ground-floor walls with doorways (3 = the 
 DOORS2 = (14.0, 22.0)
 STAIR_X0, STAIR_X1 = 4.2, 9.4
 WALL = YB - 0.02            # the papered face of the back wall
+# the walkie-talkie on Maya's shelf: its base centre (Blender x, y, z) and yaw about z. The game puts the
+# walkie's model here (StoryIntro.PlaceShelfWalkie: Unity (16.22, 4.463, 4.06), yaw +8 about y); it stands
+# at the shelf's right end, past the toy chest, where he can stand close enough to reach it
+SHELF_WALKIE = (16.22, WALL - 0.12, FLOOR2 + 1.263, -8.0)
 LANE = 0.8                  # the fight lane: |y| < LANE kept clear at floor level
 
 # the back windows (x, sill z, width, height): the sun shafts in HomeBuilder sit on these
@@ -1434,7 +1442,7 @@ def maya(gs, gd, M):
     gs.box((15.92, WALL - 0.12, F + 1.31), (0.15, 0.1, 0.09), M["oak"])                        # the music box
     gs.box((15.92, WALL - 0.14, F + 1.37), (0.15, 0.1, 0.02), M["oak"], rot=(-55, 0, 0))
     ball(gd, (15.92, WALL - 0.12, F + 1.375), 0.025, M["ceramic"], n=6)
-    R = Loc(gd, (16.18, WALL - 0.12, F + 1.263), -10)
+    R = Loc(gd, (15.42, WALL - 0.12, F + 1.263), -10)                                          # the rabbit
     R.ball((0, 0, 0.07), 0.06, M["toy"][0], n=8, squash=(0.9, 0.8, 1.1))
     R.ball((0, 0, 0.16), 0.045, M["toy"][0], n=8)
     for s in (-1, 1):
@@ -1918,21 +1926,16 @@ def build_props(coll, M):
     P(-0.04, 0.112, (0.018, 0.002, 0.018), M["toy"][3])
     P(-0.03, 0.125, (0.012, 0.002, 0.006), M["toy"][2])                                        # her ribbon
     props.append(finish_prop(g, coll))
-    # ---- the walkie-talkie left on Maya's shelf (its twin is gone: a clean gap in the dust beside it)
-    g = S.Group("ShelfWalkie")
-    wx, wy, wz = 15.42, WALL - 0.12, F + 1.263
-    L = Loc(g, (wx, wy, wz), -8)
-    L.box((0, 0, 0.065), (0.07, 0.04, 0.13), M["toy"][0])
-    L.box((0, -0.021, 0.085), (0.05, 0.004, 0.04), M["toy"][2])                                 # the speaker grille
-    for k in range(4):
-        L.box((0, -0.0235, 0.07 + k * 0.01), (0.044, 0.002, 0.003), M["ink"])
-    L.cyl((0, -0.022, 0.035), 0.01, 0.006, M["toy"][1], rot=(90, 0, 0), n=8)                  # the talk button
-    L.box((0.0, 0.0, 0.003), (0.074, 0.044, 0.006), M["toy"][2])
-    L.cyl((0.022, 0.0, 0.17), 0.006, 0.09, M["ink"], n=6)                                      # the aerial
-    L.cyl((0.022, 0.0, 0.218), 0.009, 0.012, M["ink"], n=6)
-    L.cyl((-0.02, 0.0, 0.136), 0.007, 0.012, M["toy"][1], n=6)
-    for (ddx, ddy, sx, sy) in ((0, -0.024, 0.08, 0.004), (0, 0.024, 0.08, 0.004), (-0.04, 0, 0.004, 0.052), (0.04, 0, 0.004, 0.052)):
-        g.box((wx + 0.13 + ddx, wy + ddy, wz + 0.0008), (sx, sy, 0.0016), M["books"][2])        # where the other one stood: its outline in the dust
+    # ---- the dust on Maya's shelf: two clean outlines, 66 x 48 mm (the walkie's 60 x 35 body and its belt clip, a
+    # few mm spare): one under the walkie left there (the game's model stands on it, SHELF_WALKIE; it shows once he
+    # has taken it), one where its twin stood, beside it, a little askew
+    g = S.Group("ShelfWalkieDust")
+    wx, wy, wz, wyaw = SHELF_WALKIE
+    ow, od, t = 0.066, 0.048, 0.004
+    for (ox, oyaw) in ((0.0, wyaw), (-0.13, 5.0)):
+        L = Loc(g, (wx + ox, wy, wz), oyaw)
+        for (ddx, ddy, sx, sy) in ((0, -od / 2, ow, t), (0, od / 2, ow, t), (-ow / 2, 0, t, od), (ow / 2, 0, t, od)):
+            L.box((ddx, ddy, 0.0008), (sx, sy, 0.0016), M["books"][2])
     props.append(finish_prop(g, coll))
     # ---- her drawing on the wall: the three of them holding hands under a sun
     g = S.Group("MayaDrawing")
@@ -2073,6 +2076,69 @@ def export(objs):
     print("exported HomeSet.fbx")
 
 
+def shelf_walkie_unity():
+    """SHELF_WALKIE in Unity's axes: (position, yaw about y)."""
+    x, y, z, yaw = SHELF_WALKIE
+    return Vector((x, z, y)), -yaw
+
+
+def shelf_closeup():
+    """The game's close-up on her shelf (StoryHomeV2.ShelfWalkie: CineCam.DollyIn at u = 1, on the walkie 7 cm up,
+    from (-0.3, -0.2, 1) at 1 m, 34 degrees), as shot_camera's (pos, look, fov) in Unity's axes."""
+    p, _ = shelf_walkie_unity()
+    look = p + Vector((0.0, 0.07, 0.0))
+    d = Vector((-0.3, -0.2, 1.0)).normalized()
+    return tuple(look - d * 1.0), tuple(look), 34
+
+
+def shelf_shot(which):
+    """StoryHomeV2.ShelfWalkie's two other shelf shots (Unity axes): "take", from the left over the toy chest, on the
+    walkie and his head (taken as 1.5 m up where he stands, 0.08 right of it and 0.38 out from it); "dust", the shelf
+    once he has it."""
+    p, _ = shelf_walkie_unity()
+    if which == "take":
+        head = Vector((p.x + 0.08, FLOOR2 + 1.5, 3.68))
+        look = (p + Vector((0.0, 0.07, 0.0))).lerp(head, 0.35)
+        return (15.6, p.y + 0.25, 3.15), tuple(look), 36
+    return tuple(p + Vector((-0.45, 0.35, -0.75))), tuple(p + Vector((-0.06, 0.02, 0.0))), 30
+
+
+def preview_walkie():
+    """The game's walkie model (Resources/Story/Props/Walkie.fbx and .png, unlit, as MakeWalkie shows it) standing
+    on the shelf where StoryIntro.PlaceShelfWalkie puts it, for the preview sheets only (it is not part of the set)."""
+    props = os.path.join(ROOT, "Assets", "Resources", "Story", "Props")
+    fbx = os.path.join(props, "Walkie.fbx")
+    if not os.path.exists(fbx):
+        print("  (no Walkie.fbx: the shelf previews show the dust outlines alone)")
+        return None
+    before = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.fbx(filepath=fbx)
+    new = [o for o in bpy.context.scene.objects if o not in before]
+    mesh = next(o for o in new if o.type == "MESH")
+    for o in new:
+        if o is not mesh:
+            bpy.data.objects.remove(o)
+    m = bpy.data.materials.new("PreviewWalkie")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = bpy.data.images.load(os.path.join(props, "Walkie.png"), check_existing=True)
+    nt.links.new(t.outputs[0], em.inputs[0])
+    nt.links.new(em.outputs[0], out.inputs[0])
+    mesh.data.materials.clear()
+    mesh.data.materials.append(m)
+    base = mesh.matrix_world.copy()                     # the import's own turn and scale, kept
+    base.translation = Vector((0.0, 0.0, 0.0))
+    mesh.parent = None
+    x, y, z, yaw = SHELF_WALKIE
+    mesh.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ base
+    mesh.name = "PreviewWalkie"
+    return mesh
+
+
 def main():
     preview_only = "--preview" in sys.argv
     os.makedirs(OUT, exist_ok=True)
@@ -2100,6 +2166,7 @@ def main():
     lane_check([shell, det] + [p for p in props if p.name not in ("CleanSheeting", "KitchenChair")])
     if preview_only:
         front.hide_render = True
+        preview_walkie()
         S.PREVIEW = os.path.join(ROOT, "docs", "previews")
         only = [a for a in sys.argv if a.startswith("--sheet=")]
         sheets = [s.split("=", 1)[1] for s in only] or ["set", "props"]
@@ -2123,7 +2190,10 @@ def main():
                 ("3.1b  the hall table", S.shot_camera("Q1", (2.6, 1.35, 2.2), (2.6, 0.9, 3.9), 42), None),
                 ("3.1b  HarrowCard, ElenaNote", S.shot_camera("Q2", (2.5, tz + 0.45, 3.45), (2.5, tz, 3.9), 34), None),
                 ("3.2  FamilyPhoto on the desk", S.shot_camera("Q3", (11.85, 1.15, 2.6), (11.75, 0.88, 3.5), 30), None),
-                ("3.3  ShelfWalkie, MayaDrawing", S.shot_camera("Q4", (16.0, FLOOR2 + 1.5, 2.2), (16.1, FLOOR2 + 1.35, 4.1), 40), None),
+                ("3.3  ShelfWalkieDust + the walkie, MayaDrawing", S.shot_camera("Q4", (16.0, FLOOR2 + 1.5, 2.2), (16.1, FLOOR2 + 1.35, 4.1), 40), None),
+                ("3.3  her shelf, the game's close-up (StoryHomeV2)", S.shot_camera("Q4b", *shelf_closeup()), None),
+                ("3.3  he takes it: the game's shot (he stands right of it)", S.shot_camera("Q4c", *shelf_shot("take")), None),
+                ("3.3  the outlines shot (in the game the walkie is gone)", S.shot_camera("Q4d", *shelf_shot("dust")), None),
                 ("3.4  CleanSheeting, Bleach (high wide)", S.shot_camera("Q5", (30.0, 2.7, -1.6), (32.4, 0.1, 0.9), 50), None),
                 ("3.7  KitchenChair", S.shot_camera("Q6", (27.0, 1.5, -1.2), (29.3, 0.6, 1.2), 50), None),
             ]

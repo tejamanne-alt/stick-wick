@@ -87,21 +87,121 @@ namespace ProjectInk
 
         IEnumerator ShelfWalkie()
         {
-            var w = FindPos("ShelfWalkie", hero.transform.position + new Vector3(1.4f, 1.1f, 2.6f));
-            System.Func<float, CineCam.Shot> shot = u => CineCam.DollyIn(w, new Vector3(-0.3f, -0.2f, 1f), u, 2.0f, 1.0f, 34f);
+            // the walkie left on her shelf (PlaceShelfWalkie: the game's model on its outline in the dust, its twin's
+            // clean outline beside it); the close-up is on the walkie, 7 cm up
+            if (shelfWalkie == null) PlaceShelfWalkie();
+            var w = shelfWalkie != null ? shelfWalkie.position : ShelfWalkieSpot;
+            var wLook = w + Vector3.up * 0.07f;
+            System.Func<float, CineCam.Shot> shot = u => CineCam.DollyIn(wLook, new Vector3(-0.3f, -0.2f, 1f), u, 2.0f, 1.0f, 34f);
             yield return Move(1.6f, shot);
             StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(shot(1f))));
-            yield return TapThings(new[] { w }, new[] { "HER SHELF" }, i => null);
+            yield return TapThings(new[] { wLook }, new[] { "HER SHELF" }, i => null);
             Sound.Play(Sfx.Static, 0.25f, w, 1.8f);
             Say("YOU", "Walkie-talkies. A pair... and one's gone.", 2.8f);
             yield return Hold(3.0f, () => Cine(shot(1f)));
             Say("YOU", "She took one with her.", 2.2f);
             yield return Hold(2.4f, () => Cine(shot(1f)));
-            var g = GameObject.Find("ShelfWalkie");
-            if (g != null) g.SetActive(false);
-            Sound.Play(Sfx.Cloth, 0.6f, hero.Chest, 1.3f);
+
+            // he goes to it: past the toy chest (x 15.15-16.05, z 3.45-3.95 under the shelf) to its right, square to
+            // the wall, the walkie just over his left shoulder (the shelf is above it: his left hand is the near one)
+            var from = hero.transform.position;
+            var stand = new Vector3(w.x + 0.08f, from.y, 3.68f);
+            var via = new Vector3(w.x + 0.23f, from.y, 2.2f);                          // round the rocking horse (x 16.7-17.6, z 2.7-2.9)
+            System.Action onShelf = () => Cine(new CineCam.Shot(new Vector3(15.6f, w.y + 0.25f, 3.15f), Vector3.Lerp(wLook, HeroHead(), 0.35f), 36f));
+            hero.body.Play("walk", 0.2f, true, 0.9f);
+            yield return StrollPath(hero, hero.CinePose, new[] { via, stand }, 1.1f, p => from.y, true,
+                () => Cine(new CineCam.Shot(new Vector3(17.6f, from.y + 1.6f, 0.9f), Vector3.Lerp(HeroHead(), wLook, 0.5f), 44f)));
+            hero.LookAtXZ(hero.transform.position + Vector3.forward);
+            hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
+            var rig = PuppetRig.On(hero.body);
+            var walkie = shelfWalkie;
+            if (rig != null && rig.L.hand != null && walkie != null)
+            {
+                // the reach: his wrist to the walkie's grip (the lower half of its body), a hand's breadth short of it
+                // so the palm closes on it; the elbow out and down; he leans in a little
+                var grip = walkie.TransformPoint(HandProp.WalkieGrip);
+                System.Func<Vector3> reach = () =>
+                {
+                    var sh = rig.L.upper != null ? rig.L.upper.position : hero.transform.position + Vector3.up;
+                    return grip - (grip - sh).normalized * 0.045f;
+                };
+                System.Func<Vector3> elbowOut = () => Vector3.down - Vector3.Cross(Vector3.up, rig.Forward) * 0.5f;
+                rig.L.To(reach, elbowOut, 1.8f);
+                rig.chestNod = 6f;
+                rig.LookTowards(w, 40f);
+                rig.nod = -8f;
+                yield return Hold(0.75f, onShelf);
+                // he takes it: into his palm (HandProp), turned from how it stood to how it is held, over half a second
+                var held = WalkieInHand(walkie, hero.body, rig.L.hand, 1f, false);
+                if (held != null)
+                {
+                    var aim = held.aim;
+                    float t0 = Time.time;
+                    held.aim = () => Quaternion.Slerp(ShelfWalkieTurn, aim(), Mathf.SmoothStep(0f, 1f, (Time.time - t0) / 0.5f));
+                    float rate = held.turnRate;
+                    held.turnRate = 0f;
+                    held.Place(0f);
+                    held.turnRate = rate;
+                }
+                Sound.Play(Sfx.Cloth, 0.3f, w, 1.9f);
+                yield return Hold(0.35f, onShelf);
+                // back before his chest, the screen tipped up to him; he turns from the wall to look at it
+                rig.L.To(() =>
+                {
+                    var c = rig.Chest;
+                    var side = Vector3.Cross(Vector3.up, rig.Forward);                    // his right
+                    return (c != null ? c.position : hero.transform.position + Vector3.up) + rig.Forward * 0.24f + Vector3.down * 0.06f - side * 0.04f;
+                }, elbowOut, 2.4f);
+                rig.chestNod = 0f;
+                rig.turn = 0f;
+                rig.nod = 14f;
+                yield return Hold(0.5f, onShelf);
+            }
+            var faceRoom = hero.transform.position + new Vector3(-0.3f, 0f, -1f);
+            var d0 = hero.transform.right;
+            System.Func<CineCam.Shot> onHim = () =>
+            {
+                var f = hero.transform.right; f.y = 0f; f.Normalize();
+                var side = Vector3.Cross(Vector3.up, f);
+                var look = HeroHead() + Vector3.down * 0.32f;
+                return new CineCam.Shot(look + f * 1.25f - side * 0.4f + Vector3.up * 0.05f, look, 34f);
+            };
+            yield return Move(0.6f, u => onHim(), u =>
+            {
+                var d1 = faceRoom - hero.transform.position; d1.y = 0f;
+                hero.LookAtXZ(hero.transform.position + Vector3.Slerp(d0, d1.normalized, Mathf.SmoothStep(0f, 1f, u)));
+            });
+            hero.LookAtXZ(faceRoom);
             Say("YOU", "Then I'll keep the other.", 2.2f);
-            yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.7f, -0.1f, -1.0f), HeroHead(), 30f)));
+            yield return Hold(2.4f, () => Cine(onHim()));
+            // into his coat: the hand in under the lapel, the cloth, and it's gone
+            if (rig != null)
+            {
+                rig.L.To(() =>
+                {
+                    var c = rig.Chest;
+                    var side = Vector3.Cross(Vector3.up, rig.Forward);
+                    return (c != null ? c.position : hero.transform.position + Vector3.up) + rig.Forward * 0.09f + Vector3.down * 0.04f + side * 0.06f;
+                }, () => Vector3.down - Vector3.Cross(Vector3.up, rig.Forward) * 0.4f, 3.2f);
+                rig.nod = 0f;
+                yield return Hold(0.4f, () => Cine(onHim()));
+            }
+            if (walkie != null)
+            {
+                var hp = walkie.GetComponent<HandProp>();
+                if (hp != null) Destroy(hp);
+                walkie.gameObject.SetActive(false);
+            }
+            Sound.Play(Sfx.Cloth, 0.6f, hero.Chest, 1.3f);
+            if (rig != null) rig.L.Off(2.5f);
+            yield return Hold(0.8f, () => Cine(onHim()));
+            // the shelf: two clean outlines in the dust now
+            yield return Hold(1.6f, () => Cine(new CineCam.Shot(w + new Vector3(-0.45f, 0.35f, -0.75f), w + new Vector3(-0.06f, 0.02f, 0f), 30f)));
+            // and back into the middle of her room
+            hero.body.Play("walk", 0.2f, true, 0.9f);
+            yield return StrollPath(hero, hero.CinePose, new[] { via, from }, 1.1f, p => from.y, true,
+                () => Cine(new CineCam.Shot(new Vector3(17.6f, from.y + 1.6f, -1.6f), HeroHead() + Vector3.down * 0.3f, 44f)), 1);
+            hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
         }
 
         // ---------------------------------------------------------------- the kitchen chair
