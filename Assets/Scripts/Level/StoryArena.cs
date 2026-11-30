@@ -52,6 +52,7 @@ namespace ProjectInk
             ArenaCine.Hero = hero;
             ArenaCine.IsRoundsLast = ArenaIsLast;
             if (chapter == 3) FindStreetProps();
+            if (chapter == 4) PlaceShelfWalkie();                 // THE HOUSE: the walkie on Maya's shelf, as in the story
             if (chapter == 6) ArenaKesselGates();
             hero.PutAwayKnife();
             arRound = 1;

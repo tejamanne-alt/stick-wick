@@ -102,7 +102,32 @@ namespace ProjectInk
             int from = HomeFrom;
             HomeFrom = 0;
             if (from == 0 && HomeCheckpoint >= 0) from = HomeCheckpoint >= 4 ? 4 : 3;
+            if (from >= 4 && shelfWalkie != null) shelfWalkie.gameObject.SetActive(false);     // past H13: it's in his coat
             StartCoroutine(Home(from));
+        }
+
+        /// <summary>Where the walkie-talkie left on Maya's shelf stands (its base centre) and its turn: build_home_set.py's
+        /// SHELF_WALKIE (Blender (16.22, WALL - 0.12, F + 1.263), yaw -8 about z), on its outline in the dust
+        /// (ShelfWalkieDust, baked into the set), its screen to the room.</summary>
+        public static readonly Vector3 ShelfWalkieSpot = new Vector3(16.22f, HomePlan.Floor2 + 1.263f, 4.06f);
+        static readonly Quaternion ShelfWalkieTurn = Quaternion.Euler(0f, 8f, 0f);
+        Transform shelfWalkie;
+
+        /// <summary>The walkie-talkie on Maya's shelf: the game's own model (MakeWalkie), standing on its outline in the
+        /// dust, its twin's outline beside it. The story's ch3 (H13: he takes it) and fight mode's THE HOUSE both have
+        /// it. A set from before the rebake still has its baked box walkie under the same name: that one goes.</summary>
+        void PlaceShelfWalkie()
+        {
+            if (shelfWalkie == null)
+            {
+                var baked = GameObject.Find("ShelfWalkie");
+                if (baked != null && baked.GetComponent<Renderer>() != null) baked.SetActive(false);
+                shelfWalkie = MakeWalkie("ShelfWalkie");
+            }
+            var hold = shelfWalkie.GetComponent<HandProp>();
+            if (hold != null) Destroy(hold);
+            shelfWalkie.gameObject.SetActive(true);
+            shelfWalkie.SetPositionAndRotation(ShelfWalkieSpot, ShelfWalkieTurn);
         }
 
         void HomeProps()
@@ -123,6 +148,7 @@ namespace ProjectInk
             }
             var ink = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.05f, 0.05f, 0.055f) };
             var white = new Material(Shader.Find("Unlit/Color")) { color = Color.white };
+            PlaceShelfWalkie();
             // the kitchen chair (for later) and the bulb over the table
             var bakedChair = GameObject.Find("KitchenChair");          // the set has one too: the story's is the one that matters
             if (bakedChair != null) bakedChair.SetActive(false);
