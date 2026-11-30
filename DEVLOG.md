@@ -3471,3 +3471,29 @@ Each of the eleven Kessel Hill levels was traced for what can stop the run.
 - **Armed, a press over the hero took the iai.** With the katana, a press on the hero is the iai stance, even
   when it was a run's hold straight after a tap. A press that follows a tap on its half is now the run's.
 - Compile check OK. Not run in Unity here.
+
+## 2026-11-30: Chapter 6, fighting on the stairs and the camera at a stair's foot
+
+From a phone video of L10 THE TOWER STAIR: two swordsmen on the flight up from the great hall, the hero with the hall's
+chain. The camera held him at the far left with the empty flank of the stair filling the screen. Men at the stair's
+foot were cut off at the left edge, a swordsman stood inside the hero going "BLOCKED", and the chain snapped on misses.
+- **Men on the treads never fought.** With the platform map on (Kessel Hill, the tower, the warehouse), "same level"
+  meant both on platforms of one region. A stair's treads are not a platform. So a man on a stair, or a man with the
+  hero on one, was on "another level". Each frame he released his attack token and travelled with `NavTravel`, whose
+  "on a flight: keep going" walked him the way he was going, into and through the hero, guard up. Now
+  `LevelNav.SameFlight` makes one walk up a flight the same level: one of them on its treads, the other there too or on
+  the floor at either end. He keeps his place in the line and attacks.
+- **Every reach and target check measured the slope as height.** Two men 1.5 m apart on the tower stair are 0.75 m
+  apart in height, and 1.3 m on the wall walk's flight. Checks of 0.4 to 1.0 m threw out hits. The chain's lash
+  (1.0) missed and still used up a link. The hero's tap took a target two steps up as "another floor" (no target,
+  or a flying kick or sword leap). `Fighter.FloorDy` takes the flight's own rise off (`LevelNav.StairRise`), and the
+  hero's, the enemies' and the far moves' 50 same-floor checks use it. On flat floors it is the plain height
+  difference, as before.
+- **The camera at a stair's foot.** A zone's limits were applied at the back wall, where the view is widest, so the
+  lane's own view ended about 1.6 m inside the limit. The hero, put 0.4 m inside it at a stair's foot (tower stair,
+  wall walk, great stair), stood half off the left edge. Where a Kessel level ends at a flight's foot or head, the
+  shot may now see the lane 1.6 m past the end (`CameraDirector.SetLaneSlack`, from `KesselCamera`). Other ends and
+  other chapters are unchanged.
+- **Wall splats on the air.** A man knocked down a flight against that open limit took 18 damage and left a splash and
+  a wall stain hanging in mid-air at the foot. On Kessel Hill he now stops there (`Enemy.OpenLimit`).
+- Compile check OK. Not run in Unity here.

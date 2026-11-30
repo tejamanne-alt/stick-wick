@@ -140,7 +140,7 @@ namespace ProjectInk
         {
             if (t == null || !t.Parryable) return false;
             float dx = (t.transform.position.x - transform.position.x) * side;
-            if (dx < 0f || dx > 1.8f || Mathf.Abs(t.transform.position.y - transform.position.y) > 0.6f) return false;
+            if (dx < 0f || dx > 1.8f || FloorDy(t) > 0.6f) return false;
             SetFacing(side);
             state = State.Attack;
             stateTime = 0f;
@@ -173,7 +173,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.CanBeHeld || e.TooHeavy || e.Boss) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx < 0.6f || dx > bd || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.4f) continue;
+                if (dx < 0.6f || dx > bd || FloorDy(e) > 0.4f) continue;
                 bd = dx;
                 best = e;
             }
@@ -193,7 +193,7 @@ namespace ProjectInk
             if (e == null || !Contact || !ContactBare || !Grounded || !body.Has("arm_catch")) return false;
             if (!e.Parryable || !e.CanBeHeld || e.TooHeavy || e.Boss) return false;
             float dx = e.transform.position.x - transform.position.x;
-            if (Mathf.Abs(dx) > 2.0f || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.6f) return false;
+            if (Mathf.Abs(dx) > 2.0f || FloorDy(e) > 0.6f) return false;
             holdKind = HoldKind.Wrist;
             BeginGrapple(ArmCatch, e, dx >= 0f ? 1 : -1);
             invulnerableUntil = Time.time + 0.4f;
@@ -261,7 +261,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.Targetable) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 0.6f || dx < 0.1f) continue;
+                if (FloorDy(e) > 0.6f || dx < 0.1f) continue;
                 if (e.Telegraphing && dx < 2.4f && (swinging == null || dx < Gap(swinging))) swinging = e;
                 if (dx < 1.5f && (near == null || dx < Gap(near))) near = e;
                 else if (dx < 3.0f && (mid == null || dx < Gap(mid))) mid = e;
@@ -310,7 +310,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.Targetable) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx > 0.05f && dx < within && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f) return true;
+                if (dx > 0.05f && dx < within && FloorDy(e) < 0.5f) return true;
             }
             return false;
         }

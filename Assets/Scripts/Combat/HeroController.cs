@@ -407,7 +407,7 @@ namespace ProjectInk
             {
                 if (o == t || !o.Targetable) continue;
                 float bx = (o.transform.position.x - transform.position.x) * -side;
-                if (bx > 0.2f && bx < 3.2f && Mathf.Abs(o.transform.position.y - transform.position.y) < 0.4f) crowdBehind = true;
+                if (bx > 0.2f && bx < 3.2f && FloorDy(o) < 0.4f) crowdBehind = true;
             }
             bool kickFinisher = kick && kickStep % AttackData.KickCombo.Length == AttackData.KickCombo.Length - 1;
             bool finishing = t.Health <= 34f;
@@ -607,7 +607,7 @@ namespace ProjectInk
             {
                 if (!e.Targetable) continue;
                 float dx = (e.transform.position.x - transform.position.x) * side;
-                if (dx > 0.3f && dx < 4.2f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.6f) n++;
+                if (dx > 0.3f && dx < 4.2f && FloorDy(e) < 0.6f) n++;
             }
             return n;
         }
@@ -648,7 +648,7 @@ namespace ProjectInk
             {
                 if (!e.Targetable) continue;
                 float dx = (e.transform.position.x - x) * attackDir;
-                if (dx > 0.2f && dx < 4.4f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.7f)
+                if (dx > 0.2f && dx < 4.4f && FloorDy(e) < 0.7f)
                 {
                     iaiVictims.Add(e);
                     if ((e.transform.position.x - far) * attackDir > 0f) far = e.transform.position.x;
@@ -990,7 +990,7 @@ namespace ProjectInk
         {
             foreach (var p in WeaponPickup.All)
             {
-                if (!CanTake(p) || Mathf.Abs(p.transform.position.y - transform.position.y) > 0.8f) continue;
+                if (!CanTake(p) || FloorDy(p) > 0.8f) continue;
                 if (MovesV4)
                 {
                     if (PickUpV4(p, false)) return;                       // the new body bends down for it (or scoops it on the run)
@@ -1256,7 +1256,7 @@ namespace ProjectInk
             if (Locked != null && Locked.Targetable)
             {
                 float ldx = Locked.transform.position.x - transform.position.x;
-                float ldy = Mathf.Abs(Locked.transform.position.y - transform.position.y);
+                float ldy = FloorDy(Locked);
                 if ((Mathf.Sign(ldx) == side || Mathf.Abs(ldx) < 0.3f) && Mathf.Abs(ldx) <= Mathf.Max(range, targetRange) && (anyLevel || ldy < 1.4f) && ldy < 2.2f)
                     return Locked;
             }
@@ -1267,7 +1267,7 @@ namespace ProjectInk
                 if (!e.Targetable) continue;
                 float dx = e.transform.position.x - transform.position.x;
                 if (Mathf.Sign(dx) != side && Mathf.Abs(dx) > 0.2f) continue;
-                float dy = Mathf.Abs(e.transform.position.y - transform.position.y);
+                float dy = FloorDy(e);
                 if (!anyLevel && dy > 1.4f) continue;
                 float d = Mathf.Abs(dx) + dy * 1.2f;          // prefer my own floor
                 if (d > range) continue;
@@ -1284,7 +1284,7 @@ namespace ProjectInk
             {
                 if (!e.Alive || !e.IsDown || e.Carried || !e.Grounded) continue;
                 float dx = (e.transform.position.x - transform.position.x) * side;
-                if (dx > -0.2f && dx < 1.7f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f) return e;
+                if (dx > -0.2f && dx < 1.7f && FloorDy(e) < 0.5f) return e;
             }
             return null;
         }
@@ -1356,7 +1356,7 @@ namespace ProjectInk
             // ... and a bigger blast when surrounded
             int near = 0;
             foreach (var e in Enemy.All)
-                if (e.Alive && Mathf.Abs(e.transform.position.x - transform.position.x) < 3.2f && Mathf.Abs(e.transform.position.y - transform.position.y) < 1.2f) near++;
+                if (e.Alive && Mathf.Abs(e.transform.position.x - transform.position.x) < 3.2f && FloorDy(e) < 1.2f) near++;
             surroundedAtStart = near >= 3;
             rampageIntroUntil = now + RampageIntroSeconds;
             rampageUntil = rampageIntroUntil + rampageSeconds;      // (invulnerable all through)
@@ -1509,7 +1509,7 @@ namespace ProjectInk
             if (Style == FightStyle.Gun && !kick) { GunStrike(side); return; }   // kicks work with any weapon in hand
 
             var t = PickTarget(side, Style == FightStyle.Knife ? 16f : targetRange);
-            if (Contact && t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 1.0f) t = null;   // no leaps between floors
+            if (Contact && t != null && FloorDy(t) > 1.0f) t = null;   // no leaps between floors
             if (ContactBare && !kick && TryParry(t, side)) return;
             if (ContactBare && !kick && TryClothesline(t, side)) return;
 
@@ -1529,7 +1529,7 @@ namespace ProjectInk
             // an enemy on the floor right there, nobody else in reach: stomp it or swing it
             var downed = PickDowned(side);
             bool someoneClose = t != null && Mathf.Abs(t.transform.position.x - transform.position.x) < 1.3f &&
-                                Mathf.Abs(t.transform.position.y - transform.position.y) < 1.0f;
+                                FloorDy(t) < 1.0f;
             if (downed != null && !someoneClose && (Style == FightStyle.Fists || Style == FightStyle.Knife))
             {
                 if (!Contact && comboStep++ % 2 == 0 && Enemy.All.Count > 1) BeginGiantSwing(downed, side);
@@ -1563,7 +1563,7 @@ namespace ProjectInk
             }
 
             float dx = t.transform.position.x - transform.position.x;
-            float dy = t.transform.position.y - transform.position.y;
+            float dy = FloorDySigned(t);                           // off the ground: on a stair, the slope's rise is not a floor apart
             bool counter = t.Telegraphing && Mathf.Abs(dx) < 4f && Mathf.Abs(dy) < 1.4f;
             bool behindClose = Facing != side && Mathf.Abs(dx) < 1.7f && Mathf.Abs(dy) < 0.5f;
 
@@ -1623,7 +1623,7 @@ namespace ProjectInk
             }
             float dist = Mathf.Abs(t.transform.position.x - transform.position.x);
             bool counter = t.Telegraphing && dist < 4f;
-            bool sameFloor = Mathf.Abs(t.transform.position.y - transform.position.y) < 0.6f;
+            bool sameFloor = FloorDy(t) < 0.6f;
 
             if (dist <= closeQuarters && !counter && sameFloor)
             {
@@ -2281,7 +2281,7 @@ namespace ProjectInk
             {
                 if (!e.Targetable && !(e.OnLedge && e == target)) continue;
                 float dx = (e.transform.position.x - transform.position.x) * attackDir;
-                float dy = Mathf.Abs(e.transform.position.y - transform.position.y);
+                float dy = FloorDy(e);
                 bool primary = e == target;
                 float reach = Reach(currentAttack) + (primary ? 0.4f : 0.1f);
                 float yTol = currentAttack.clip == "flying_kick" || currentAttack.clip == "sword_leap" ? 1.8f : 1.0f;
@@ -2477,7 +2477,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                bool level = Mathf.Abs(e.transform.position.y - transform.position.y) < 0.6f;
+                bool level = FloorDy(e) < 0.6f;
                 if (e.Telegraphing && dx > 0f && dx < 2.6f && level) { over = e; break; }
                 if (e.Targetable && dx > 0.6f && dx < 4.5f && level && (slideTarget == null || dx < (slideTarget.transform.position.x - transform.position.x) * dir)) slideTarget = e;
             }

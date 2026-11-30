@@ -342,6 +342,7 @@ namespace ProjectInk
                 Say("THUG", BookBarks[Random.Range(0, BookBarks.Length)], 2.0f);
             }
             UpdateStorm();
+            KesselCamera();
             UpdateKessel();
             UpdateChandeliers();
             UpdateVoss();

@@ -62,7 +62,7 @@ namespace ProjectInk
             if (hero == null || hero.IsDead) return;
             float dx = hero.transform.position.x - transform.position.x;
             float d = Mathf.Abs(dx);
-            bool sameFloor = Mathf.Abs(hero.transform.position.y - transform.position.y) < 1.4f;
+            bool sameFloor = FloorDy(hero) < 1.4f;
             bool inFront = Mathf.Sign(dx) == Facing;
             bool seen = sameFloor && inFront && d < 7f && !(hero.Crouching && d > 4f);
             bool heard = sameFloor && !inFront && Time.time > CoverUntil && ((d < 1.6f && !hero.Crouching) || (d < 5f && hero.RunningFast));

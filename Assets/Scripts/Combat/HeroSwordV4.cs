@@ -55,7 +55,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.Targetable || e.IsDown) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 0.6f) continue;
+                if (FloorDy(e) > 0.6f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 if (dx > 0f && dx < range && (e.Telegraphing || e.MidSwing)) return e;
             }
