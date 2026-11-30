@@ -2796,3 +2796,36 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     finish (ArenaFinish) and in each chapter's own boss ending: the Foreman, the Driver, the Cleaner, the Handler,
     the Warden (fortress and Kessel) and Voss.
   - **Next:** each boss gets his own signature finisher behind it, starting with the Foreman's.
+- **The Foreman's finisher** (`fin_foreman` for the hero, `fin_foreman_v` for him; the story FBX; the user's design).
+  - **The move:** reeling from the last hit, he throws a huge overhand haymaker. The hero slips inside and traps the
+    wrist (A, f16). A stomp to the side of his lead knee (B, f24) drops him onto that knee. The hero takes the plum and
+    drives two rising knees into his face (C1 f38, C2 f47, the second bigger). Then the hero lets go, steps back and
+    spins: a back kick into his chest as he rises (D, f63, the launch).
+  - **Holds:** A f16-19, B f24-25, C1 f38-39, C2 f47-49, D f63-65.
+  - **The clips:**
+    - The hero's clip has 84 frames, hitFrame 63, no endShift. He spins round to his guard (idle frame 0), still and
+      watchful.
+    - The Foreman's clip has 67 frames (no hitFrame) and is played on his own body at 1.45 scale. His root is 1.35 m
+      in front of the hero's at frame 0.
+    - He ends lifted back off his feet, matching `knockdown` near its frame 6. The game then flies him to the skylight.
+  - **The module:** a new `tools/blender/v4_finishers.py`, one finisher per boss. Its helpers are shared:
+    - placing a scaled boss (`Place`)
+    - measuring the gap between two bodies (`gap`, `check`)
+    - the preview sheet of the pair (`preview`)
+    - `--check` and `--preview` from the command line
+  - **Checked:**
+    - Contacts at the hits:
+      - trap hands -2.6 / +0.6 cm on his forearm
+      - stomp sole -1.1 cm on his knee
+      - plum hands 0 to ±0.9 cm on his head
+      - knees -0.8 / -1.4 cm into his face
+      - heel +1.9 cm off his chest
+    - The worst other overlap is the gripping forearm, 4 cm into the side of his head as the snap-back starts
+      (f40, f43).
+    - The floor:
+      - nothing of either body is under it
+      - his kneeling knee rests at +3 mm
+      - the feet are at the rig's usual 6-9 mm
+    - Only the story FBX and the JSON changed: two new clips, every other clip identical. `check_v4_fbx` passes.
+  - **Preview:** `docs/previews/v4/fin_foreman.png`, both together, side view, every 2nd frame.
+  - **Not yet in the game:** the code side (placing him, playing the pair, the launch) is separate.

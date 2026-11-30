@@ -564,6 +564,12 @@ import v4_escape  # noqa: E402
 
 CLIPS.update(v4_escape.CLIPS)
 
+# the bosses' finishers (a paired cinematic each, the boss's clip played on his own scaled body): after the escape,
+# whose floor helpers and limb IK they use
+import v4_finishers  # noqa: E402
+
+CLIPS.update(v4_finishers.CLIPS)
+
 # the floor, in every clip: the men who end on it moved onto lie's and prone's own first frames (the hand-over
 # a cut), and every frame that went through it settled onto it (v4_floor; last, it changes clips in place)
 import v4_floor  # noqa: E402
