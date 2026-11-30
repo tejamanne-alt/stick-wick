@@ -125,10 +125,35 @@ class G:
         ov = Image.new("RGBA", (max(1, int(w * K)), max(1, int(h * K))), tuple(col[:3]) + (int(255 * a),))
         self.im.alpha_composite(ov, (int(x * K), int(y * K)))
 
+    def layer(self, box, draw):
+        """Draw onto a clear layer over `box` (pixels) and composite it, so a colour's alpha blends as in the game
+        (ImageDraw straight onto an RGBA image writes the alpha into the pixel instead: every faded text came out
+        fully opaque)."""
+        l, t, r, b = (int(v) for v in box)
+        l, t = max(0, l), max(0, t)
+        r, b = min(self.im.width, r), min(self.im.height, b)
+        if r <= l or b <= t:
+            return
+        lay = Image.new("RGBA", (r - l, b - t), (0, 0, 0, 0))
+        draw(ImageDraw.Draw(lay), l, t)
+        self.im.alpha_composite(lay, (l, t))
+
     def text(self, x, y, s, f, col, a=1.0, anchor="la", shadow=True):
-        if shadow:
-            self.d.text(((x + 1.5) * K, (y + 1.5) * K), s, font=f, fill=(0, 0, 0, int(165 * a)), anchor=anchor)
-        self.d.text((x * K, y * K), s, font=f, fill=tuple(col[:3]) + (int(255 * a),), anchor=anchor)
+        if a <= 0 or not s:
+            return
+        px, py = x * K, y * K
+        bl, bt, br, bb = self.d.textbbox((px, py), s, font=f, anchor=anchor)
+        pad = 2 * K + 2
+
+        def draw(d, ox, oy):
+            if shadow:
+                d.text((px + 1.5 * K - ox, py + 1.5 * K - oy), s, font=f, fill=(0, 0, 0, int(165 * a)), anchor=anchor)
+            d.text((px - ox, py - oy), s, font=f, fill=tuple(col[:3]) + (int(255 * a),), anchor=anchor)
+        self.layer((bl - pad, bt - pad, br + pad, bb + pad), draw)
+
+    def ring(self, x0, y0, x1, y1, col, a, width):
+        self.layer((x0 * K - 2, y0 * K - 2, x1 * K + 2, y1 * K + 2),
+                   lambda d, ox, oy: d.ellipse((x0 * K - ox, y0 * K - oy, x1 * K - ox, y1 * K - oy), outline=tuple(col[:3]) + (int(255 * a),), width=width))
 
     def tw(self, s, f):
         return self.d.textlength(s, font=f) / K
@@ -198,7 +223,7 @@ def drawn(what, W=960, H=540):
         d.rectangle((x0, y0, x1, y1), fill=(214, 212, 201))
         d.line(((x0 + x1) / 2, y0, (x0 + x1) / 2, y1), fill=(130, 130, 125), width=2)
         rows = ["K. ADLER  ·  40  ·  V.", "R. MOSS  ·  25  ·  V.", "T. VANCE  ·  30  ·  V.", "S. ORLOV  ·  50  ·  V.", "P. KANE  ·  35  ·  V.", "M. HOLT  ·  20  ·  V."]
-        rows2 = ["J. REID  ·  30  ·  V.", "A. BRANDT  ·  45  ·  V.", "D. FOLEY  ·  25  ·  V.", "L. MARCH  ·  40  ·  V."]
+        rows2 = ["D. GRAY  ·  45  ·  V.", "L. FINCH  ·  60  ·  V.", "A. STROM  ·  30  ·  V.", "J. LOWE  ·  40  ·  V.", "E. NASH  ·  25  ·  V."]
         ph = y1 - y0
         for i, r in enumerate(rows):
             d.text((x0 + 18, y0 + ph * (0.08 + i * 0.14)), r, font=hf(int(ph * 0.05)), fill=(25, 25, 30))
@@ -355,8 +380,10 @@ def top(g, label):
     if label:
         g.text(max(88, g.l + 84), g.t + 14 + 4, label, body(14), (255, 255, 255), 0.6)
     x = g.w - g.r - 20 - 138
-    g.fill(x, g.t + 12, 138, 40, (255, 255, 255), 0.1)
-    g.text(x + 69, g.t + 32, spaced("SKIP"), head(18), (255, 255, 255), 0.55, anchor="mm")
+    g.fill(x, g.t + 12, 138, 40, (0, 0, 0), 0.55)
+    g.fill(x, g.t + 12, 138, 1, (255, 255, 255), 0.4)
+    g.fill(x, g.t + 12 + 39, 138, 1, (255, 255, 255), 0.4)
+    g.text(x + 69, g.t + 32, spaced("SKIP"), head(18), (255, 255, 255), 0.9, anchor="mm", shadow=False)
 
 
 def band(g, cur):
@@ -388,6 +415,12 @@ def band(g, cur):
                 g.fill(card_x(i, x0, x1) - 2, ly - 1, 4, 4, col, 0.95)
     edge = -1e9
     shown = next((j for j in range(cur, -1, -1) if CARDS[j]["axis"]), -1) if 0 <= cur < n else -1
+    cur_l, cur_r = 1e9, -1e9
+    if 0 <= cur < n:
+        cw = CARDS[cur]["axis"] or next((CARDS[j]["axis"] for j in range(cur, -1, -1) if CARDS[j]["axis"]), "")
+        clw = g.tw(cw, body(11))
+        cur_l = min(max(card_x(cur, x0, x1) - clw / 2, g.l + 6), g.w - g.r - clw - 6) - 8
+        cur_r = cur_l + clw + 16
     for i in range(n):
         x = card_x(i, x0, x1)
         s = 11 if i == cur else 6
@@ -396,7 +429,7 @@ def band(g, cur):
         if not ax or i == cur or i == shown:
             continue
         lw = g.tw(ax, body(11))
-        if x - 3 < edge + 6 or x - 3 + lw > x1 + 30:
+        if x - 3 < edge + 6 or x - 3 + lw > x1 + 30 or (x - 3 < cur_r and x - 3 + lw > cur_l):
             continue
         g.text(x - 3, line_y + 8, ax, body(11), (255, 255, 255), 0.42)
         edge = x - 3 + lw
@@ -411,12 +444,12 @@ def band(g, cur):
             tgt = next((j for j in range(n) if CARDS[j]["chapter"] == ch), None)
             if tgt is None:
                 continue
-            xa, xb, yb, top_ = card_x(cur, x0, x1), card_x(tgt, x0, x1), line_y - 2, ty + 12
+            xa, xb, yb, top_ = card_x(cur, x0, x1), card_x(tgt, x0, x1), line_y - 2, ty + 21
             dots = max(6, int(abs(xb - xa) / 5))
             for dd in range(dots + 1):
                 u = dd / dots
                 g.fill(xa + (xb - xa) * u - 1, yb - (yb - top_) * 4 * u * (1 - u) - 1, 2, 2, (255, 140, 128), 0.85)
-            g.d.ellipse(((xb - 8) * K, (yb - 6) * K, (xb + 8) * K, (yb + 10) * K), outline=(255, 140, 128, 220), width=int(2 * K))
+            g.ring(xb - 8, yb - 6, xb + 8, yb + 10, (255, 140, 128), 0.86, int(2 * K))
 
 
 def card_screen(g, i):
@@ -503,7 +536,8 @@ def cast_screen(g):
         ta, ca = p.width / p.height, cw / ph
         if ca >= ta:
             hu = ta / ca
-            box = (0, int(p.height * 0.05), p.width, int(p.height * (0.05 + hu)))
+            top_ = min(max(0.36 - hu / 2, 0), 1 - hu)
+            box = (0, int(p.height * top_), p.width, int(p.height * (top_ + hu)))
         else:
             wu = ca / ta
             box = (int(p.width * (1 - wu) / 2), 0, int(p.width * (1 + wu) / 2), p.height)
@@ -515,6 +549,14 @@ def cast_screen(g):
         para(g, x, y + ph + 26, line, body(14), cw, (255, 255, 255), 0.78)
     band(g, -1)
     top(g, spaced("THE WHOLE STORY") + "     " + spaced("WHO'S WHO"))
+
+
+def chain_size(g, tw, th):
+    """The size (14 down to 11) at which every link's words fit its box, wrapped (StoryRecap.RcChainSize)."""
+    for s in range(14, 11, -1):
+        if all(len(wrap(g, c, body(s), tw)) * line_h(body(s)) <= th for c in CHAIN):
+            return s
+    return 11
 
 
 def chain_screen(g):
@@ -530,6 +572,7 @@ def chain_screen(g):
     avail = g.h - g.b - BAND - 10 - (topy + 56)
     rg = min(46, max(22, (avail - rows * bh) / max(1, rows - 1)))
     gt = topy + 56 + max(0, (avail - rows * bh - (rows - 1) * rg) * 0.4)
+    fs = chain_size(g, bw - 12, bh - 8)
     for i, s in enumerate(CHAIN):
         row, col = i // per, i % per
         if row % 2:
@@ -537,9 +580,9 @@ def chain_screen(g):
         x, y = x0 + col * (bw + gap), gt + row * (bh + rg)
         g.fill(x, y, bw, bh, RED if i == n - 1 else (255, 255, 255), 1.0 if i == n - 1 else 0.09)
         g.fill(x, y, 3, bh, RED)
-        lines = wrap(g, s, body(14), bw - 12)
+        lines = wrap(g, s, body(fs), bw - 12)
         for k, ln in enumerate(lines):
-            g.text(x + bw / 2 + 2, y + bh / 2 + (k - (len(lines) - 1) / 2) * 17, ln, body(14), (255, 255, 255), anchor="mm")
+            g.text(x + bw / 2 + 2, y + bh / 2 + (k - (len(lines) - 1) / 2) * line_h(body(fs)), ln, body(fs), (255, 255, 255), anchor="mm")
         if i < n - 1:
             if (i + 1) // per == row:
                 right = row % 2 == 0

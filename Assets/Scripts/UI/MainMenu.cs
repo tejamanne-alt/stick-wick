@@ -26,6 +26,7 @@ namespace ProjectInk
             Sound.ResetAmbience();
             Sound.Ambience(1.6f, 0.3f, 1400f);
             Sound.Tension(false);
+            Sound.MusicStop(1.5f);                        // no score carries into the menu (a chapter, or THE WHOLE STORY, left half-way)
             flashAt = 2.5f;
             FightMode.Current = null;                     // back at the menu: no fight is running
             FightMode.ContractRun = false;
