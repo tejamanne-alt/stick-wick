@@ -333,11 +333,15 @@ namespace ProjectInk
 
         // ================================================================ the walkie
 
+        /// <summary>Until when her voice is coming through (a walkie on show lights its screen meanwhile).</summary>
+        float walkieRxUntil;
+
         /// <summary>Maya, on her toy walkie-talkie: the radio's crackle, then her voice.</summary>
         void Walkie(string line, float secs)
         {
             Sound.Play(Sfx.Static, 0.35f, null, 1.6f);
             Say("WALKIE", line, secs);
+            walkieRxUntil = Time.unscaledTime + secs;
         }
 
         IEnumerator WalkieLine(string line, float secs, System.Action frame = null)
@@ -351,26 +355,127 @@ namespace ProjectInk
             for (float t0 = 0f; t0 < secs; t0 += StoryDt) { if (SkipNow) t0 = secs; frame?.Invoke(); yield return null; }
         }
 
-        /// <summary>A small toy walkie-talkie (an object for his hand, her pocket, a seat, a stone).</summary>
+        /// <summary>The walkie-talkie's frame (every hold and placement is in it): the root at the middle of its base,
+        /// +y up to the antenna (its tip at y 0.22, the antenna at +x), the front (speaker, screen, status light)
+        /// towards -z; the body 60 x 130 x 35 mm (x -0.03..0.03, y 0.005..0.135, z -0.0175..0.0175).</summary>
+        static readonly Vector3 WalkieLedPos = new Vector3(-0.017f, 0.1225f, -0.0172f);
+        static readonly Vector3 WalkieLcdPos = new Vector3(0f, 0.0925f, -0.0186f);
+        static readonly Vector2 WalkieLcdSize = new Vector2(0.036f, 0.019f);
+        static GameObject walkieModel;
+        static Material walkieMat;
+        static bool walkieTried;
+
+        /// <summary>Maya's walkie-talkie (an object for his hand, her pocket, a seat, a stone): the model built and
+        /// baked by tools/blender/build_walkie.py (Resources/Story/Props/Walkie.fbx and Walkie.png): the moulded
+        /// shell and its battery pack, the speaker grille's holes, the LCD, the keys, the push-to-talk bar, the
+        /// knobs, the segmented antenna, the belt clip, the screws. The four-primitive stand-in if it is missing.</summary>
         static Transform MakeWalkie(string name)
         {
             var root = new GameObject(name).transform;
+            if (!walkieTried)
+            {
+                walkieTried = true;
+                walkieModel = Resources.Load<GameObject>("Story/Props/Walkie");
+                var tex = Resources.Load<Texture2D>("Story/Props/Walkie");
+                var sh = Shader.Find("Unlit/Texture");
+                if (walkieModel != null && tex != null && sh != null) walkieMat = new Material(sh) { mainTexture = tex, name = "Walkie" };
+            }
+            if (walkieModel != null && walkieMat != null)
+            {
+                var m = Object.Instantiate(walkieModel, root, false);
+                m.name = "Model";
+                AlignProp(m.transform);
+                foreach (var r in m.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = walkieMat;
+                    r.sharedMaterials = mats;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+                foreach (var c in m.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+                return root;
+            }
             var body = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.82f, 0.82f, 0.8f) };
             var dark = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.08f, 0.08f, 0.09f) };
-            void Part(PrimitiveType p, Vector3 at, Vector3 s, Material m)
+            void Part(PrimitiveType p, Vector3 at, Vector3 s, Material mt)
             {
                 var g = GameObject.CreatePrimitive(p);
                 Object.Destroy(g.GetComponent<Collider>());
                 g.transform.SetParent(root, false);
                 g.transform.localPosition = at;
                 g.transform.localScale = s;
-                g.GetComponent<Renderer>().sharedMaterial = m;
+                g.GetComponent<Renderer>().sharedMaterial = mt;
             }
             Part(PrimitiveType.Cube, new Vector3(0f, 0.07f, 0f), new Vector3(0.06f, 0.13f, 0.035f), body);
             Part(PrimitiveType.Cylinder, new Vector3(0.018f, 0.17f, 0f), new Vector3(0.008f, 0.05f, 0.008f), dark);
             Part(PrimitiveType.Cube, new Vector3(0f, 0.09f, -0.019f), new Vector3(0.042f, 0.04f, 0.004f), dark);
             Part(PrimitiveType.Cube, new Vector3(0f, 0.035f, -0.019f), new Vector3(0.02f, 0.02f, 0.004f), dark);
             return root;
+        }
+
+        /// <summary>A prop's FBX in the walkie's frame, whatever axes the import gave it (as StoryBuilder.AlignAxes
+        /// does for the sets): its Mark_X/Y/Z empties say where Blender's axes went; Blender (x, y, z) is the
+        /// prop's (x, z, y).</summary>
+        static void AlignProp(Transform model)
+        {
+            Transform mx = null, my = null, mz = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "Mark_X") mx = t;
+                if (t.name == "Mark_Y") my = t;
+                if (t.name == "Mark_Z") mz = t;
+            }
+            if (mx == null || my == null || mz == null) return;
+            model.localPosition = Vector3.zero;
+            model.localRotation = Quaternion.identity;
+            model.localScale = Vector3.one;
+            var parent = model.parent;
+            Vector3 L(Transform t) => (parent != null ? parent.InverseTransformPoint(t.position) : t.position) / 10f;
+            var M = new Matrix4x4(L(mx), L(my), L(mz), new Vector4(0, 0, 0, 1));
+            var T = new Matrix4x4(new Vector4(1, 0, 0, 0), new Vector4(0, 0, 1, 0), new Vector4(0, 1, 0, 0), new Vector4(0, 0, 0, 1));
+            var C = T * M.inverse;
+            float det = C.determinant;
+            var S = det < 0f ? Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)) : Matrix4x4.identity;
+            var R = C * S;
+            Vector3 fwd = R.GetColumn(2), up = R.GetColumn(1);
+            float k = fwd.magnitude;
+            model.localRotation = Quaternion.LookRotation(fwd, up);
+            model.localScale = new Vector3(det < 0f ? -k : k, k, k);
+            foreach (var t in new[] { mx, my, mz }) Object.Destroy(t.gameObject);
+        }
+
+        /// <summary>A light in the walkie's status LED bezel (the battery's red pip): `size` across.</summary>
+        static Transform WalkiePip(Transform walkie, float size)
+        {
+            var pip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.Destroy(pip.GetComponent<Collider>());
+            pip.name = "Pip";
+            pip.transform.SetParent(walkie, false);
+            pip.transform.localPosition = WalkieLedPos;
+            pip.transform.localScale = new Vector3(size, size, size * 0.7f);
+            var r = pip.GetComponent<Renderer>();
+            r.sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.9f, 0.05f, 0.06f) };
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return pip.transform;
+        }
+
+        /// <summary>The walkie's screen lit (a pale wash over the LCD, the digits still read through it): off until shown.</summary>
+        static Transform WalkieBacklight(Transform walkie)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.Destroy(q.GetComponent<Collider>());
+            q.name = "Backlight";
+            q.transform.SetParent(walkie, false);
+            q.transform.localPosition = WalkieLcdPos;
+            q.transform.localRotation = Quaternion.identity;            // the quad faces -z: out of the screen
+            q.transform.localScale = new Vector3(WalkieLcdSize.x, WalkieLcdSize.y, 1f);
+            var sh = Shader.Find("Sprites/Default");
+            var r = q.GetComponent<Renderer>();
+            r.sharedMaterial = new Material(sh != null ? sh : Shader.Find("Unlit/Color")) { color = new Color(0.86f, 0.9f, 0.9f, 0.42f) };
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.SetActive(false);
+            return q.transform;
         }
 
         // ================================================================ how they look

@@ -12,17 +12,28 @@ namespace ProjectInk
     /// music box song sung wrong, the battery. Then the last hairpin, the floodlights, and the truth: with
     /// the book out of the box, Voss doesn't need him alive any more. It was never a trade.
     ///
-    /// Camera: high on the headlights in the hairpins; inside, close on his hands on the wheel; the
-    /// "two-shot of nobody" (him and the walkie on the empty seat, framed as if she were there); a slow
-    /// push-in on his face; the windscreen filling with the fortress.</summary>
+    /// The car drives nose first along RoadDrive's curve (RoadBuilder gives it clean pivots: RoadCar on the
+    /// road, RoadCarBody on its springs, rolling out of the bends and diving as it brakes, the wheels rolling
+    /// and the front pair steering). The cabin, him and the walkie ride in the body, so every shot inside is
+    /// filmed in the car's own frame (RoadShots) with the hill going past the windows.
+    ///
+    /// Camera: a high wide of the hairpins; the car into the first bend; inside, his hands on the wheel, the
+    /// insert on the walkie, the "two-shot of nobody" (him and the walkie on the empty seat, framed as if she
+    /// were there), a slow push-in on his face, his eyes' view down the road; the strike over the car on the
+    /// hill; the last hairpin from above; the fortress filling the windscreen; over his shoulder; and the last
+    /// shot from low behind the parked car, him walking up the road into its headlights under the fortress.</summary>
     public partial class StoryIntro
     {
         /// <summary>TEST: 0 the start, 1 the thunder, 2 "are you a bad man?", 3 the battery, 4 the last hairpin.</summary>
         public static int RoadFrom;
 
-        Transform roadCar, carInterior, wiperL, wiperR, seatWalkie, batteryPip;
-        float drive, driveSpeed = 1f / 210f, roadTitleAt = -1f, roadRain;
-        bool driving;
+        Transform roadCar, carBody, carInterior, wiperL, wiperR, seatWalkie, batteryPip, walkieLcd;
+        readonly Transform[] wheelSteer = new Transform[4], wheelSpin = new Transform[4];
+        readonly Transform[] searchlights = new Transform[2];
+        float roadTitleAt = -1f;
+        // the drive: where the car is along the road (m), how fast, where this part of the chapter lets it go
+        float carDist, carSpeed, driveTo, carAccel, carRoll, carPitch, wheelAngle, lastSpeed;
+        bool seated;
 
         void BeginRoad()
         {
@@ -30,76 +41,167 @@ namespace ProjectInk
             HeadWound.Chapter = 3;
             AttachRibbon();
             roadCar = Find("RoadCar");
+            carBody = Find("RoadCarBody");
             carInterior = Find("CarInterior");
             wiperL = Find("WiperL");
             wiperR = Find("WiperR");
-            // the storm, building: rain round the camera, far lightning
+            string[] wn = { "FL", "FR", "RL", "RR" };
+            for (int i = 0; i < 4; i++) { wheelSteer[i] = Find("RoadCarWheel" + wn[i]); wheelSpin[i] = Find("RoadCarWheel" + wn[i] + "_Spin"); }
+            for (int i = 0; i < 2; i++) searchlights[i] = Find("Searchlight" + i);
+            if (carBody == null) carBody = roadCar;          // an older build of the scene: no springs
+            // the storm, building: far lightning, the wind (dry: the rain holds off until the roof, StoryFinale.TheRain)
             FortProps();
             storm = true;
             nextStrike = Time.unscaledTime + 4f;
-            Sound.Ambience(0.25f, 0.4f, 1800f);                    // inside a car: the wind, muffled; no rain yet
+            Sound.Ambience(0.25f, 0.4f, 1800f);                    // inside a car: the wind, muffled
             Sound.Music("storm", 0.35f, true, 3f);
-            // the walkie on the passenger seat
+            // the walkie on the passenger seat, stood leaning on the backrest, facing the dash: it rides in the cabin
             seatWalkie = MakeWalkie("SeatWalkie");
-            seatWalkie.position = RoadPlan.PassengerSeat + Vector3.up * 0.02f;
-            seatWalkie.rotation = Quaternion.Euler(-70f, 90f, 0f);
-            var pip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(pip.GetComponent<Collider>());
-            pip.transform.SetParent(seatWalkie, false);
-            pip.transform.localPosition = new Vector3(-0.02f, 0.13f, -0.02f);
-            pip.transform.localScale = Vector3.one * 0.012f;
-            pip.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.85f, 0.05f, 0.06f) };
-            batteryPip = pip.transform;
+            var cab = carInterior != null ? carInterior : carBody;
+            if (cab != null)
+            {
+                seatWalkie.SetParent(cab, false);
+                seatWalkie.localPosition = RoadShots.SeatWalkiePos;
+                seatWalkie.localRotation = Quaternion.Euler(RoadShots.SeatWalkieEuler);
+            }
+            // the battery light, in the status LED's bezel (blinks in 5.7), and the screen's backlight (her voice)
+            batteryPip = WalkiePip(seatWalkie, 0.0055f);
             batteryPip.gameObject.SetActive(false);
+            walkieLcd = WalkieBacklight(seatWalkie);
             int from = RoadFrom;
             RoadFrom = 0;
+            carDist = 0f;
+            DriveTo(RoadShots.D51From, RoadShots.D51To);
             StartCoroutine(Road(from));
         }
 
+        // ---------------------------------------------------------------- the car
+
+        /// <summary>This part of the chapter drives from `from` (called on a cut: the car is put there, at the speed for
+        /// the road) on towards `to`, where it eases to a stop if the talk runs long.</summary>
+        void DriveTo(float from, float to)
+        {
+            carDist = from;
+            carSpeed = lastSpeed = RoadDrive.Cruise(from);
+            carAccel = 0f;
+            driveTo = Mathf.Max(to, carDist);
+        }
+
+        /// <summary>The car, every frame: along the curve at a speed for the bend ahead, braking for the end of
+        /// its stretch; the body rolling out of the bend and pitching as it brakes or pulls away, a little road
+        /// in it; the wheels turning, the front pair steering into the bend.</summary>
+        void Drive(float dt)
+        {
+            if (roadCar == null || dt <= 0f) return;
+            float left = driveTo - carDist;
+            float want = RoadDrive.Cruise(carDist);
+            bool last = driveTo >= RoadDrive.Length - 0.05f;
+            want = Mathf.Min(want, last ? Mathf.Sqrt(2f * 1.3f * Mathf.Max(0f, left)) : Mathf.Max(0.8f, 0.8f + left * 0.16f));
+            if (left <= 0.01f) want = 0f;
+            carSpeed = Mathf.MoveTowards(carSpeed, want, (want > carSpeed ? 1.4f : 2.4f) * dt);
+            carDist = Mathf.Min(driveTo, carDist + carSpeed * dt);
+            carAccel = Mathf.Lerp(carAccel, (carSpeed - lastSpeed) / dt, 1f - Mathf.Exp(-4f * dt));
+            lastSpeed = carSpeed;
+            var pos = RoadDrive.Sample(carDist, out var heading, out float k);
+            roadCar.position = pos;
+            roadCar.rotation = Quaternion.LookRotation(heading, Vector3.up) * Quaternion.Euler(0f, -90f, 0f);   // its nose (+x) along the road
+            // the body on its springs
+            float roll = Mathf.Clamp(-carSpeed * carSpeed * k * RoadShots.RollPerG, -4f, 4f);
+            float pitch = Mathf.Clamp(carAccel * RoadShots.PitchPerAccel, -2.5f, 2.5f);
+            carRoll = Mathf.Lerp(carRoll, roll, 1f - Mathf.Exp(-5f * dt));
+            carPitch = Mathf.Lerp(carPitch, pitch, 1f - Mathf.Exp(-5f * dt));
+            if (carBody != null && carBody != roadCar)
+            {
+                float rough = Mathf.Clamp01(carSpeed / 4f);
+                float bump = (Mathf.PerlinNoise(carDist * 0.9f, 0.37f) - 0.5f) * 0.014f * rough;
+                carBody.localPosition = new Vector3(0f, bump, 0f);
+                carBody.localRotation = Quaternion.Euler(carRoll + (Mathf.PerlinNoise(carDist * 0.7f, 3.1f) - 0.5f) * 0.6f * rough, 0f, carPitch);
+            }
+            // the wheels: rolling, the front pair steering (left is towards +z: a negative turn about y)
+            wheelAngle = Mathf.Repeat(wheelAngle + carSpeed * dt / RoadPlan.WheelRadius * Mathf.Rad2Deg, 360f);
+            float steer = carSpeed > 0.05f ? -Mathf.Atan(2f * RoadPlan.WheelHubX * k) * Mathf.Rad2Deg : 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                if (wheelSteer[i] != null) wheelSteer[i].localRotation = Quaternion.Euler(0f, i < 2 ? steer : 0f, 0f);
+                if (wheelSpin[i] != null) wheelSpin[i].localRotation = Quaternion.AngleAxis(-wheelAngle, Vector3.forward);
+            }
+        }
+
         /// <summary>At the wheel: listening (both hands on it, the walkie on the seat beside him), or talking (the
-        /// walkie picked up off the seat, at his mouth). There is one walkie: it was in his hand and on the seat at
-        /// once whenever he talked.</summary>
+        /// walkie picked up off the seat, at his mouth). There is one walkie: it is in his hand or on the seat.
+        /// He rides in the driver's seat, posed in the car body's frame every frame (UpdateRoad).</summary>
         void SeatHero(bool talking)
         {
             hero.CinePuppet();
             hero.SetFacing(1);
-            hero.CinePose(RoadPlan.DriverHead - new Vector3(0f, 0.86f, 0f));
+            seated = true;
+            PlaceSeated();
             string clip = talking ? "sit_drive_talk" : "sit_drive";
             hero.body.Play(hero.body.Has(clip) ? clip : hero.body.Has("sit_bound") ? "sit_bound" : "idle", 0.25f);
             HoldWalkie(talking);
             if (seatWalkie != null) seatWalkie.gameObject.SetActive(!talking);
         }
 
+        void PlaceSeated()
+        {
+            if (!seated || hero == null || carBody == null) return;
+            hero.transform.SetPositionAndRotation(carBody.TransformPoint(RoadShots.DriverRoot), carBody.rotation);
+        }
+
         void UpdateRoad()
         {
             UpdateStorm();
-            if (driving) drive = Mathf.Min(1f, drive + driveSpeed * StoryDt);
-            if (roadCar != null)
-            {
-                roadCar.position = RoadPlan.Sample(drive * RoadPlan.PathLength, out var dir);
-                roadCar.rotation = Quaternion.Slerp(roadCar.rotation, RoadPlan.CarRotation(dir), StoryDt * 4f);
-            }
-            // the wipers, slow, then faster as the rain gets heavier
-            float wa = 0f;                                         // the wipers rest: no rain yet
-            if (wiperL != null) wiperL.localRotation = Quaternion.AngleAxis(wa, RoadPlan.WiperAxis);
-            if (wiperR != null) wiperR.localRotation = Quaternion.AngleAxis(wa, RoadPlan.WiperAxis);
+            Drive(StoryDt);
+            PlaceSeated();
+            // the wipers rest: the storm is dry
+            if (wiperL != null) wiperL.localRotation = Quaternion.identity;
+            if (wiperR != null) wiperR.localRotation = Quaternion.identity;
             if (batteryPip != null && batteryPip.gameObject.activeSelf) batteryPip.GetComponent<Renderer>().enabled = Mathf.Repeat(Time.unscaledTime * 1.6f, 1f) < 0.5f;
+            // her voice lights the walkie's screen
+            if (walkieLcd != null) walkieLcd.gameObject.SetActive(Time.unscaledTime < walkieRxUntil);
+            // the fortress's searchlights comb the cloud: up 50-70 degrees, swinging either side of south (over the
+            // valley, across the road's view of them)
+            for (int i = 0; i < 2; i++)
+                if (searchlights[i] != null)
+                    searchlights[i].localRotation = SearchlightTurn(Time.unscaledTime, i);
         }
+
+        /// <summary>A searchlight's turn at time t: its beam (local +x) yawed round from south and raised.</summary>
+        static Quaternion SearchlightTurn(float t, int i) =>
+            Quaternion.Euler(0f, 90f + 38f * Mathf.Sin(t * (0.17f + 0.06f * i) + i * 2.1f), 0f) * Quaternion.Euler(0f, 0f, 60f + 10f * Mathf.Sin(t * 0.23f + i));
 
         // ---------------------------------------------------------------- the shots
 
-        CineCam.Shot Hands() => Static(RoadPlan.DriverHead + new Vector3(0.55f, -0.35f, -0.35f), RoadPlan.DriverHead + new Vector3(0.45f, -0.55f, 0.05f), 34f);
-        CineCam.Shot Nobody() => Static(RoadPlan.Windscreen + new Vector3(-0.15f, -0.2f, 0f), Vector3.Lerp(RoadPlan.DriverHead, RoadPlan.PassengerSeat + Vector3.up * 0.6f, 0.5f), 54f);
-        CineCam.Shot OnWalkie() => Static(RoadPlan.PassengerSeat + new Vector3(0.45f, 0.35f, 0.1f), RoadPlan.PassengerSeat + Vector3.up * 0.05f, 30f);
-        CineCam.Shot Face(float u) => CineCam.DollyIn(RoadPlan.DriverHead + Vector3.up * 0.08f, new Vector3(-1f, 0.02f, -0.15f), u, 1.1f, 0.65f, 32f);
-        CineCam.Shot Pov() => Static(RoadPlan.DriverHead + new Vector3(0.05f, 0.02f, 0f), RoadPlan.OutsideAhead, 58f);
+        Vector3 CarPt(Vector3 local) => carBody != null ? carBody.TransformPoint(local) : local;
+        Vector3 CarAt => roadCar != null ? roadCar.position : RoadPlan.CarStop;
+
+        /// <summary>Inside: a rig in the car body's frame, the camera's up the body's (it leans with the car).</summary>
+        CineCam.Shot In(Vector3 pos, Vector3 look, float fov)
+        {
+            var s = new CineCam.Shot(CarPt(pos), CarPt(look), fov);
+            if (carBody != null) s.up = carBody.up;
+            return s;
+        }
+
+        CineCam.Shot Hands() => In(RoadShots.HandsPos, RoadShots.HandsLook, RoadShots.HandsFov);
+        CineCam.Shot Nobody() => In(RoadShots.NobodyPos, RoadShots.NobodyLook, RoadShots.NobodyFov);
+        CineCam.Shot OnWalkie() => In(RoadShots.WalkiePos, RoadShots.WalkieLook, RoadShots.WalkieFov);
+        CineCam.Shot WalkieClose() => In(RoadShots.WalkieClosePos, RoadShots.WalkieCloseLook, RoadShots.WalkieCloseFov);
+        CineCam.Shot Pov(float fov = RoadShots.PovFov) => In(RoadShots.PovPos, RoadShots.PovLook, fov);
+        CineCam.Shot Ots() => In(RoadShots.OtsPos, RoadShots.OtsLook, RoadShots.OtsFov);
+
+        /// <summary>The slow push-in on his face, from the bonnet through the windscreen: u 0 far, 1 near.</summary>
+        CineCam.Shot Face(float u) => In(Vector3.Lerp(RoadShots.FacePosFar, RoadShots.FacePosNear, CineCam.Ease(u)), RoadShots.FaceLook, RoadShots.FaceFov);
+
+        /// <summary>Outside: a world rig that keeps the car in it (a pan that follows it, `follow` of the way).</summary>
+        CineCam.Shot Follow(Vector3 pos, Vector3 look, float follow, float fov) => new CineCam.Shot(pos, Vector3.Lerp(look, CarAt + Vector3.up * 0.8f, follow), fov);
 
         /// <summary>His line: the walkie up off the seat to his mouth (on the cut to the shot).</summary>
         IEnumerator Talk(string line, float secs, System.Func<CineCam.Shot> shot)
         {
             SeatHero(true);
             Say("YOU", line, secs);
-            yield return Cut(secs + 0.2f, u => shot(), 0.006f);
+            yield return Cut(secs + 0.2f, u => shot(), 0.004f);
         }
 
         /// <summary>Her line: the walkie back on the seat, her voice from it (the close shots are on the seat).</summary>
@@ -107,34 +209,36 @@ namespace ProjectInk
         {
             SeatHero(false);
             Walkie(line, secs);
-            yield return Cut(secs + 0.2f, u => shot(), 0.006f);
+            yield return Cut(secs + 0.2f, u => shot(), 0.004f);
         }
 
         IEnumerator Road(int from)
         {
             barsPx = 92f;
             SeatHero(false);
-            driving = true;
             if (from <= 0)
             {
-                // ------------------------------------------------ 5.0 black: the title
+                // ------------------------------------------------ 5.0 black: the title (the car is on its way)
                 blackout = 1f;
                 roadTitleAt = Time.unscaledTime;
                 Sound.Play(Sfx.CarRev, 0.6f);
                 yield return RealWait(3.6f);
-                // ------------------------------------------------ 5.1 high: headlights climbing the hairpins, the first drops
-                StartCoroutine(FadeIn(1.2f));
-                if (carInterior != null) carInterior.gameObject.SetActive(false);
-                hero.gameObject.SetActive(false);
-                yield return Cut(5.5f, u => Static(roadCar != null ? roadCar.position + new Vector3(-14f, 16f, -12f) : RoadPlan.CarPath[0] + new Vector3(-14f, 16f, -12f),
-                    roadCar != null ? roadCar.position : RoadPlan.CarPath[0], 30f), 0.02f);
-                // ------------------------------------------------ 5.2 inside: his hands on the wheel, the ribbon on his wrist; the walkie crackles back to life
-                if (carInterior != null) carInterior.gameObject.SetActive(true);
-                hero.gameObject.SetActive(true);
+                // ------------------------------------------------ 5.1 high and wide: the hairpins stacked up the hill, a pair
+                // of headlights climbing the first leg, the fortress lit at the top; the lens drifts with the car
+                StartCoroutine(FadeIn(1.4f));
+                yield return Cut(6.0f, u => Follow(Vector3.Lerp(RoadShots.EstPos, RoadShots.EstLook, RoadShots.EstPush * CineCam.Ease(u)), RoadShots.EstLook, RoadShots.EstFollow, RoadShots.EstFov), 0.0f);
+                // ------------------------------------------------ 5.1b into the first hairpin from its outside: nose first,
+                // leaning out of the bend, the beams sweeping the chevrons
+                DriveTo(RoadShots.DBend1From, RoadShots.DBend1To);
+                Sound.Play(Sfx.CarRev, 0.35f, CarAt, 0.9f);
+                yield return Cut(3.6f, u => Follow(RoadShots.Bend1Pos, CarAt, 1f, RoadShots.Bend1Fov), 0.006f);
+                // ------------------------------------------------ 5.2 inside: his hands on the wheel, the ribbon on his wrist;
+                // the walkie crackles back to life as he climbs
+                DriveTo(RoadShots.D52From, RoadShots.D52To);
                 SeatHero(false);
-                yield return Cut(3.0f, u => Hands(), 0.008f);
-                Sound.Play(Sfx.Static, 0.5f, RoadPlan.PassengerSeat, 1.4f);
-                yield return Cut(1.2f, u => OnWalkie(), 0.006f);
+                yield return Cut(3.0f, u => Hands(), 0.004f);
+                Sound.Play(Sfx.Static, 0.5f, CarPt(RoadShots.SeatWalkiePos), 1.4f);
+                yield return Cut(1.2f, u => OnWalkie(), 0.003f);
                 yield return Her("...pa? ...Papa?", 2.0f, OnWalkie);
                 SeatHero(true);
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Face(0f))));
@@ -142,72 +246,84 @@ namespace ProjectInk
                 yield return Talk("I'm here, sweetheart. I'm driving to you.", 2.6f, () => Face(0.2f));
                 // ------------------------------------------------ 5.3 the two-shot of nobody
                 yield return Her("They put me in a big room with a window. There's a giant telescope.", 3.8f, Nobody);
-                yield return Her("The man with the cane gave me hot chocolate.", 2.8f, Nobody);
-                yield return Talk("Don't drink anything he gives you.", 2.2f, Nobody);
-                yield return Cut(1.0f, u => Nobody(), 0.006f);
-                yield return Her("...I already drank it. It was nice.", 2.6f, OnWalkie);
-                yield return Cut(2.0f, u => Face(0.3f), 0.006f);          // he almost smiles
+                yield return Her("The man with the cane gave me hot chocolate.", 2.8f, OnWalkie);
+                yield return Talk("Don't drink anything he gives you.", 2.2f, () => Face(0.35f));
                 SeatHero(false);
+                yield return Cut(1.0f, u => Nobody(), 0.004f);
+                yield return Her("...I already drank it. It was nice.", 2.6f, OnWalkie);
+                yield return Cut(2.0f, u => Face(0.3f + 0.1f * u), 0.004f);          // he almost smiles
             }
             if (from <= 1)
             {
-                if (from == 1) { yield return FadeIn(0.5f); drive = 0.3f; }
+                if (from == 1) yield return FadeIn(0.5f);
+                DriveTo(RoadShots.D54From, RoadShots.D54To);
                 // ------------------------------------------------ 5.4 the thunder: count with her
-                roadRain = 0.4f;
                 yield return Her("I don't like the thunder.", 2.2f, OnWalkie);
-                SeatHero(true);
                 yield return Talk("Count with me. When the light comes, count. The thunder comes after.", 3.6f, () => Face(0.35f));
-                yield return Talk("The bigger the number, the further away it is.", 2.8f, () => Face(0.4f));
+                yield return Talk("The bigger the number, the further away it is.", 2.8f, Ots);
                 SeatHero(false);
                 int[] counts = { 4, 3, 2 };
                 for (int r = 0; r < counts.Length; r++)
                 {
-                    yield return Cut(Random.Range(1.2f, 2.2f), u => Pov(), 0.006f);
+                    // his eyes on the road; the flash comes in the windscreen
+                    yield return Cut(Random.Range(1.2f, 2.0f), u => Pov(), 0.003f);
                     Lightning(r == 2 ? 0.9f : 0.5f, 0.01f, 99f);              // the flash only: the thunder comes when she gets there
-                    if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(RoadPlan.OutsideAhead + new Vector3(Random.Range(-30f, 30f), 60f, 40f), RoadPlan.OutsideAhead + new Vector3(Random.Range(-20f, 20f), 0f, 40f), 0.5f);
+                    if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(CarPt(new Vector3(60f + Random.Range(0f, 30f), 60f, Random.Range(-30f, 30f))), CarPt(new Vector3(70f, 0f, Random.Range(-20f, 20f))), 0.5f);
                     // the player marks the flash
                     StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Pov())));
                     yield return SwipeTo("THE FLASH: TAP", 0, 2.2f);
                     for (int c = 1; c <= counts[r]; c++)
                     {
                         Walkie(c == 1 ? "One..." : c == 2 ? "Two..." : c == 3 ? "Three..." : "Four...", 0.9f);
-                        yield return Cut(0.95f, u => Nobody(), 0.006f);
+                        yield return Cut(0.95f, u => Nobody(), 0.003f);
                     }
                     Sound.Play(Sfx.Thunder, 0.5f + r * 0.25f);
                     if (cam != null) cam.Shake(0.05f + r * 0.05f, 0.4f);
                     if (r == 0) yield return Her("It's far away!", 1.8f, OnWalkie);
                     if (r == 1) yield return Her("...It's getting closer, Papa.", 2.4f, OnWalkie);
-                    if (r == 2) { roadRain = 0.8f; yield return Her("Two! It's right on top of us!", 2.4f, OnWalkie); }
+                    if (r == 2)
+                    {
+                        // right on top of them: outside, the whole hill lit by the strike, the car small on it
+                        DriveTo(RoadShots.D54Strike, RoadShots.D54To);
+                        Strike(1f, 0.05f);
+                        yield return Cut(2.2f, u => Follow(RoadShots.StrikePos, CarAt, 1f, RoadShots.StrikeFov), 0.01f);
+                        yield return Her("Two! It's right on top of us!", 2.4f, OnWalkie);
+                    }
                 }
                 yield return Talk("That's where I'm going. Right under it.", 2.6f, () => Face(0.5f));
             }
             if (from <= 2)
             {
-                if (from == 2) { yield return FadeIn(0.5f); drive = 0.5f; roadRain = 0.8f; }
-                // ------------------------------------------------ 5.5 "are you a bad man?"
-                yield return Cut(1.4f, u => Face(u * 0.2f + 0.5f), 0.006f);
+                if (from == 2) yield return FadeIn(0.5f);
+                DriveTo(RoadShots.D55From, RoadShots.D55To);
+                // ------------------------------------------------ 5.5 "are you a bad man?": the slow push-in on his face
+                yield return Cut(1.4f, u => Face(u * 0.15f + 0.45f), 0.004f);
                 yield return Her("Papa? The cane man says you used to be like him.", 3.0f, Nobody);
                 yield return Her("Are you a bad man?", 2.2f, OnWalkie);
                 SeatHero(true);
-                StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Face(0.7f))));
+                float push = 0.55f;
+                StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => { push = Mathf.MoveTowards(push, 0.85f, StoryDt * 0.04f); Cine(Face(push)); }));
                 yield return ChooseFrom("\"I was.\"", "\"Not any more.\"", "\"I don't know, sweetheart.\"");
                 if (chosen == 0)
                 {
-                    yield return Talk("I was.", 1.8f, () => Face(0.75f));
-                    yield return Her("Mama says people can change. Like caterpillars.", 3.2f, OnWalkie);
+                    yield return Talk("I was.", 1.8f, () => Face(0.85f));
+                    yield return Her("Mama says people can change. Like caterpillars.", 3.2f, Nobody);
                 }
                 else if (chosen == 1)
                 {
-                    yield return Talk("Not any more.", 1.8f, () => Face(0.75f));
-                    yield return Her("Good. Because I need a good one.", 2.6f, OnWalkie);
+                    yield return Talk("Not any more.", 1.8f, () => Face(0.85f));
+                    yield return Her("Good. Because I need a good one.", 2.6f, Nobody);
                 }
                 else
                 {
-                    yield return Talk("I don't know, sweetheart.", 2.0f, () => Face(0.75f));
-                    yield return Her("I know. You're my papa.", 2.4f, OnWalkie);
+                    yield return Talk("I don't know, sweetheart.", 2.0f, () => Face(0.85f));
+                    yield return Her("I know. You're my papa.", 2.4f, Nobody);
                 }
                 SeatHero(false);
-                yield return Cut(1.6f, u => Nobody(), 0.006f);
+                yield return Cut(1.6f, u => Nobody(), 0.004f);
+                // ------------------------------------------------ a breath: the car round the third hairpin, from above
+                DriveTo(RoadShots.D56Bend, RoadShots.D55To);
+                yield return Cut(3.0f, u => Follow(RoadShots.Bend3Pos, CarAt, 1f, RoadShots.Bend3Fov), 0.006f);
                 // ------------------------------------------------ 5.6 the music box song: he hums it, badly
                 yield return Her("Can you sing the music box song? Mama sings it when it's dark.", 3.4f, OnWalkie);
                 SeatHero(true);
@@ -229,68 +345,93 @@ namespace ProjectInk
             }
             if (from <= 3)
             {
-                if (from == 3) { yield return FadeIn(0.5f); drive = 0.75f; roadRain = 0.9f; }
-                // ------------------------------------------------ 5.7 the battery
+                if (from == 3) yield return FadeIn(0.5f);
+                DriveTo(RoadShots.D57From, RoadShots.D57To);
+                // ------------------------------------------------ 5.7 the battery: the red pip blinking on the walkie
                 if (batteryPip != null) batteryPip.gameObject.SetActive(true);
-                yield return Cut(1.6f, u => OnWalkie(), 0.006f);
-                yield return Her("Papa, the light is blinking.", 2.2f, OnWalkie);
+                yield return Cut(1.6f, u => WalkieClose(), 0.003f);
+                yield return Her("Papa, the light is blinking.", 2.2f, WalkieClose);
                 SeatHero(true);
                 yield return Talk("That's the battery. Turn it off now, and keep it hidden.", 3.0f, () => Face(0.85f));
                 yield return Talk("Turn it on only when you see me. Promise?", 2.6f, () => Face(0.9f));
                 // the setup for the walk-out (docs/story/walkout.md): two clicks means you're okay
-                yield return Talk("And if you can't talk, click it twice. Two clicks means you're okay.", 3.2f, () => Face(0.88f));
-                yield return Her("Two clicks. Okay.", 1.8f, OnWalkie);
-                Sound.PlayTake(Sfx.WalkieClick, 0, 0.7f, RoadPlan.PassengerSeat);
-                yield return Cut(0.5f, u => OnWalkie(), 0.004f);
-                Sound.PlayTake(Sfx.WalkieClick, 1, 0.7f, RoadPlan.PassengerSeat);
-                yield return Cut(0.9f, u => OnWalkie(), 0.004f);
-                yield return Her("Promise. Over and out.", 2.2f, OnWalkie);
-                Sound.Play(Sfx.PhoneClick, 0.6f, RoadPlan.PassengerSeat);
+                yield return Talk("And if you can't talk, click it twice. Two clicks means you're okay.", 3.2f, Ots);
+                yield return Her("Two clicks. Okay.", 1.8f, WalkieClose);
+                Sound.PlayTake(Sfx.WalkieClick, 0, 0.7f, CarPt(RoadShots.SeatWalkiePos));
+                yield return Cut(0.5f, u => WalkieClose(), 0.003f);
+                Sound.PlayTake(Sfx.WalkieClick, 1, 0.7f, CarPt(RoadShots.SeatWalkiePos));
+                yield return Cut(0.9f, u => WalkieClose(), 0.003f);
+                yield return Her("Promise. Over and out.", 2.2f, WalkieClose);
+                Sound.Play(Sfx.PhoneClick, 0.6f, CarPt(RoadShots.SeatWalkiePos));
                 if (batteryPip != null) batteryPip.gameObject.SetActive(false);
                 SeatHero(false);
-                yield return Cut(3.0f, u => Nobody(), 0.004f);           // silence; the wipers
+                yield return Cut(3.0f, u => Nobody(), 0.003f);           // silence; the engine; the wind
             }
-            // ------------------------------------------------ 5.8 the last hairpin: the fortress fills the windscreen; the floodlights; the truth
-            if (from == 4) { yield return FadeIn(0.5f); roadRain = 1f; }
-            drive = Mathf.Max(drive, 0.92f);
-            roadRain = 1f;
-            Strike(1f, 0.2f);
+            // ------------------------------------------------ 5.8 the last hairpin; the fortress fills the windscreen; the truth
+            if (from == 4) yield return FadeIn(0.5f);
+            DriveTo(RoadShots.D58From, RoadDrive.Length);
             Sound.Music("storm", 0.55f, true, 1.5f);
-            yield return Cut(3.0f, u => Static(RoadPlan.DriverHead + new Vector3(-0.35f, 0.05f, 0.1f), RoadPlan.Fortress, Mathf.Lerp(56f, 30f, u)), 0.01f);
-            drive = 1f;
-            driving = false;
+            yield return Cut(3.2f, u => Follow(RoadShots.Bend4Pos, CarAt, 1f, RoadShots.Bend4Fov), 0.006f);
+            // eyes first: he looks up; then what he sees, as the storm breaks
             Sound.Play(Sfx.Heartbeat, 0.8f);
-            yield return Cut(2.4f, u => Face(1f), 0.006f);
+            yield return Cut(1.8f, u => Face(0.6f + 0.2f * u), 0.004f);
+            Strike(1f, 0.2f);
+            DriveTo(RoadShots.D58Pov, RoadDrive.Length);              // (out of the bend: the road straight ahead to the fortress)
+            yield return Cut(3.2f, u => In(RoadShots.PovPos, RoadShots.PovLook58, Mathf.Lerp(RoadShots.PovFov58From, RoadShots.PovFov58To, CineCam.Ease(u))), 0.006f);
+            DriveTo(RoadShots.D58Ots, RoadDrive.Length);              // (a cut on in time: further up the last straight)
             Say("YOU", "...Floodlights on every wall. Men on every wall.", 3.0f);
-            yield return Cut(3.0f, u => Static(RoadPlan.Windscreen + new Vector3(0.6f, 0.1f, 0f), RoadPlan.Fortress, 38f), 0.01f);
+            yield return Cut(3.2f, u => In(RoadShots.Ots58Pos, RoadShots.Ots58Look, RoadShots.Ots58Fov), 0.004f);
             Say("YOU", "The book's out of the box. He doesn't need me alive any more.", 3.4f);
-            yield return Cut(3.4f, u => Face(1f), 0.006f);
+            yield return Cut(3.6f, u => Face(0.85f + 0.1f * u), 0.004f);
             Say("YOU", "It was never a trade.", 2.4f);
             Strike(0.9f, 0.1f);
-            yield return Cut(2.6f, u => Face(1f), 0.006f);
-            // ------------------------------------------------ 5.9 the walkie on the empty seat; then he gets out into the rain
-            yield return Cut(2.0f, u => OnWalkie(), 0.006f);
+            yield return Cut(2.6f, u => Face(1f), 0.004f);
+            // ------------------------------------------------ 5.9 the walkie on the empty seat; he takes it and gets out
+            while (carSpeed > 0.05f && !SkipNow) { Cine(Nobody()); yield return null; }      // (it has rolled to a stop in the floodlight)
+            yield return Cut(2.2f, u => OnWalkie(), 0.004f);
             Say("YOU", "Then I'll go through all of them.", 2.4f);
-            yield return Cut(2.6f, u => Nobody(), 0.006f);
-            Sound.Play(Sfx.CarDoor, 0.9f, RoadPlan.DriverHead);
-            Sound.Ambience(0.4f, 0.25f, 22000f);                   // out into the wind (no rain yet)
-            if (seatWalkie != null) seatWalkie.gameObject.SetActive(false);
+            yield return Cut(2.4f, u => Nobody(), 0.004f);
+            SeatHero(true);                                          // the walkie, off the seat, into his hand
             Say("YOU", "...Over and out.", 1.8f);
-            if (carInterior != null) carInterior.gameObject.SetActive(false);
+            yield return Cut(2.0f, u => Nobody(), 0.004f);
+            Sound.Play(Sfx.CarDoor, 0.9f, CarPt(RoadShots.DriverRoot));
+            Sound.Ambience(0.4f, 0.25f, 22000f);                    // out into the wind
+            HoldWalkie(false);
+            seated = false;
             hero.CinePose(RoadPlan.GetOutSpot);
+            hero.transform.rotation = Quaternion.identity;
             hero.SetFacing(1);
             hero.body.Play("walk", 0.2f, true, 0.75f);
-            // he walks off up the road towards the gate (he stood on the spot, walking, for the whole shot and
-            // the card's fade): along the car's side (it is 0.55 m away) and on, clear of the lay-by's trestle
-            // and the low wall (z 3.6 and -2.95)
+            // the last shot: a long lens from far down the road, closing slowly as he walks past the parked car and on
+            // into its headlights, the fortress's gate and keep standing right over the two of them with their
+            // floodlights; a strike lights it all; the card fades in over the end
             var out0 = RoadPlan.GetOutSpot;
             float walked = 0f;
-            StartCoroutine(HoldFor(6.2f, () => { walked += StoryDt; hero.CinePose(out0 + Vector3.right * (0.72f * walked)); }));
-            yield return Cut(5.0f, u => Static(RoadPlan.CarStop + new Vector3(-6f, 3f, -9f), RoadPlan.Fortress, Mathf.Lerp(40f, 32f, u)), 0.03f);
-            cardAt = Time.unscaledTime;
-            cardLine = "It was never a trade.";
-            cardTitle = "THE ROAD";
-            yield return RealWait(6.0f);
+            StartCoroutine(HoldFor(RoadShots.LastSecs + 6.0f, () => { walked += StoryDt; hero.CinePose(out0 + Vector3.right * (0.72f * walked)); }));
+            float t0 = Time.unscaledTime;
+            bool struck = false, carded = false;
+            yield return Cut(RoadShots.LastSecs, u =>
+            {
+                float since = Time.unscaledTime - t0;
+                if (!struck && since > 3.4f) { struck = true; Strike(1f, 0.6f); }
+                if (!carded && since > RoadShots.LastCardAt)
+                {
+                    carded = true;
+                    cardAt = Time.unscaledTime;
+                    cardLine = "It was never a trade.";
+                    cardTitle = "THE ROAD";
+                }
+                float e = CineCam.Ease(u);
+                return new CineCam.Shot(Vector3.Lerp(RoadShots.LastPos0, RoadShots.LastPos1, e), Vector3.Lerp(RoadShots.LastLook0, RoadShots.LastLook1, e),
+                                        Mathf.Lerp(RoadShots.LastFov0, RoadShots.LastFov1, e));
+            }, 0.004f);
+            if (!carded)
+            {
+                cardAt = Time.unscaledTime;
+                cardLine = "It was never a trade.";
+                cardTitle = "THE ROAD";
+            }
+            yield return RealWait(6.0f - (RoadShots.LastSecs - RoadShots.LastCardAt));
             CineOff();
             phase = Phase.End;
         }
@@ -299,7 +440,6 @@ namespace ProjectInk
 
         void RoadGUI(float w, float h)
         {
-            // no rain on the windscreen: the storm is dry until the roof
             if (roadTitleAt > 0f)
             {
                 float t0 = Time.unscaledTime - roadTitleAt;

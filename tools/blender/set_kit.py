@@ -488,6 +488,31 @@ def car_cabin(L, M, body, glass):
             L.beam((xx, -w, zz), (xx, w, zz), 0.022, 0.02, M["rubber"])
 
 
+def car_arch(L, M, x, y):
+    """A wheel's arch: a dark well behind the tyre, a lip round it (the body's; the wheel turns inside)."""
+    s = 1 if y > 0 else -1
+    L.cyl((x, s * (CAR_HALF_W - 0.02), WHEEL_R + 0.02), WHEEL_R + 0.06, 0.05, M["rubber"], rot=(90, 0, 0), n=22)
+    L.torus((x, s * (CAR_HALF_W + 0.004), WHEEL_R + 0.02), WHEEL_R + 0.065, 0.012, M["rubber"], rot=(90, 0, 0), n1=22, n2=4, arc=0.5)
+
+
+def car_wheel_only(L, M, s, tyre, rim, tread=28):
+    """A wheel on its own, its hub at the local origin, its axle along y, its outer face towards s * y: the
+    tyre with a block tread (so its turning reads), the sidewall, the trim with its slots, the cap and nuts."""
+    L.cyl((0, 0, 0), WHEEL_R, 0.205, tyre, rot=(90, 0, 0), n=28)
+    L.cyl((0, s * 0.095, 0), WHEEL_R * 0.84, 0.02, tyre, rot=(90, 0, 0), n=28)                 # sidewall bulge
+    for k in range(tread):                                                                   # tread blocks
+        a = k / tread * math.tau
+        L.box((math.cos(a) * (WHEEL_R + 0.004), 0, math.sin(a) * (WHEEL_R + 0.004)), (0.026, 0.17, 0.012), tyre, rot=(0, -math.degrees(a) - 90, 0))
+    L.cyl((0, s * 0.104, 0), 0.19, 0.016, rim, rot=(90, 0, 0), n=24)                         # the wheel trim
+    L.cyl((0, s * 0.112, 0), 0.065, 0.02, M["chrome"], rot=(90, 0, 0), n=14)                  # centre cap
+    for k in range(8):                                                                        # trim slots
+        a = k / 8 * math.tau
+        L.box((math.cos(a) * 0.135, s * 0.113, math.sin(a) * 0.135), (0.05, 0.006, 0.022), M["rubber"], rot=(0, -math.degrees(a), 0))
+    for k in range(4):                                                                        # wheel nuts round the cap
+        a = (k + 0.5) / 4 * math.tau
+        L.cyl((math.cos(a) * 0.085, s * 0.118, math.sin(a) * 0.085), 0.011, 0.016, M["chrome"], rot=(90, 0, 0), n=6)
+
+
 def car_wheel(L, M, x, y, tyre, rim):
     s = 1 if y > 0 else -1
     L.cyl((x, y, WHEEL_R), WHEEL_R, 0.205, tyre, rot=(90, 0, 0), n=22)
@@ -502,9 +527,10 @@ def car_wheel(L, M, x, y, tyre, rim):
     L.torus((x, s * (CAR_HALF_W + 0.004), WHEEL_R + 0.02), WHEEL_R + 0.065, 0.012, M["rubber"], rot=(90, 0, 0), n1=22, n2=4, arc=0.5)
 
 
-def saloon(g, M, at, yaw, body, lamp, tail=None, glass=None, extras=None):
+def saloon(g, M, at, yaw, body, lamp, tail=None, glass=None, extras=None, wheels=True):
     """The saloon (the Handler's, the Driver's, the police's): body, glasshouse, wheels, lamps,
-    bumpers, grille, handles, mirrors, plates. Returns the Local frame (for extras)."""
+    bumpers, grille, handles, mirrors, plates. Returns the Local frame (for extras). wheels=False
+    leaves the arches empty (the road's car has its wheels as objects of their own: they turn)."""
     L = Local(g, place(at, yaw))
     glass = glass or M["car_glass"]
     tail = tail or M["tail_lamp"]
@@ -512,7 +538,10 @@ def saloon(g, M, at, yaw, body, lamp, tail=None, glass=None, extras=None):
     car_cabin(L, M, body, glass)
     for x in (-WHEEL_X, WHEEL_X):
         for y in (-WHEEL_Y, WHEEL_Y):
-            car_wheel(L, M, x, y, M["tyre"], M["wheel_trim"])
+            if wheels:
+                car_wheel(L, M, x, y, M["tyre"], M["wheel_trim"])
+            else:
+                car_arch(L, M, x, y)
     fx, rx = 2.36, -2.36
     # front: the grille (chrome surround, slats), the headlamps (glass over a bright lamp), indicators
     L.box((fx + 0.005, 0, 0.62), (0.03, 0.66, 0.16), M["chrome"])

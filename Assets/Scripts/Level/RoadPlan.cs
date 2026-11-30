@@ -76,6 +76,17 @@ namespace ProjectInk
         public static readonly Vector3 FortressGate = new Vector3(69.000f, 10.000f, 0.000f);
         public static readonly Vector3 Fortress = new Vector3(102.000f, 12.500f, 4.100f);   // the keep's lit windows over the courtyard
         public static readonly Vector3 ObservatoryTop = new Vector3(150.000f, 34.000f, 9.000f);
+        /// <summary>The fortress's floodlights on its walls (their lenses; each aims down the face at the road, along
+        /// WallFloodAim), and the two up on the keep and the tower that the story turns into searchlights.</summary>
+        public static readonly Vector3[] WallFloods =
+        {
+            new Vector3(56.000f, 9.500f, -3.300f), new Vector3(64.000f, 17.300f, -1.500f), new Vector3(74.000f, 17.300f, -1.500f), new Vector3(84.000f, 9.500f, -3.300f), new Vector3(96.000f, 6.500f, -5.500f), new Vector3(112.000f, 6.500f, -5.500f), new Vector3(126.000f, 6.500f, -5.500f), new Vector3(134.000f, 15.900f, -3.500f), new Vector3(160.000f, 15.900f, -3.500f),
+        };
+        public static readonly Vector3 WallFloodAim = new Vector3(0.000f, -16.000f, -14.000f);
+        public static readonly Vector3[] Searchlights =
+        {
+            new Vector3(146.000f, 27.400f, 5.000f), new Vector3(115.000f, 36.400f, 18.600f),
+        };
         public const float CliffRoadY = 0f, FortressHeroStartX = 2f;
 
 
@@ -101,9 +112,13 @@ namespace ProjectInk
         /// <summary>The exterior car's lamps, in its own frame (RoadCar: +x forward, +z its left).</summary>
         public static readonly Vector3 HeadlampLocal = new Vector3(2.370f, 0.645f, 0.600f);   // the left one; -z for the right
         public const float CarLength = 4.72f, CarHalfWidth = 0.89f, RoofY = 1.42f;
+        /// <summary>The wheels (RoadCarWheelFL/FR/RL/RR, their origins on their hubs): the hubs at (+-WheelHubX,
+        /// WheelRadius, +-WheelHubZ) in the car's frame, F/R = front/rear, L/R = its left (+z) / right.</summary>
+        public const float WheelHubX = 1.380f, WheelHubZ = 0.775f, WheelRadius = 0.320f;
 
 
-        /// <summary>The car's turn for a direction of travel (the model faces +x).</summary>
+        /// <summary>The car's turn for a direction of travel: +x (the car's nose, on RoadBuilder's clean RoadCar
+        /// pivot) along dir, pitched with the hill. Not for the imported mesh itself, whose own axes are the import's.</summary>
         public static Quaternion CarRotation(Vector3 dir)
         {
             dir.y *= 0.6f;   // pitch with the hill, a little less than the road
