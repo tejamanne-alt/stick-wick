@@ -1165,6 +1165,9 @@ namespace ProjectInk
                 case Command.KickForward: Strike(AxisDir != 0 ? AxisDir : Facing, true); break;
                 case Command.DodgeForward: Dodge(AxisDir != 0 ? AxisDir : Facing); break;
                 case Command.JumpKick: Jump(); break;
+                case Command.RunUp: RunShot(1); break;                     // the running finger slid (HeroFarV4)
+                case Command.RunAcross: RunShot(0); break;
+                case Command.RunDown: RunShot(-1); break;
                 case Command.DodgeLeft: Dodge(-1); break;
                 case Command.DodgeRight: Dodge(1); break;
                 // swipe down: throw the weapon at someone ahead on this level, otherwise drop through the floor

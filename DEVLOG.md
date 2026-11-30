@@ -2672,3 +2672,21 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     - EndClinch landing a man mid-throw: wait for his clip, then land him.
     - A man killed while held (ReleaseHeld/At) blends into lie.
     - The hero's own end shifts into idle (EndTraverse) jump and slide back.
+- **The running attacks, made with the running finger** (reported: the flying knee and slide tackle were hard to do,
+  because a thumb holding the run can't lift to tap).
+  - **The slide:** while a half of the screen is held to run, a quick slide of that same finger, without lifting it, is
+    the shot. The slide must cover 7% of the screen's height within 0.25 s, so a thumb drifting while it holds isn't
+    one. Its angle is the shot's height:
+    - up, more than 25° above level: **FLYING KNEE**;
+    - across, within 25° of level either way: **SUPERMAN PUNCH**, new (springs off one foot, flies flat, a straight
+      punch at the head; 20 damage, sends him reeling, a slow-mo beat);
+    - down: **SLIDE TACKLE**.
+  - **Nobody in range:** up is the running jump (or the head scissors), down still slides, and across throws the
+    punch at the air.
+  - **Keys,** while A / D is held: W, S, and the dodge key the way he runs (Q or E).
+  - **Kept:** a tap with another finger still works as before.
+  - `GestureInput.RunSlide` / `Command.RunUp / RunAcross / RunDown`, `HeroController.RunShot`.
+  - The superman punch plays `rush_strike` until its own clip (`superman_punch`, far FBX) is built.
+  - The MOVES help has a RUNNING row, and the design doc is updated.
+  - **Still to do:** the training ground's FLYING KNEE / SLIDE TACKLE lessons still teach the tap; they move to the
+    slide, and a SUPERMAN PUNCH lesson follows.

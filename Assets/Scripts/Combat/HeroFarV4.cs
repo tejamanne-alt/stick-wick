@@ -38,6 +38,11 @@ namespace ProjectInk
 
         // reach at the impact (metres from where the clip starts), from the clips (tools/blender/v4_far.py)
         const float KneeReach = 1.15f, SlideReach = 2.1f, BargeReach = 0.95f, LashReach = 2.6f;
+        /// <summary>The superman punch: root to root at the hit (its clip's own reach when it has one), and how far off he
+        /// can be when it starts (the root slides up to 1.4 m on the way in).</summary>
+        float SupermanReach => body != null && body.moves != null && body.moves.Get(SupermanClip) is MoveSet.Entry se && se.reach > 0.05f ? se.reach : 1.02f;
+        string SupermanClip => body != null && body.Has("superman_punch") ? "superman_punch" : "rush_strike";
+        const float SupermanMin = 1.0f, SupermanMax = 3.2f;
 
         // ------------------------------------------------------------------ every idle frame
         OpeningCue cue;
@@ -186,6 +191,30 @@ namespace ProjectInk
             return false;
         }
 
+        // ------------------------------------------------------------------ the running finger's slides
+        /// <summary>The finger holding the run slid without lifting (GestureInput.RunSlide; keys: W / S / the dodge key the
+        /// way he runs): its angle is the height of the shot. Up: the FLYING KNEE; across: the SUPERMAN PUNCH; down: the
+        /// SLIDE TACKLE, at the man ahead in range. With nobody there: up is the running jump, down still the slide (under
+        /// it nothing touches him for a moment), across the punch at the air. Bare hands only (armed: up still jumps).</summary>
+        void RunShot(int height)
+        {
+            int dir = Mathf.Abs(velocity.x) > 0.5f ? (velocity.x > 0 ? 1 : -1) : (AxisDir != 0 ? AxisDir : Facing);
+            bool bare = MovesV4 && Style == FightStyle.Fists && carried == null;
+            var t = bare ? PickTarget(dir, 3.6f, false) : null;
+            if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) t = null;
+            float d = t != null ? Mathf.Abs(t.transform.position.x - transform.position.x) : 99f;
+            if (height > 0)
+            {
+                if (t != null && d >= 1.05f && d <= 2.6f) { SetFacing(dir); BeginFar("flying_knee", t, "knee", KneeReach); return; }
+                if (!TryScissorsLeap(dir)) JumpTowards(dir);
+                return;
+            }
+            if (!bare || !Grounded) return;
+            SetFacing(dir);
+            if (height < 0) { BeginFar("slide_tackle", t != null && d >= 0.9f ? t : null, "slide", SlideReach); return; }
+            BeginFar(SupermanClip, t != null && d >= SupermanMin && d <= SupermanMax ? t : null, "superman", SupermanReach);
+        }
+
         // ------------------------------------------------------------------ props
         void ThrowProp(Enemy t)
         {
@@ -269,7 +298,7 @@ namespace ProjectInk
             }
             if (move == "slide") invulnerableUntil = Time.time + 0.5f;
             Sound.Play(move == "slide" ? Sfx.Cloth : Sfx.HeroEffort, 1f, transform.position);
-            if (move == "knee" || move == "slide" || move == "barge") Sound.Play(Sfx.WhooshBig, 0.8f, transform.position);
+            if (move == "knee" || move == "slide" || move == "barge" || move == "superman") Sound.Play(Sfx.WhooshBig, 0.8f, transform.position);
         }
 
         /// <summary>Called first in UpdateTraverse: true if this frame is handled here.</summary>
@@ -363,6 +392,14 @@ namespace ProjectInk
                 case "knee":
                     if (Connects(e, KneeReach - 0.05f))
                         Land(e, 24f, true, 3.5f, "hit_chin", "FLYING KNEE!", 180, 0.4f);
+                    break;
+                case "superman":
+                    if (Connects(e, SupermanReach - 0.05f, 0.65f))
+                    {
+                        Land(e, 20f, false, 4.5f, "stumble_back", "SUPERMAN PUNCH!", 170, 0.3f);
+                        if (CameraDirector.Instance != null) CameraDirector.Instance.ZoomPunch(3f, 0.12f);
+                    }
+                    else Sound.Play(Sfx.Whoosh, 1f, transform.position);
                     break;
                 case "slide":
                     if (Connects(e, SlideReach - 0.1f, 0.9f))

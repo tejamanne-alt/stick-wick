@@ -1424,11 +1424,12 @@ namespace ProjectInk
             string[,] rows =
             {
                 { "TAP HIGH", "Punches (up close: hooks and elbows) · a man far off: close in, then strike" },
-                { "TAP LOW", "Up close: to the body · further: kicks · running: high = flying knee, low = slide" },
+                { "TAP LOW", "Up close: to the body · further: kicks" },
                 { "READ HIM", "Follow the words over him: guard up = go low, folded = knee, head back = body..." },
                 { "TWO ON YOU", "One in front, one behind: BOTH THUMBS AT ONCE, one each side = CROSSFIRE · each thumb high (head) or low (legs): high+high THE CROSSING · low+low BOTH KNEES · high at him, low behind BOTH AT ONCE · low at him, high behind ONE INTO THE OTHER" },
                 { "KATANA", "Swipe = a cut along that line · tap = thrust · swipe his red line = parry · hold on yourself, drag = the draw" },
                 { "HOLD", "Walk that way · keep holding: jog, then run · swipe down and hold: crouch (slide to creep)" },
+                { "RUNNING", "Slide the same finger, still held: up = FLYING KNEE · across = SUPERMAN PUNCH · down = SLIDE TACKLE" },
                 { "SWIPE UP", "Jump · up-left / up-right: that way (at a man close by: HEAD SCISSORS) · vault · climb · rope" },
                 { "SWIPE DOWN", "Throw your weapon (bare hands: duck) · swipe down twice: drop through the floor" },
                 { "SWIPE AT HIM", "Close: grab him · swinging: TAKE HIS BACK (then swipe up: suplex) · 2 steps: SPEAR · far: rush" },

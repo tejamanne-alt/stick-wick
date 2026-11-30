@@ -21,7 +21,8 @@ namespace ProjectInk
         IaiDraw,              // katana: the held press dragged out and let go: the draw cut along the drag
         IaiCancel,            // katana: the held press let go without a drag
         JumpLeft, JumpRight,  // a swipe up and to the side: a jump that way
-        Crossfire             // two thumbs at once, one each side of him: CROSSFIRE (PairLeftLow / PairRightLow say which)
+        Crossfire,            // two thumbs at once, one each side of him: CROSSFIRE (PairLeftLow / PairRightLow say which)
+        RunUp, RunAcross, RunDown   // the running finger slid, still held: up / across / down (the running attacks)
     }
 
     public enum ControlScheme { Classic, TwoThumb }
@@ -574,6 +575,8 @@ namespace ProjectInk
             }
             if (Classic)
             {
+                // the running finger: a quick slide, still held, is a running attack
+                if (holding.ContainsKey(id) && !consumed.Contains(id)) { RunSlide(id, pos); return; }
                 // a still press held a moment becomes a run towards that half of the screen
                 if (holding.ContainsKey(id) || consumed.Contains(id)) return;
                 if (!touchStart.TryGetValue(id, out var s0) || !touchTime.TryGetValue(id, out var t0)) return;
@@ -615,8 +618,35 @@ namespace ProjectInk
             if (up < swipeFraction * 0.4f) stickFlicked = false;
         }
 
+        // ---------------------------------------------------------------- the running finger's slide
+        /// <summary>How far the running finger must slide (a part of the screen's height), within how long (s), and the
+        /// angle off level (degrees) past which it reads as up or down rather than across.</summary>
+        const float RunSlideFraction = 0.07f, RunSlideWindow = 0.25f, RunSlideCone = 25f, RunSlideRearm = 0.35f;
+        readonly Dictionary<int, List<(Vector2 p, float t)>> slideTrace = new Dictionary<int, List<(Vector2 p, float t)>>();
+        float runSlideReadyAt;
+
+        /// <summary>The finger holding the run slid quickly without lifting: up = RunUp (the flying knee), across =
+        /// RunAcross (the superman punch), down = RunDown (the slide tackle). Either way across counts. A thumb
+        /// drifting while it holds is not a slide: only the last RunSlideWindow seconds of its path count.</summary>
+        void RunSlide(int id, Vector2 pos)
+        {
+            float now = UnityEngine.Time.unscaledTime;
+            if (!slideTrace.TryGetValue(id, out var tr)) slideTrace[id] = tr = new List<(Vector2 p, float t)>();
+            tr.Add((pos, now));
+            // keep one point from before the window: where the finger was when it began (a still finger included)
+            while (tr.Count >= 2 && now - tr[1].t > RunSlideWindow) tr.RemoveAt(0);
+            if (now < runSlideReadyAt || tr.Count < 2) return;
+            var d = pos - tr[0].p;
+            if (d.magnitude < Screen.height * RunSlideFraction) return;
+            float ang = Mathf.Atan2(d.y, Mathf.Abs(d.x)) * Mathf.Rad2Deg;
+            Push(ang > RunSlideCone ? Command.RunUp : ang < -RunSlideCone ? Command.RunDown : Command.RunAcross);
+            tr.Clear();
+            runSlideReadyAt = now + RunSlideRearm;
+        }
+
         void TouchEnded(int id, Vector2 pos)
         {
+            slideTrace.Remove(id);
             if (id == liveId) { LivePath.Add(pos); LiveEndAt = UnityEngine.Time.unscaledTime; liveId = int.MinValue; }
             if (id == crouchId) { crouchId = int.MinValue; consumed.Remove(id); touchStart.Remove(id); touchTime.Remove(id); return; }
             if (id == stickId) { stickId = int.MinValue; return; }
@@ -688,6 +718,7 @@ namespace ProjectInk
         /// <summary>Let go of every real finger (a demonstration takes over the hands).</summary>
         public void ReleaseReal()
         {
+            slideTrace.Clear();
             holding.Clear();
             touchStart.Clear();
             touchTime.Clear();
@@ -706,7 +737,7 @@ namespace ProjectInk
                 int id = SimId - i;
                 if (simWas[i])
                 {
-                    holding.Remove(id); touchStart.Remove(id); touchTime.Remove(id); consumed.Remove(id);
+                    holding.Remove(id); touchStart.Remove(id); touchTime.Remove(id); consumed.Remove(id); slideTrace.Remove(id);
                     if (crouchId == id) crouchId = int.MinValue;
                 }
                 simWas[i] = false;
@@ -783,11 +814,13 @@ namespace ProjectInk
                     bool lowHeld = kb.zKey.isPressed || kb.xKey.isPressed;
                     if (kb.zKey.wasPressedThisFrame || kb.xKey.wasPressedThisFrame) lowKeyAt = UnityEngine.Time.unscaledTime;
                     else if (!lowHeld) lowKeyAt = -1f;
+                    // running (A / D held): W, S and the dodge key the way he runs are the running finger's slides
+                    int runK = Mathf.Abs(MoveAxis) > 0.3f ? (MoveAxis > 0 ? 1 : -1) : 0;
                     if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
-                        Push(kb.aKey.isPressed || kb.leftArrowKey.isPressed ? Command.JumpLeft : kb.dKey.isPressed || kb.rightArrowKey.isPressed ? Command.JumpRight : Command.JumpKick);
-                    if (kb.qKey.wasPressedThisFrame) Push(Command.DodgeLeft);
-                    if (kb.eKey.wasPressedThisFrame) Push(Command.DodgeRight);
-                    if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Push(DownSwipe());
+                        Push(runK != 0 ? Command.RunUp : kb.aKey.isPressed || kb.leftArrowKey.isPressed ? Command.JumpLeft : kb.dKey.isPressed || kb.rightArrowKey.isPressed ? Command.JumpRight : Command.JumpKick);
+                    if (kb.qKey.wasPressedThisFrame) Push(runK < 0 ? Command.RunAcross : Command.DodgeLeft);
+                    if (kb.eKey.wasPressedThisFrame) Push(runK > 0 ? Command.RunAcross : Command.DodgeRight);
+                    if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Push(runK != 0 ? Command.RunDown : DownSwipe());
                     if (kb.fKey.wasPressedThisFrame) Push(Command.ThrowWeapon);
                     if (Grammar != WeaponGrammar.Katana && kb.spaceKey.wasPressedThisFrame) Push(Command.Rampage);
                 }
