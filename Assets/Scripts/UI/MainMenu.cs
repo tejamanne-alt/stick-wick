@@ -27,6 +27,9 @@ namespace ProjectInk
             Sound.Ambience(1.6f, 0.3f, 1400f);
             Sound.Tension(false);
             flashAt = 2.5f;
+            FightMode.Current = null;                     // back at the menu: no fight is running
+            FightMode.ContractRun = false;
+            Enemy.StoryFinale = null;                     // (a fight level's boss end must not outlive it)
         }
 
         void Update()
@@ -155,10 +158,10 @@ namespace ProjectInk
             var fight = new Rect(w * 0.5f + gap * 0.5f, y, bw, bh);
             // while the test panel is open it owns every click: the buttons under it must not take one
             // (IMGUI gives a click to the first button drawn under the pointer, and these come first)
-            bool open = DevShortcuts && testOpen;
+            bool open = (DevShortcuts && testOpen) || fightOpen;
             GUI.enabled = !open;
             if (Button(story, "STORY MODE", "CHAPTER 1  ·  THE WAREHOUSE", true, !open)) { StoryIntro.NewRun(); Go("Story_Warehouse"); }
-            if (Button(fight, "FIGHT MODE", "THE TOWER  ·  ENDLESS FLOORS", false, !open)) Go("Prototype");
+            if (Button(fight, "FIGHT MODE", "CHOOSE WHERE YOU FIGHT", false, !open)) fightOpen = true;
             var whole = new Rect(w * 0.5f - 150, y - 56, 300, 38);
             Fill(whole, new Color(1f, 1f, 1f, whole.Contains(Event.current.mousePosition) ? 0.14f : 0.07f));
             btnSub.normal.textColor = new Color(1f, 1f, 1f, 0.8f);
@@ -177,6 +180,7 @@ namespace ProjectInk
                 else if (Clicked(dev, true)) testOpen = true;
             }
             GUI.enabled = true;
+            if (fightOpen) FightPanel(w, h);
             if (notice != null && Time.unscaledTime - noticeAt < 8f)
             {
                 var nr = new Rect(20, h - 70, w - 40, 50);
@@ -378,6 +382,106 @@ namespace ProjectInk
 
         /// <summary>Testing shortcuts on the menu (TEST · CHECKPOINTS). Off for release.</summary>
         public const bool DevShortcuts = true;
+
+        // ------------------------------------------------------------------ FIGHT MODE: where to fight
+        bool fightOpen;
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> previews = new System.Collections.Generic.Dictionary<string, Texture2D>();
+        GUIStyle cardTitle, cardLine, cardBadge;
+
+        static Texture2D Preview(string id)
+        {
+            if (!previews.TryGetValue(id, out var t)) { t = Resources.Load<Texture2D>("FightMode/" + id); previews[id] = t; }
+            return t;
+        }
+
+        /// <summary>The levels as cards (their place, their records, locked until the chapter's story is done) and
+        /// the contract of the day across the top. It owns every tap while it is open.</summary>
+        void FightPanel(float w, float h)
+        {
+            if (cardTitle == null)
+            {
+                cardTitle = new GUIStyle(btn) { fontSize = 34, alignment = TextAnchor.LowerLeft };
+                cardLine = new GUIStyle(btnSub) { fontSize = 16, alignment = TextAnchor.UpperLeft };
+                cardBadge = new GUIStyle(btnSub) { fontSize = 15, alignment = TextAnchor.MiddleCenter };
+            }
+            Fill(new Rect(0, 0, w, h), new Color(0.01f, 0.012f, 0.02f, 0.97f));
+            btn.normal.textColor = Color.white;
+            GUI.Label(new Rect(0, 14, w, 56), Spaced("FIGHT MODE"), btn);
+            Fill(new Rect(w * 0.5f - 120, 66, 240, 3), new Color(0.8f, 0.06f, 0.07f));
+
+            // the contract of the day
+            var cl = FightMode.ContractLevel;
+            var tw = FightMode.ContractTwist;
+            var cr = new Rect(w * 0.5f - 420, 80, 840, 46);
+            Fill(cr, new Color(0.8f, 0.06f, 0.07f, FightMode.ContractDoneToday ? 0.18f : 0.32f));
+            cardBadge.normal.textColor = Color.white;
+            string streak = FightMode.Streak > 0 ? $"   ·   STREAK {FightMode.Streak} DAY{(FightMode.Streak == 1 ? "" : "S")}" : "";
+            GUI.Label(cr, cl == null ? "NO CONTRACT TODAY" :
+                FightMode.ContractDoneToday ? $"TODAY'S CONTRACT FULFILLED  ·  BACK TOMORROW{streak}"
+                : $"TODAY'S CONTRACT  ·  {cl.name}  ·  {FightMode.TwistTitle(tw)}: {FightMode.TwistText(tw)}  ·  REACH ROUND {FightMode.ContractRound}{streak}", cardBadge);
+
+            // the cards: three across, two down
+            var levels = FightMode.Levels;
+            float gap = 18f, top = 138f, bottom = 64f;
+            float cw = Mathf.Min(360f, (w - gap * 4) / 3f), chh = Mathf.Min(cw * 0.5625f + 70f, (h - top - bottom - gap) / 2f);
+            float x0 = w * 0.5f - (cw * 3 + gap * 2) * 0.5f;
+            for (int i = 0; i < levels.Length; i++)
+            {
+                var l = levels[i];
+                var r = new Rect(x0 + (i % 3) * (cw + gap), top + (i / 3) * (chh + gap), cw, chh);
+                bool unlocked = FightMode.Unlocked(l);
+                bool hover = r.Contains(Event.current.mousePosition);
+                Fill(r, new Color(1f, 1f, 1f, hover && unlocked ? 0.16f : 0.07f));
+                var img = new Rect(r.x + 4, r.y + 4, r.width - 8, r.height - 74);
+                var tex = Preview(l.id);
+                if (tex != null)
+                {
+                    var old = GUI.color;
+                    GUI.color = unlocked ? Color.white : new Color(0.35f, 0.35f, 0.35f, 1f);
+                    GUI.DrawTexture(img, tex, ScaleMode.ScaleAndCrop);
+                    GUI.color = old;
+                }
+                // the name over the foot of the picture
+                Fill(new Rect(img.x, img.yMax - 40, img.width, 40), new Color(0f, 0f, 0f, 0.55f));
+                cardTitle.normal.textColor = Color.white;
+                GUI.Label(new Rect(img.x + 10, img.yMax - 44, img.width - 20, 42), l.name, cardTitle);
+                cardLine.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
+                string info = l.chapter == 0 ? "ENDLESS FLOORS  ·  THE FIGHT GAME" : $"{l.place}  ·  {string.Join(" · ", l.arenas)}";
+                GUI.Label(new Rect(r.x + 10, img.yMax + 6, r.width - 20, 22), info, cardLine);
+                int best = FightMode.BestScore(l), round = FightMode.BestRound(l);
+                cardLine.normal.textColor = new Color(1f, 0.85f, 0.4f, 0.9f);
+                GUI.Label(new Rect(r.x + 10, img.yMax + 30, r.width - 20, 22),
+                          best > 0 ? $"BEST {best:N0}  ·  {(l.chapter == 0 ? "FLOOR" : "ROUND")} {round}" : "NOT FOUGHT YET", cardLine);
+                Fill(new Rect(r.x, r.yMax - 3, r.width, 3), l == cl ? new Color(0.8f, 0.06f, 0.07f) : new Color(1f, 1f, 1f, 0.5f));
+                if (!unlocked)
+                {
+                    cardBadge.normal.textColor = Color.white;
+                    GUI.Label(img, "LOCKED  ·  FINISH " + l.place + " IN THE STORY", cardBadge);
+                }
+                else if (l == cl && !FightMode.ContractDoneToday) Badge(new Rect(img.xMax - 128, img.y + 8, 120, 26), "CONTRACT", new Color(0.8f, 0.06f, 0.07f, 0.95f));
+                else if (FightMode.IsNew(l)) Badge(new Rect(img.xMax - 78, img.y + 8, 70, 26), "NEW", new Color(1f, 0.75f, 0.1f, 0.95f));
+                if (unlocked && Clicked(r, true))
+                {
+                    FightMode.Current = l;
+                    FightMode.ContractRun = l == cl && !FightMode.ContractDoneToday;
+                    fightOpen = false;
+                    Go(l.scene);
+                    return;
+                }
+            }
+            var back = new Rect(w * 0.5f - 110, h - 52, 220, 40);
+            Fill(back, new Color(1f, 1f, 1f, back.Contains(Event.current.mousePosition) ? 0.16f : 0.08f));
+            btnSub.normal.textColor = Color.white;
+            GUI.Label(back, "BACK", btnSub);
+            if (Clicked(back, true)) fightOpen = false;
+        }
+
+        void Badge(Rect r, string text, Color c)
+        {
+            Fill(r, c);
+            cardBadge.normal.textColor = Color.white;
+            GUI.Label(r, text, cardBadge);
+        }
 
         bool Button(Rect r, string label, string sub, bool accent, bool live)
         {

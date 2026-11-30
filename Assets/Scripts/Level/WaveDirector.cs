@@ -88,6 +88,9 @@ namespace ProjectInk
         void Awake()
         {
             Instance = this;
+            ArenaMode = scripted && FightMode.Active;              // (statics outlive a scene: set for this one)
+            ArenaResults = null;
+            if (!scripted) { StoryBoss = false; BossWeapon = FightStyle.Fists; }
             AttackTokens.Clear();
             AttackTokens.Hero = hero;
             Enemy.Corpses.Clear();
@@ -406,7 +409,7 @@ namespace ProjectInk
             Sound.Tension(false);
             Sound.PlayLater(Sfx.Defeat, 0.9f);
             ShowBanner("K.O.", 99f);
-            if (Score > BestScore) { BestScore = Score; NewBest = true; PlayerPrefs.SetInt("best_score", Score); }
+            if (!ArenaMode && Score > BestScore) { BestScore = Score; NewBest = true; PlayerPrefs.SetInt("best_score", Score); }   // (fight mode's levels keep their own: FightMode.Record)
             if (!scripted && Floor > BestFloor) { BestFloor = Floor; PlayerPrefs.SetInt("best_floor", Floor); }
             PlayerPrefs.Save();
         }
@@ -482,6 +485,7 @@ namespace ProjectInk
             AddScore(points, label);
             AddStylePoints(special ? 160f : 60f, label);
             AddFlow(4f);
+            if (ArenaMode && special && e != null) ArenaCine.Moment(ArenaCine.Kind.Special, e.Chest, e.transform);
             RegisterKill(e, 0);
         }
 
@@ -491,6 +495,7 @@ namespace ProjectInk
             AddScore(points, label);
             AddStylePoints(140f, label);
             AddFlow(3.5f);
+            if (ArenaMode && e != null && !e.Alive) ArenaCine.Moment(ArenaCine.Kind.Environment, e.Chest, e.transform);
             if (!e.Alive) RegisterKill(e, 0);
         }
 
@@ -501,6 +506,8 @@ namespace ProjectInk
             WaveKills++;
             if (bonus > 0) AddScore(bonus);
             if (e != null && e.Fleeing) AddScore(150, "COWARD!");
+            // fight mode in the story's places (StoryArena): its own slow motion (multi-kills, the round's last man)
+            if (ArenaMode) { ArenaCine.OnKill(e); return; }
             bool lastOfWave = incoming.Count == 0 && AliveCount() == 0 && !BossHolding; // the victim is already down
             if (lastOfWave)
             {
@@ -559,6 +566,13 @@ namespace ProjectInk
         /// fight-mode intro.</summary>
         public static FightStyle BossWeapon = FightStyle.Fists;
         public static bool StoryBoss;
+        /// <summary>FIGHT MODE in a story level (StoryArena runs the rounds; ArenaCine the slow motion).</summary>
+        public static bool ArenaMode;
+        /// <summary>The K.O. card's line in fight mode (round, arena, the level's records).</summary>
+        public static string ArenaResults;
+
+        /// <summary>Fight mode's bonuses (a round cleared, a boss down), at the style rank's multiplier.</summary>
+        public void AddArenaScore(int points, string label) => AddScore(points, label);
 
         public void ShowBanner(string text, float seconds)
         {

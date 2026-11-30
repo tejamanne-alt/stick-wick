@@ -39,7 +39,7 @@ namespace ProjectInk
         public HeroController hero;
         public WaveDirector director;
 
-        enum Phase { Cinematic, Walk, Breach, Escape, Duel, Training, Fight, Memory, ToHall, Hall, Ending, End, Bank, Street, Home, Park, Fortress, Road, Epilogue }
+        enum Phase { Cinematic, Walk, Breach, Escape, Duel, Training, Fight, Memory, ToHall, Hall, Ending, End, Bank, Street, Home, Park, Fortress, Road, Epilogue, Arena }
         Phase phase = Phase.Cinematic;
 
         /// <summary>The fight HUD steps aside while the story holds the screen.</summary>
@@ -142,6 +142,14 @@ namespace ProjectInk
                 subAt += pd; subUntil += pd;
             }
             CrossfireDirector();                                      // boxing him in, every chapter (StoryCrossfire)
+            // FIGHT MODE in this chapter's place: no story, rounds of men (StoryArena)
+            if (!setUp && FightMode.Active) { setUp = true; BeginArena(); }
+            // a chapter begun in the story: the one before it is done, and its fight level opens (FightMode)
+            if (!setUp && !FightMode.Active)
+            {
+                string done = chapter == 2 ? "warehouse" : chapter == 4 ? "street" : chapter == 5 ? "house" : chapter == 9 ? "park" : chapter == 10 ? "fortress" : null;
+                if (done != null) FightMode.MarkStoryDone(done);
+            }
             if (!setUp && chapter == 2) { setUp = true; BeginBank(); }
             if (!setUp && chapter == 3) { setUp = true; BeginStreet(); }
             if (!setUp && chapter == 4) { setUp = true; BeginHome(); }
@@ -203,6 +211,7 @@ namespace ProjectInk
                 case Phase.Home: UpdateHome(); break;
                 case Phase.Park: UpdatePark(); break;
                 case Phase.Fortress: UpdateFortress(); break;
+                case Phase.Arena: UpdateArena(); break;
                 case Phase.Road: UpdateRoad(); break;
                 case Phase.Epilogue: UpdateEpilogue(); break;
                 case Phase.Breach:
@@ -1008,6 +1017,7 @@ namespace ProjectInk
             }
             ForemanGUI(w, h);
             if (chapter == 2) BankGUI(w, h);
+            if (phase == Phase.Arena) { ArenaGUI(w, h); return; }
             if (chapter == 3) StreetGUI(w, h);
             if (chapter == 4) HomeGUI(w, h);
             if (chapter == 5) ParkGUI(w, h);

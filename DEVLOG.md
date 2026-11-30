@@ -2400,3 +2400,21 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
   - **Measured on the keys:** the ball of each planted foot holds within 0.3–1.6 cm over its 11–12 frames on the floor, and the heel lands within 0.7 cm. No foot goes through the floor.
   - **Paces:** the hero walks at the clip's own 0.99 m/s (`WalkSpeed`); the everyday walk covers 1.06 m/s.
   - **Scenes keep their pace:** every scene's walk rate was tuned to 1.18 m/s, so `walk` plays at 1.18/1.06 of the rate asked (`Fighter.Awake`). On the hero, `walk_alone` plays at 1.18/0.99. `ClipPlayer.SetSpeed` keeps a substituted clip's rate.
+- **FIGHT MODE: the story's places.** See `docs/design/fight_mode.md`.
+  - **The level select:** the menu's FIGHT MODE opens six cards: the Tower (the fight game as it was) plus the Warehouse, the Street, the House, the Park and the Fortress. Each card has a picture of the place cut from the sets' renders, its arenas, best score and round, and LOCKED, NEW or CONTRACT badges. A banner shows today's contract and the streak.
+  - **Unlocking:** a level opens when its chapter's story is done; for testing all are open (`FightMode.UnlockAllForTesting`).
+  - **`StoryArena`:** each level runs in the story's own scene with the story's combat unchanged: V4 moves, contact controls, CROSSFIRE, weapons, the men's story brain. It runs endless rounds through the chapter's own fight zones.
+    - **Men:** 6 + 2 x round, 3 to 5 on him at once, arriving at random through the zone's own ways in. The mix is each chapter's own crowd, armed more often as the rounds climb.
+    - **Bosses:** every third round ends with the chapter's boss (the Foreman, the Driver, Silas, the Handler, the Warden).
+    - **Between rounds:** a bonus, some health back, and a fade to the next arena.
+    - **K.O.:** the run's records are kept per level.
+    - **Hazards keep running:** the train, the barrels, the gusts, the bell.
+  - **`ArenaCine` (slow motion, fight mode only):**
+    - Always: the boss's entrance and end, and the round's last man.
+    - Multi-kills, kills by the room, now and then a special finisher, and LAST STAND.
+    - The smaller moments are kept 3 to 4 s apart.
+  - **`ArenaKit` (more to fight with):**
+    - Chains to swing on under the railway and monkey bars in the playground.
+    - Breakable, standable tables (`BreakTable`, THROUGH THE TABLE).
+    - Each is placed where the plans say it's clear and checked at runtime, or left out.
+  - **The daily contract:** a level, a twist and a round to reach, the same for everyone each day. Fulfilled on consecutive days, it builds a streak.
