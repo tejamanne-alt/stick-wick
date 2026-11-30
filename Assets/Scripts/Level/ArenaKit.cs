@@ -23,6 +23,7 @@ namespace ProjectInk
             if (root != null) Object.Destroy(root);
             root = new GameObject("ArenaKit");
             Mats();
+            if (arena < 0) return;                                            // the boss's ground: his set piece is the dressing
             switch (chapter)
             {
                 case 1:                                                       // the warehouse: a workbench in every bay

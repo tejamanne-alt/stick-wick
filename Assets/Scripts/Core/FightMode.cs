@@ -14,6 +14,8 @@ namespace ProjectInk
         public class Level
         {
             public string id, name, place, scene, boss;
+            /// <summary>Where the boss is fought (every third round): his own ground in the story.</summary>
+            public string bossArena;
             public string[] arenas;
             /// <summary>The story scene's chapter (StoryIntro.chapter), 0 for the Tower.</summary>
             public int chapter;
@@ -21,17 +23,17 @@ namespace ProjectInk
 
         public static readonly Level[] Levels =
         {
-            new Level { id = "tower", name = "THE TOWER", place = "ENDLESS FLOORS", scene = "Prototype", boss = "THE BRUTE", chapter = 0,
+            new Level { id = "tower", bossArena = "THE LOBBY", name = "THE TOWER", place = "ENDLESS FLOORS", scene = "Prototype", boss = "THE BRUTE", chapter = 0,
                         arenas = new[] { "THE LOBBY" } },
-            new Level { id = "warehouse", name = "THE WAREHOUSE", place = "CHAPTER 1", scene = "Story_Warehouse", boss = "THE FOREMAN", chapter = 1,
+            new Level { id = "warehouse", bossArena = "THE CRANE BAY", name = "THE WAREHOUSE", place = "CHAPTER 1", scene = "Story_Warehouse", boss = "THE FOREMAN", chapter = 1,
                         arenas = new[] { "THE LOADING BAY", "THE RACKING AISLE", "THE MEZZANINE", "THE CRANE BAY" } },
-            new Level { id = "street", name = "THE STREET", place = "CHAPTER 2", scene = "Story_Street", boss = "THE DRIVER", chapter = 3,
+            new Level { id = "street", bossArena = "THE CROSSROADS", name = "THE STREET", place = "CHAPTER 2", scene = "Story_Street", boss = "THE DRIVER", chapter = 3,
                         arenas = new[] { "OUTSIDE THE BANK", "THE MARKET STREET", "UNDER THE RAILWAY", "THE CROSSROADS" } },
-            new Level { id = "house", name = "THE HOUSE", place = "CHAPTER 3", scene = "Story_Home", boss = "SILAS, THE CLEANER", chapter = 4,
+            new Level { id = "house", bossArena = "UPSTAIRS", name = "THE HOUSE", place = "CHAPTER 3", scene = "Story_Home", boss = "SILAS, THE CLEANER", chapter = 4,
                         arenas = new[] { "THE KITCHEN", "THE LIVING ROOM", "THE HALL", "THE LANDING" } },
-            new Level { id = "park", name = "THE PARK", place = "CHAPTER 4", scene = "Story_Backyard", boss = "THE HANDLER", chapter = 5,
+            new Level { id = "park", bossArena = "THE CAR PARK", name = "THE PARK", place = "CHAPTER 4", scene = "Story_Backyard", boss = "THE HANDLER", chapter = 5,
                         arenas = new[] { "THE GARDEN", "THE PLAYGROUND", "THE POND", "THE CAR PARK" } },
-            new Level { id = "fortress", name = "THE FORTRESS", place = "CHAPTER 6", scene = "Story_Fortress", boss = "THE WARDEN", chapter = 6,
+            new Level { id = "fortress", bossArena = "THE GREAT HALL", name = "THE FORTRESS", place = "CHAPTER 6", scene = "Story_Fortress", boss = "THE WARDEN", chapter = 6,
                         arenas = new[] { "THE SWITCHBACK ROAD", "THE GREAT STAIR", "THE WALL WALK", "THE COURTYARD" } },
         };
 

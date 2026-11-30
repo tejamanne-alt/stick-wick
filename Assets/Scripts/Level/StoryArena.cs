@@ -55,7 +55,7 @@ namespace ProjectInk
             hero.PutAwayKnife();
             arRound = 1;
             arOver = false;
-            ArenaEnter(0);
+            ArenaEnter(ArenaFor(1));
             Sound.Tension(true);
             if (FightMode.ContractRun && director != null)
                 director.ShowBanner($"CONTRACT  ·  {FightMode.TwistTitle(FightMode.ContractTwist)}  ·  REACH ROUND {FightMode.ContractRound}", 3.4f);
@@ -72,23 +72,43 @@ namespace ProjectInk
 
         /// <summary>Into arena a: the chapter's own zone (its walls, its ways in, its props, his place), cleared of
         /// everyone, dressed, and the round begins.</summary>
+        /// <summary>The boss's own ground (every third round), in place of an arena index.</summary>
+        const int BossGround = -1;
+        /// <summary>The chapter's zone the boss's ground falls back to when it has no set piece of its own.</summary>
+        int BossFallbackZone => chapter == 4 ? 3 : 3;
+        int arZone, arKesselLevel;
+
+        /// <summary>Where round r is fought: the boss's ground every third round, else the arenas in turn.</summary>
+        int ArenaFor(int r)
+        {
+            if (r % 3 == 0) return BossGround;
+            int n = (r - 1) - (r - 1) / 3;
+            return n % FightMode.Current.arenas.Length;
+        }
+
         void ArenaEnter(int a)
         {
             var L = FightMode.Current;
+            ArenaBossClear();                                      // a set piece's things put back (the crane, the car, the van)
             arArena = a;
-            arArenaName = L.arenas[a % L.arenas.Length];
+            bool boss = a == BossGround;
+            arArenaName = boss ? L.bossArena : L.arenas[a % L.arenas.Length];
             foreach (var e in Enemy.All.ToArray()) if (e != null) Destroy(e.gameObject);     // the last arena's men and bodies
             Enemy.Corpses.Clear();
             arMen.Clear();
             kMen.Clear();
-            switch (chapter)
-            {
-                case 1: BeginHall(a, true); break;
-                case 3: StartStreetZone(a, true); break;
-                case 4: StartHomeRoom(a, true); break;
-                case 5: StartParkZone(a, true); break;
-                case 6: StartCoroutine(BeginLevel(KesselArenas[a], true)); ArenaKesselDoors(); break;
-            }
+            // the boss's ground: the chapter's own set-up of it (ArenaBoss*.cs), or else its last zone
+            bool ground = boss && ArenaBossGround();
+            arZone = boss ? BossFallbackZone : a;
+            if (!ground)
+                switch (chapter)
+                {
+                    case 1: BeginHall(arZone, true); break;
+                    case 3: StartStreetZone(arZone, true); break;
+                    case 4: StartHomeRoom(arZone, true); break;
+                    case 5: StartParkZone(arZone, true); break;
+                    case 6: arKesselLevel = KesselArenas[arZone]; StartCoroutine(BeginLevel(arKesselLevel, true)); ArenaKesselDoors(); break;
+                }
             phase = Phase.Arena;
             barsPx = 0f;
             // the story's own men brought in by the zone go (a lookout at his post stays: one to take quietly)
@@ -98,7 +118,7 @@ namespace ProjectInk
                 if (e.Unaware) arMen.Add(e);
                 else Destroy(e.gameObject);
             }
-            ArenaKit.Dress(chapter, a, hero.arenaMinX, hero.arenaMaxX, hero.transform.position.y, director != null ? director.weaponMaterial : null);
+            ArenaKit.Dress(chapter, boss ? -1 : a, hero.arenaMinX, hero.arenaMaxX, hero.transform.position.y, director != null ? director.weaponMaterial : null);
             StartRound();
         }
 
@@ -106,7 +126,7 @@ namespace ProjectInk
         void ArenaKesselDoors()
         {
             if (director == null) return;
-            var L = KesselPlan.Levels[KesselArenas[arArena]];
+            var L = KesselPlan.Levels[arKesselLevel];
             var pts = director.spawnPoints;
             void At(SpawnKind k, Vector3 p) { var t = pts[(int)k]; if (t != null) t.position = p; }
             At(SpawnKind.RightDoor, new Vector3(kx1 - 0.8f, FloorAt(kx1 - 0.8f, L.y), 0f));
@@ -117,6 +137,7 @@ namespace ProjectInk
         {
             bool dbl = FightMode.TwistOn(FightMode.Twist.DoubleTrouble);
             arQuota = Mathf.Min(6 + 2 * arRound, 22);
+            if (arRound % 3 == 0) arQuota = Mathf.Min(3 + 2 * (arRound / 3), 9);     // the boss's round: a few of his men first, then him
             if (dbl) arQuota = Mathf.RoundToInt(arQuota * 1.4f);
             arSpawned = 0;
             arBossRound = arRound % 3 == 0;
@@ -142,6 +163,7 @@ namespace ProjectInk
             // the chapter's hazards keep running
             if (chapter == 3 && arArena == 2) UpdateTrain();
             if (chapter == 6) { kMen.Clear(); kMen.AddRange(arMen); UpdateKessel(); }
+            if (arBossIn && !arBossDown) ArenaBossTick();                 // the boss's set piece (ArenaBoss*.cs)
             if (FightMode.TwistOn(FightMode.Twist.BareKnuckle))
                 foreach (var p in WeaponPickup.All.ToArray()) if (p != null) Destroy(p.gameObject);
             if (arClearing) return;
@@ -216,6 +238,26 @@ namespace ProjectInk
             return e;
         }
 
+        // ------------------------------------------------------------------ the bosses' set pieces (one file each)
+        bool ArenaBossGround()
+        {
+            switch (chapter) { case 1: return ForemanGround(); case 3: return DriverGround(); case 4: return CleanerGround(); case 5: return HandlerGround(); case 6: return WardenGround(); }
+            return false;
+        }
+        Enemy ArenaBossSetPiece(float strength)
+        {
+            switch (chapter) { case 1: return ForemanSetPiece(strength); case 3: return DriverSetPiece(strength); case 4: return CleanerSetPiece(strength); case 5: return HandlerSetPiece(strength); case 6: return WardenSetPiece(strength); }
+            return null;
+        }
+        void ArenaBossTick()
+        {
+            switch (chapter) { case 1: ForemanTick(); break; case 3: DriverTick(); break; case 4: CleanerTick(); break; case 5: HandlerTick(); break; case 6: WardenTick(); break; }
+        }
+        void ArenaBossClear()
+        {
+            switch (chapter) { case 1: ForemanClear(); break; case 3: DriverClear(); break; case 4: CleanerClear(); break; case 5: HandlerClear(); break; case 6: WardenClear(); break; }
+        }
+
         /// <summary>Is this man (just down) the round's last: nobody else to come and nobody else standing?</summary>
         bool ArenaIsLast(Enemy down)
         {
@@ -231,7 +273,9 @@ namespace ProjectInk
             if (director == null) { arBossDown = true; return; }
             string id = FightMode.Current.id;
             float k = 1f + 0.3f * (arRound / 3 - 1);               // stronger each time round
-            Enemy b;
+            // the chapter's own boss with his set piece (ArenaBoss*.cs: the crane, the car, the van...), or else as a fighter
+            Enemy b = ArenaBossSetPiece(k);
+            if (b != null) id = "";
             switch (id)
             {
                 case "warehouse":
@@ -258,6 +302,8 @@ namespace ProjectInk
                 case "park":
                     b = director.SpawnScripted(EnemyType.Brute, SpawnKind.RightDoor);
                     if (b != null) { b.MakeHandler(b.maxHealth * 0.8f * k); Dress(b.body, Look.Handler); }
+                    break;
+                case "":
                     break;
                 default:
                     WaveDirector.BossWeapon = FightStyle.Pipe;
@@ -334,7 +380,7 @@ namespace ProjectInk
             // the cut to the next arena
             while (arFade < 1f) { arFade = Mathf.MoveTowards(arFade, 1f, Time.unscaledDeltaTime / 0.4f); yield return null; }
             arRound++;
-            ArenaEnter(arRound - 1 < 0 ? 0 : (arRound - 1) % FightMode.Current.arenas.Length);
+            ArenaEnter(ArenaFor(arRound));
             Sound.Tension(true);
             while (arFade > 0f) { arFade = Mathf.MoveTowards(arFade, 0f, Time.unscaledDeltaTime / 0.5f); yield return null; }
         }
