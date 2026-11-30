@@ -56,8 +56,11 @@ namespace ProjectInk
             if (s == null) return;
             laterGen++;
             for (int i = 0; i < Voices; i++) if (s.voices[i] != null && s.voices[i].isPlaying) s.voices[i].Stop();
-            s.CatchUp(s.musA, s.musWantA, aheadSeconds);
-            s.CatchUp(s.musB, s.musWantB, aheadSeconds);
+            if (s.mus != null)
+            {
+                for (int i = 0; i < MusN; i++) s.CatchUp(s.mus[i], s.musWant[i], aheadSeconds);
+                if (s.pendSrc >= 0) s.pendTime += aheadSeconds;                 // (a start still waiting: it starts that much later in its clip)
+            }
             if (s.drone != null) s.drone.volume = s.droneWant * Master;
         }
 
@@ -91,11 +94,20 @@ namespace ProjectInk
         int nextVoice;
 
         AudioSource room, rain, drone;
-        // the score: two sources so one cue crossfades into the next
-        AudioSource musA, musB;
-        float musWantA, musWantB, musRate = 0.7f;
-        bool musOnA;
+        // the score: three sources, so a cue (or a jump inside one) always starts on a silent one and crossfades from
+        // whatever is playing. A source that can still be heard is never restarted (that cuts it mid-wave: a click);
+        // when the player steps faster than the crossfade and none is silent, the quietest is faded out in 40 ms and
+        // the start waits for it (pend*), landing where the music would have been by then.
+        const int MusN = 3;
+        const float MusSilent = 0.001f;
+        AudioSource[] mus;
+        readonly float[] musWant = new float[MusN], musRate = { 0.7f, 0.7f, 0.7f };
+        int musCur = -1;                  // the source the cue plays on
         string musCue;
+        int pendSrc = -1;                 // a start waiting for this source to fall silent
+        AudioClip pendClip;
+        bool pendLoop;
+        float pendTime, pendWant, pendRate, pendElapsed;
         AudioLowPassFilter roomLp, rainLp;
         float droneWant;
         bool wasSlow;
@@ -136,8 +148,8 @@ namespace ProjectInk
             room = Loop("amb_room", 0.32f, out roomLp);
             rain = Loop("amb_rain", 0.22f, out rainLp);
             drone = Loop("amb_tension", 0f, out _);
-            musA = MusicSource("MusicA");
-            musB = MusicSource("MusicB");
+            mus = new AudioSource[MusN];
+            for (int i = 0; i < MusN; i++) mus[i] = MusicSource("Music" + (char)('A' + i));
         }
 
         AudioSource MusicSource(string name)
@@ -153,56 +165,122 @@ namespace ProjectInk
         }
 
         /// <summary>Play a cue of the score (Resources/Audio/music_&lt;cue&gt;), crossfading from whatever
-        /// is playing over `fade` seconds. The same cue again does nothing.</summary>
+        /// is playing over `fade` seconds. The same cue again does nothing (it goes on from where it is: to start it
+        /// over, MusicStop first).</summary>
         public static void Music(string cue, float volume = 0.6f, bool loop = true, float fade = 1.5f)
         {
             var s = Instance;
-            if (s == null || s.musA == null) return;
-            if (s.musCue == cue) { if (s.musOnA) s.musWantA = volume; else s.musWantB = volume; return; }
+            if (s == null || s.mus == null) return;
+            if (s.musCue == cue)
+            {
+                if (s.pendSrc >= 0) s.pendWant = volume;
+                else if (s.musCur >= 0) s.musWant[s.musCur] = volume;
+                return;
+            }
             var clips = Resources.LoadAll<AudioClip>("Audio/music_" + cue);
             if (clips.Length == 0) return;
             s.musCue = cue;
-            s.musOnA = !s.musOnA;
-            var to = s.musOnA ? s.musA : s.musB;
-            to.clip = clips[0];
-            to.loop = loop;
-            to.volume = 0f;
-            to.Play();
-            if (s.musOnA) { s.musWantA = volume; s.musWantB = 0f; } else { s.musWantB = volume; s.musWantA = 0f; }
-            s.musRate = 1f / Mathf.Max(0.05f, fade);
+            s.StartMusic(clips[0], loop, 0f, volume, fade);
         }
 
-        /// <summary>Carry the cue that is playing to `time` (seconds into its clip): it starts again from there on the
-        /// other source and crossfades over `fade` seconds, so a jump never clicks. For a score cut to a sequence the
+        /// <summary>Carry the cue that is playing to `time` (seconds into its clip): it starts again from there on a
+        /// silent source and crossfades over `fade` seconds, so a jump never clicks. For a score cut to a sequence the
         /// player can step through (THE WHOLE STORY): the music stays with the moment on screen. A cue that has
         /// already stopped (it ran out, not looping) is picked up again.</summary>
         public static void MusicSeek(float time, float fade = 0.7f)
         {
             var s = Instance;
-            if (s == null || s.musA == null || s.musCue == null) return;
-            var from = s.musOnA ? s.musA : s.musB;
-            var clip = from.clip;
+            if (s == null || s.mus == null || s.musCue == null) return;
+            AudioClip clip;
+            bool loop;
+            float want;
+            if (s.pendSrc >= 0) { clip = s.pendClip; loop = s.pendLoop; want = s.pendWant; }
+            else
+            {
+                if (s.musCur < 0) return;
+                var from = s.mus[s.musCur];
+                clip = from.clip;
+                loop = from.loop;
+                want = s.musWant[s.musCur];
+            }
             if (clip == null) return;
-            float want = s.musOnA ? s.musWantA : s.musWantB;
-            s.musOnA = !s.musOnA;
-            var to = s.musOnA ? s.musA : s.musB;
-            to.clip = clip;
-            to.loop = from.loop;
-            to.volume = 0f;
-            to.Play();
-            to.time = Mathf.Clamp(time, 0f, Mathf.Max(0f, clip.length - 0.05f));
-            if (s.musOnA) { s.musWantA = want; s.musWantB = 0f; } else { s.musWantB = want; s.musWantA = 0f; }
-            s.musRate = 1f / Mathf.Max(0.05f, fade);
+            s.StartMusic(clip, loop, time, want, fade);
+        }
+
+        /// <summary>Where the cue `cue` is in its clip (seconds), if it is the one playing now (not waiting to
+        /// start, not run out). For a sequence that keeps its own clock in step with its score.</summary>
+        public static bool MusicTime(string cue, out float time)
+        {
+            time = 0f;
+            var s = Instance;
+            if (s == null || s.mus == null || s.musCue != cue || s.pendSrc >= 0 || s.musCur < 0) return false;
+            var a = s.mus[s.musCur];
+            if (a.clip == null || !a.isPlaying) return false;
+            time = a.time;
+            return true;
         }
 
         /// <summary>Let the score go, over `fade` seconds.</summary>
         public static void MusicStop(float fade = 2f)
         {
             var s = Instance;
-            if (s == null) return;
-            s.musWantA = s.musWantB = 0f;
+            if (s == null || s.mus == null) return;
+            s.FadeAllOut(1f / Mathf.Max(0.05f, fade));
             s.musCue = null;
-            s.musRate = 1f / Mathf.Max(0.05f, fade);
+            s.musCur = -1;
+            s.pendSrc = -1;                                       // (a start still waiting never comes)
+        }
+
+        /// <summary>Every source fades out: the one wanted up at `rate`, one already on its way out at least as fast.</summary>
+        void FadeAllOut(float rate)
+        {
+            for (int i = 0; i < MusN; i++)
+            {
+                musRate[i] = musWant[i] > 0f ? rate : Mathf.Max(musRate[i], rate);
+                musWant[i] = 0f;
+            }
+        }
+
+        /// <summary>Start `clip` at `time` on the quietest source but the one heard now, crossfading over `fade`: at
+        /// once if that source is silent, else as soon as it has been faded out (Update).</summary>
+        void StartMusic(AudioClip clip, bool loop, float time, float want, float fade)
+        {
+            float rate = 1f / Mathf.Max(0.05f, fade);
+            FadeAllOut(rate);
+            pendSrc = -1;
+            int pick = -1;
+            float best = 9f;
+            for (int i = 0; i < MusN; i++)
+            {
+                var a = mus[i];
+                if (i == musCur && a.isPlaying && a.volume > MusSilent) continue;            // the one heard now fades out
+                float v = a.isPlaying ? a.volume : -1f;
+                if (v < best) { best = v; pick = i; }
+            }
+            if (pick < 0) pick = (musCur + 1) % MusN;
+            if (best <= MusSilent) { StartOn(pick, clip, loop, time, want, rate); return; }
+            musRate[pick] = Mathf.Max(musRate[pick], 1f / 0.04f);
+            pendSrc = pick;
+            pendClip = clip;
+            pendLoop = loop;
+            pendTime = time;
+            pendWant = want;
+            pendRate = rate;
+            pendElapsed = 0f;
+        }
+
+        void StartOn(int i, AudioClip clip, bool loop, float time, float want, float rate)
+        {
+            var a = mus[i];
+            a.Stop();
+            a.clip = clip;
+            a.loop = loop;
+            a.volume = 0f;
+            a.Play();
+            if (time > 0f) a.time = loop ? Mathf.Repeat(time, clip.length) : Mathf.Clamp(time, 0f, Mathf.Max(0f, clip.length - 0.05f));
+            musWant[i] = want;
+            musRate[i] = rate;
+            musCur = i;
         }
 
         static string Folder(Sfx s)
@@ -436,16 +514,30 @@ namespace ProjectInk
             if (drone != null) drone.volume = Mathf.MoveTowards(drone.volume, droneWant * Master, Time.unscaledDeltaTime * 0.15f);
             if (room != null) room.volume = Mathf.MoveTowards(room.volume, 0.32f * Master * RoomLevel, Time.unscaledDeltaTime * 0.6f);
             if (rain != null) rain.volume = Mathf.MoveTowards(rain.volume, Mathf.Min(1f, 0.22f * Master * RainLevel), Time.unscaledDeltaTime * 0.8f);
-            if (musA != null)
+            if (mus != null)
             {
-                float mr = Skipping ? 1e6f : musRate;                    // skipping: the score's fades land at once
-                musA.volume = Mathf.MoveTowards(musA.volume, musWantA * Master, Time.unscaledDeltaTime * mr);
-                musB.volume = Mathf.MoveTowards(musB.volume, musWantB * Master, Time.unscaledDeltaTime * mr);
-                if (musA.volume <= 0f && musWantA <= 0f && musA.isPlaying) musA.Stop();
-                if (musB.volume <= 0f && musWantB <= 0f && musB.isPlaying) musB.Stop();
                 // the score bends into slow motion with everything else
                 float p = !KeepClear && Time.timeScale < 0.8f && Time.timeScale > 0.02f ? Mathf.Lerp(0.85f, 1f, Time.timeScale) : 1f;
-                musA.pitch = musB.pitch = p;
+                for (int i = 0; i < MusN; i++)
+                {
+                    var a = mus[i];
+                    float mr = Skipping ? 1e6f : musRate[i];              // skipping: the score's fades land at once
+                    a.volume = Mathf.MoveTowards(a.volume, musWant[i] * Master, Time.unscaledDeltaTime * mr);
+                    if (a.volume <= 0f && musWant[i] <= 0f && a.isPlaying) a.Stop();
+                    a.pitch = p;
+                }
+                // a start waiting for its source to fall silent: from where the music would be by now
+                if (pendSrc >= 0)
+                {
+                    if (!AudioListener.pause) pendElapsed += Time.unscaledDeltaTime * p;
+                    var w = mus[pendSrc];
+                    if (!w.isPlaying || w.volume <= MusSilent)
+                    {
+                        int i = pendSrc;
+                        pendSrc = -1;
+                        StartOn(i, pendClip, pendLoop, pendTime + pendElapsed, pendWant, pendRate);
+                    }
+                }
             }
         }
     }

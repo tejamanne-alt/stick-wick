@@ -84,6 +84,7 @@ namespace ProjectInk
             CrossfireUnhook();
             if (fastForward || toNextLine) { fastForward = false; toNextLine = false; AudioListener.volume = ffVolume; }
             Sound.Skipping = false;
+            if (recapOn) Sound.MusicStop(0.5f);                    // left half-way (MAIN MENU, RESTART): its score goes with it
         }
 
         void Start()
@@ -950,8 +951,17 @@ namespace ProjectInk
             if (Event.current.type == EventType.Repaint) GestureInput.BlockedStory.Clear();
             if (hero == null) return;
             // paused: the pause card (HudGUI) owns the screen; nothing of the story is drawn over it or
-            // under it to catch a tap (SKIP, choices, prompts)
-            if (TimeController.Paused) return;
+            // under it to catch a tap (SKIP, choices, prompts). Only the recap keeps its dark ground under the card (a
+            // fill catches no tap): it is a full-screen page, and the set behind it is not meant to be seen
+            if (TimeController.Paused)
+            {
+                if (recapOn)
+                {
+                    GUI.matrix = Matrix4x4.identity;
+                    Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.012f, 0.012f, 0.016f, 1f));
+                }
+                return;
+            }
             Styles();
             float boost = Application.isMobilePlatform ? 1.35f : 1.2f;
             scale = Screen.height / 720f * boost;

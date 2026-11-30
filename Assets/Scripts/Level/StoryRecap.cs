@@ -25,13 +25,15 @@ namespace ProjectInk
     /// HARROW) are chips in their colours, and lines in the same colours run along the timeline at the bottom, woven as
     /// the story goes; a backstory card draws an arc from itself to the chapter where he found it out.
     ///
-    /// One clock (rcT), stopped while the game is paused. A card lasts as long as its words take to read (RcReveal); its
-    /// own score, music_recap (tools/audio/make_score.py), is cut to the same timeline (it reads this file) and follows a
-    /// jump. Tap (or D / → / Space) for the next moment, the left third of the screen (or A / ←) for the one before, a
-    /// point on the timeline to go there; SKIP goes to the end.</summary>
+    /// One clock (rcT), stopped while the game is paused, started once its pictures and its score are loaded, and kept
+    /// in step with the score. A card lasts as long as its words take to read (RcReveal); its own score, music_recap
+    /// (tools/audio/make_score.py), is cut to the same timeline (it reads this file) and follows a jump. Tap (or D / → /
+    /// Space) for the next moment, the left third of the screen (or A / ←) for the one before, a point on the timeline
+    /// to go there; SKIP goes to the end.</summary>
     public partial class StoryIntro
     {
-        /// <summary>Set by the main menu: open the epilogue's scene straight on the recap.</summary>
+        /// <summary>Set by the main menu: open the epilogue's scene straight on the recap. It stays set until NewRun (every
+        /// menu entry and end-card button calls it), so the pause card's RESTART, which reloads the scene, replays the recap.</summary>
         public static bool RecapOnly;
 
         // ================================================================ the words
@@ -150,8 +152,7 @@ namespace ProjectInk
             Card(2, "CHAPTER 5  ·  THE ROAD", "", "THE ROAD", "Story/Recap/road", 0.45f, 0.5f,
                 N("He drove up the hill with Maya on the walkie, counting the thunder.",
                   "At the top he understood: with the book out of the box, Voss didn't need him alive."),
-                Q("MAYA  ·  ON THE WALKIE|Are you a bad man?",
-                  "YOU|It was never a trade."),
+                Q("YOU|It was never a trade."),
                 T("WALKIE", "BOOK"), chapter: 5),
             Card(2, "CHAPTER 6  ·  THE STORM", "STORM", "KESSEL HILL", "Story/Recap/hill", 0.62f, 0.35f,
                 N("Voss promised his son's place to whoever brought him the book. Every man on the hill came for it.",
@@ -160,7 +161,7 @@ namespace ProjectInk
                 T("V", "WALKIE"), chapter: 6, fin: "THE BELL"),
             Card(2, "CHAPTER 6  ·  THE LAST ROOF", "", "THE LAST ROOF", "Story/Recap/roof", 0.66f, 0.45f,
                 N("On the roof, Voss held Maya over the edge. He remembered everything now.",
-                  "Voss told him the truth."),
+                  "Voss told him the truth, and that he had learned his trick: if Voss fell, the hill would burn with him."),
                 Q("YOU|Your boy killed Elena.",
                   "VOSS|...I know. And I still loved him. That's what fathers do. You'd know."),
                 T("V", "SILAS"), chapter: 6),
@@ -170,11 +171,11 @@ namespace ProjectInk
                 Q("VOSS|Give me your hand, son."),
                 T("V", "BOOK"), chapter: 6, fin: "THE STUDENT"),
             Card(2, "CHAPTER 6  ·  DAWN", "DAWN", "OVER AND OUT", "Story/Recap/walkout", 0.5f, 0.55f,
-                N("He tied her ribbon back in her hair.",
+                N("He tied her ribbon back in her hair. At dawn he picked the book up out of the rain.",
                   "As they walked out hand in hand, Voss's last man set off the charges, and the hill burned behind them."),
                 Q("YOU|Over and out."),
                 T("RIBBON", "WALKIE", "BOOK"), chapter: 6),
-            Card(2, "CHAPTER 7  ·  SIX WEEKS LATER", "6 WKS LATER", "HOME", "Story/Recap/grave", 0.42f, 0.5f,
+            Card(2, "CHAPTER 7  ·  AFTER THE STORM", "6 WKS LATER", "HOME", "Story/Recap/grave", 0.42f, 0.5f,
                 N("That morning, Detective Harrow let them go.",
                   "Six weeks later, Maya left her walkie on Elena's grave, so Mama could hear them.",
                   "The book went in a drawer, under Elena's photo."),
@@ -197,12 +198,13 @@ namespace ProjectInk
             { "harrow", "HARROW", "A detective. He came asking questions." },
         };
 
-        /// <summary>WHY IT HAPPENED: each link the cause of the next.</summary>
+        /// <summary>WHY IT HAPPENED: each link the cause of the next, in one straight line (Voss's one strike took all three:
+        /// his memory, his wife, his daughter; the game shows them as three results of it, not one of the other).</summary>
         static readonly string[] Chain =
         {
-            "HE KEPT A BOOK OF VOSS'S ORDERS", "LOCKED IN BOX 417, IT KEPT HIS FAMILY SAFE", "A DETECTIVE CAME ASKING",
-            "VOSS STRUCK FIRST", "THE BLOW TOOK HIS MEMORY", "SILAS KILLED ELENA, AGAINST ORDERS", "MAYA WAS TAKEN, AS BAIT",
-            "HE TOOK THE BOOK OUT OF THE BOX", "NOW VOSS NEEDED HIM DEAD", "VOSS FELL, AND THE HILL BURNED", "HE CAME HOME",
+            "HE KEPT A BOOK OF VOSS'S ORDERS", "LOCKED IN BOX 417, IT KEPT HIS FAMILY SAFE", "UNTIL A DETECTIVE CAME ASKING",
+            "SO VOSS STRUCK FIRST, AT HIM AND AT HIS HOME", "IT TOOK HIS MEMORY, HIS WIFE AND HIS DAUGHTER",
+            "NOT KNOWING WHY, HE TOOK THE BOOK OUT", "NOW VOSS NEEDED HIM DEAD", "VOSS FELL, AND THE HILL BURNED", "HE CAME HOME",
         };
 
         // the threads: their names, their colours (the game's own where it has one: the ribbon's red, V.'s blood orange,
@@ -305,7 +307,7 @@ namespace ProjectInk
         // ================================================================ playing it
 
         int rcSeg = -1, rcPrevSeg = -1;
-        float rcT, rcSwitchAt = -10f;
+        float rcT, rcSwitchAt = -10f, rcDriftFor;
         bool recapOn, recapSkip;
         Rect rcBand, rcSkipR;
         Texture2D[] recapTex, castTex;
@@ -314,7 +316,12 @@ namespace ProjectInk
 
         IEnumerator RecapSequence()
         {
+            // a SKIP or TO PLAY still racing on from the scene before (it found no line or control to stop at) ends
+            // here: the recap is never run through behind its black, silent, with its score thrown ahead
+            StopFastForward();
             RcTimeline();
+            // everything it shows and plays is loaded before its clock starts, so the frame the loads take is never
+            // counted into the clock (which would run ahead of the score cut to it, and skip the title's fade-in)
             if (recapTex == null)
             {
                 recapTex = new Texture2D[Recap.Length];
@@ -323,12 +330,17 @@ namespace ProjectInk
                 castTex = new Texture2D[Cast.GetLength(0)];
                 for (int i = 0; i < castTex.Length; i++) castTex[i] = Resources.Load<Texture2D>("Story/Recap/cast_" + Cast[i, 0]);
             }
+            Resources.LoadAll<AudioClip>("Audio/music_recap");                 // (Sound.Music finds it loaded)
+            RcCamera(true);
+            yield return null;
             recapOn = true;
             recapSkip = false;
-            rcT = 0f;
+            rcT = -Time.unscaledDeltaTime;                                      // the loop's first step (the loads' long frame) brings it to 0
+            rcDriftFor = 0f;
             rcSeg = 0;
             rcPrevSeg = -1;
             rcSwitchAt = Time.unscaledTime;
+            Sound.MusicStop(0.3f);                                              // the score from its top, always (not on from a recap left half-way)
             Sound.Music("recap", 0.75f, false, 2.0f);
             barsPx = 0f;
             pointerWasDown = PointerDown();
@@ -337,6 +349,14 @@ namespace ProjectInk
             {
                 if (TimeController.Paused) { pointerWasDown = PointerDown(); yield return null; continue; }      // the clock waits with the score
                 rcT += Time.unscaledDeltaTime;
+                // the clock follows the score it is cut to: if they come apart (a stall in a frame, the music held up
+                // while the app was away) and stay apart, the clock goes to where the music is
+                if (Sound.MusicTime("recap", out float mt) && Mathf.Abs(mt - rcT) > 0.25f)
+                {
+                    rcDriftFor += Time.unscaledDeltaTime;
+                    if (rcDriftFor > 0.4f) { rcT = mt; rcDriftFor = 0f; }
+                }
+                else rcDriftFor = 0f;
                 bool down = PointerDown();
                 bool tap = down && !pointerWasDown;
                 pointerWasDown = down;
@@ -347,7 +367,8 @@ namespace ProjectInk
                 if (recapSkip) { recapSkip = false; if (seg < SegEnd) RcJump(SegEnd); }
                 else if (seg < SegEnd)
                 {
-                    if (tap && rcBand.Contains(g))
+                    // the timeline takes a tap only where it is on screen (not on the title, nor while it fades in)
+                    if (tap && RcBandAlpha(seg, rcT - rcStart[seg]) >= 0.5f && rcBand.Contains(g))
                     {
                         int c = RcCardNear(g.x);
                         if (c >= 0) { RcJump(SegCards + c); Sound.Play(Sfx.Cloth, 0.4f, null, 1.4f); }
@@ -366,9 +387,41 @@ namespace ProjectInk
             recapOn = false;
             rcSeg = -1;
             Sound.MusicStop(3f);
+            RcCamera(false);
         }
 
-        /// <summary>Go to the start of a moment; the score goes with it.</summary>
+        Camera rcCam;
+        int rcCamMask;
+        CameraClearFlags rcCamClear;
+        Color rcCamBg;
+
+        /// <summary>The recap covers the whole screen: the set behind it isn't rendered while it runs (the camera
+        /// clears to black and draws nothing), and is put back after.</summary>
+        void RcCamera(bool off)
+        {
+            if (off)
+            {
+                if (rcCam != null) return;
+                rcCam = Camera.main;
+                if (rcCam == null) return;
+                rcCamMask = rcCam.cullingMask;
+                rcCamClear = rcCam.clearFlags;
+                rcCamBg = rcCam.backgroundColor;
+                rcCam.cullingMask = 0;
+                rcCam.clearFlags = CameraClearFlags.SolidColor;
+                rcCam.backgroundColor = Color.black;
+            }
+            else if (rcCam != null)
+            {
+                rcCam.cullingMask = rcCamMask;
+                rcCam.clearFlags = rcCamClear;
+                rcCam.backgroundColor = rcCamBg;
+                rcCam = null;
+            }
+        }
+
+        /// <summary>Go to the start of a moment; the score goes with it (Sound.MusicSeek: on a silent source, crossfaded,
+        /// however fast the player steps).</summary>
         void RcJump(int seg)
         {
             seg = Mathf.Clamp(seg, 0, rcStart.Length - 2);
@@ -462,8 +515,13 @@ namespace ProjectInk
             rcSkipR = new Rect(w - v.r - 20f - 138f, v.t + 12f, 138f, 40f);
             if (seg < SegEnd)
             {
+                // as the story's own SKIP (SkipButton): a dark backing, a line above and below, the word nearly white,
+                // so it reads over the brightest picture
+                Fill(rcSkipR, new Color(0f, 0f, 0f, 0.55f));
+                Fill(new Rect(rcSkipR.x, rcSkipR.y, rcSkipR.width, 1f), new Color(1f, 1f, 1f, 0.4f));
+                Fill(new Rect(rcSkipR.x, rcSkipR.yMax - 1f, rcSkipR.width, 1f), new Color(1f, 1f, 1f, 0.4f));
                 btn.fontSize = 18;
-                btn.normal.textColor = new Color(1f, 1f, 1f, 0.55f);
+                btn.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
                 if (GUI.Button(rcSkipR, Spaced("SKIP"), btn)) recapSkip = true;
                 if (Event.current.type == EventType.Repaint) GestureInput.BlockGui(rcSkipR, scale);
                 btn.fontSize = 30;
@@ -535,10 +593,15 @@ namespace ProjectInk
                 var tex = castTex != null ? castTex[i] : null;
                 if (tex != null)
                 {
-                    // the portrait's top: head to knees, cropped to the cell
+                    // a cell wider than the portrait: a band of it round the heads (they sit about 0.2 to 0.5 down; Maya,
+                    // the smallest, lowest), so on a wide phone, where the cells are short, no face is cut
                     float ta = 400f / 480f, ca = pr.width / pr.height;            // as rendered (the import may round it to a power of two)
                     Rect uv;
-                    if (ca >= ta) { float hu = ta / ca; uv = new Rect(0f, Mathf.Max(0f, 1f - hu - 0.05f), 1f, hu); }
+                    if (ca >= ta)
+                    {
+                        float hu = ta / ca, topU = Mathf.Clamp(0.36f - hu * 0.5f, 0f, 1f - hu);    // (down from the top; v runs up)
+                        uv = new Rect(0f, 1f - topU - hu, 1f, hu);
+                    }
                     else { float wu = ca / ta; uv = new Rect((1f - wu) * 0.5f, 0f, wu, 1f); }
                     var o = GUI.color;
                     GUI.color = new Color(1f, 1f, 1f, ai);
@@ -858,6 +921,9 @@ namespace ProjectInk
             return best;
         }
 
+        /// <summary>How much of the timeline is on screen: none on the title, fading in on WHO'S WHO's second second.</summary>
+        float RcBandAlpha(int seg, float t0) => seg < 1 || seg > SegChain ? 0f : seg == 1 ? Mathf.Clamp01((t0 - 1f) / 1f) : 1f;
+
         /// <summary>The bar along the bottom: the three acts, a dot for each card (the one on screen red), the threads woven
         /// so far in their colours, when each part happened, and from a backstory card, an arc to the chapter he learned it in.</summary>
         void RcBandGUI(float w, float h, TrainingLayout.View v, int seg, float t0)
@@ -865,7 +931,7 @@ namespace ProjectInk
             int n = Recap.Length;
             int cur = seg >= SegCards && seg < SegChain ? seg - SegCards : seg == SegChain ? n : -1;
             float x0 = v.l + 36f, x1 = w - v.r - 36f, ty = h - v.b - RcBandH;
-            float ba = seg == 1 ? Mathf.Clamp01((t0 - 1f) / 1f) : 1f;
+            float ba = RcBandAlpha(seg, t0);
             var red = new Color(0.8f, 0.06f, 0.07f);
             float lineY = ty + 62f;
             int curAct = cur >= 0 && cur < n ? Recap[cur].act : -1;
@@ -902,6 +968,16 @@ namespace ProjectInk
             if (cur >= 0 && cur < n) for (int j = cur; j >= 0 && shown < 0; j--) if (!string.IsNullOrEmpty(Recap[j].axis)) shown = j;
             rcCap.fontSize = 11;
             rcCap.alignment = TextAnchor.MiddleLeft;
+            // the room the card on screen's label takes (drawn after, centred on its dot): no other label goes in it,
+            // where its backing would cut it to a fragment
+            float curL = 1e9f, curR = -1e9f;
+            if (cur >= 0 && cur < n)
+            {
+                string cw = !string.IsNullOrEmpty(Recap[cur].axis) ? Recap[cur].axis : RcAxisOf(cur);
+                float clw = rcCap.CalcSize(new GUIContent(cw)).x;
+                curL = Mathf.Clamp(RcCardX(cur, x0, x1) - clw * 0.5f, v.l + 6f, w - v.r - clw - 6f) - 8f;
+                curR = curL + clw + 16f;
+            }
             for (int i = 0; i < n; i++)
             {
                 float x = RcCardX(i, x0, x1);
@@ -910,7 +986,7 @@ namespace ProjectInk
                 Fill(new Rect(x - s * 0.5f, lineY + 1f - s * 0.5f, s, s), isCur ? Ac(red, ba) : new Color(1f, 1f, 1f, (done ? 0.75f : 0.3f) * ba));
                 if (string.IsNullOrEmpty(Recap[i].axis) || isCur || i == shown) continue;
                 float lw = rcCap.CalcSize(new GUIContent(Recap[i].axis)).x;
-                if (x - 3f < labelEdge + 6f || x - 3f + lw > x1 + 30f) continue;
+                if (x - 3f < labelEdge + 6f || x - 3f + lw > x1 + 30f || (x - 3f < curR && x - 3f + lw > curL)) continue;
                 RcLabel(new Rect(x - 3f, lineY + 7f, lw + 4f, 16f), Recap[i].axis, rcCap, new Color(1f, 1f, 1f, 0.42f * ba));
                 labelEdge = x - 3f + lw;
             }
@@ -926,7 +1002,7 @@ namespace ProjectInk
                 float aa = Mathf.Clamp01((t0 - 2.4f) / 0.8f);
                 if (aa > 0f)
                     foreach (int ch in c.learned)
-                        if (ch > 0 && ch < rcChapterCard.Length && rcChapterCard[ch] >= 0) RcArc(RcCardX(cur, x0, x1), RcCardX(rcChapterCard[ch], x0, x1), lineY - 2f, ty + 12f, aa);
+                        if (ch > 0 && ch < rcChapterCard.Length && rcChapterCard[ch] >= 0) RcArc(RcCardX(cur, x0, x1), RcCardX(rcChapterCard[ch], x0, x1), lineY - 2f, ty + 21f, aa);
             }
             rcCap.alignment = TextAnchor.MiddleLeft;
         }
@@ -938,7 +1014,8 @@ namespace ProjectInk
             return "";
         }
 
-        /// <summary>A dotted arc over the timeline, from a moment to the chapter where he found it out.</summary>
+        /// <summary>A dotted arc over the timeline, from a moment to the chapter where he found it out. Its top (`top`)
+        /// runs under the act names, not through them.</summary>
         void RcArc(float xa, float xb, float y, float top, float a)
         {
             var col = new Color(1f, 0.55f, 0.5f, 0.85f * a);
@@ -980,8 +1057,8 @@ namespace ProjectInk
             float avail = h - v.b - RcBandH - 10f - (top + 56f);
             float rowGap = Mathf.Clamp((avail - rows * bh) / Mathf.Max(1, rows - 1), 22f, 46f);
             float gridTop = top + 56f + Mathf.Max(0f, (avail - rows * bh - (rows - 1) * rowGap) * 0.4f);
-            rcCap.fontSize = 14;
             rcCap.wordWrap = true;
+            rcCap.fontSize = RcChainSize(bw - 12f, bh - 8f);
             rcCap.alignment = TextAnchor.MiddleCenter;
             for (int i = 0; i < n; i++)
             {
@@ -1015,6 +1092,26 @@ namespace ProjectInk
             }
             rcCap.wordWrap = false;
             rcCap.alignment = TextAnchor.MiddleLeft;
+        }
+
+        float rcChainFitW = -1f;
+        int rcChainFitSize = 14;
+
+        /// <summary>The size (14 down to 11) at which every link's words fit inside its box (`tw` wide, `th` tall), wrapped.</summary>
+        int RcChainSize(float tw, float th)
+        {
+            if (Mathf.Abs(tw - rcChainFitW) < 0.5f) return rcChainFitSize;
+            int size = 14;
+            for (; size > 11; size--)
+            {
+                rcCap.fontSize = size;
+                bool fits = true;
+                foreach (var c in Chain) if (rcCap.CalcHeight(new GUIContent(c), tw) > th) { fits = false; break; }
+                if (fits) break;
+            }
+            rcChainFitW = tw;
+            rcChainFitSize = size;
+            return size;
         }
 
         /// <summary>An arrowhead at p, pointing at `deg` (0 right, 90 down, 180 left).</summary>
@@ -1064,7 +1161,7 @@ namespace ProjectInk
                         st.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a);
                         string[] rows = { "K. ADLER  ·  40  ·  V.", "R. MOSS  ·  25  ·  V.", "T. VANCE  ·  30  ·  V.", "S. ORLOV  ·  50  ·  V.", "P. KANE  ·  35  ·  V.", "M. HOLT  ·  20  ·  V." };
                         for (int i = 0; i < rows.Length; i++) GUI.Label(new Rect(pg.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows[i], st);
-                        string[] rows2 = { "J. REID  ·  30  ·  V.", "A. BRANDT  ·  45  ·  V.", "D. FOLEY  ·  25  ·  V.", "L. MARCH  ·  40  ·  V." };
+                        string[] rows2 = { "D. GRAY  ·  45  ·  V.", "L. FINCH  ·  60  ·  V.", "A. STROM  ·  30  ·  V.", "J. LOWE  ·  40  ·  V.", "E. NASH  ·  25  ·  V." };
                         for (int i = 0; i < rows2.Length; i++) GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows2[i], st);
                         st.normal.textColor = new Color(0.62f, 0.05f, 0.06f, a);
                         GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * 0.78f, pg.width * 0.46f, pg.height * 0.1f), "41 — I'M OUT.", st);

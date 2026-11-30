@@ -316,7 +316,7 @@ Card: **CHAPTER 6 · THE STORM.**
 
 The game tells the story through his lost memory, out of order. After THE END (and from the main menu's THE WHOLE
 STORY button) the recap tells the truth in the order it happened, so that someone who skipped half the game understands
-all of it. Code: `Assets/Scripts/Level/StoryRecap.cs` (the cards, their words, the timeline, the screen). About 5:15.
+all of it. Code: `Assets/Scripts/Level/StoryRecap.cs` (the cards, their words, the timeline, the screen). About 5:20.
 
 **Structure:**
 1. **The title**: THE WHOLE STORY, "Everything that happened, in the order it happened.", the three acts, how to step through.
@@ -324,7 +324,11 @@ all of it. Code: `Assets/Scripts/Level/StoryRecap.cs` (the cards, their words, t
    Harrow), each in the look the game dresses them in, with one line each.
 3. **I · WHO HE WAS** (years ago to recently), **II · ONE NIGHT** (the night before chapter 1: the warehouse, the house,
    the playground), **III · THE WAY HOME** (chapters 1–7): 21 cards in all.
-4. **WHY IT HAPPENED**: eleven links of cause and effect, each the cause of the next, drawn as a chain.
+4. **WHY IT HAPPENED**: nine links of cause and effect, each the cause of the next, drawn as a chain: the book, box 417
+   keeping his family safe, until a detective came asking, so Voss struck first, at him and at his home, which took his
+   memory, his wife and his daughter (one link: the game shows these as three results of the one strike, not one
+   causing the next), so, not knowing why, he took the book out, and now Voss needed him dead; Voss fell, the hill
+   burned, he came home. Every label fits its box at every screen shape (the size steps down if one would not).
 5. **HE CAME HOME.**
 
 **A card:** a picture on the right (a slow push-in towards its subject, or a pull-out, every other card; one picture
@@ -354,10 +358,16 @@ chain 1.4 s plus 1.05 s a link plus 4 s, the end 6 s. One clock, which stops whi
 the words, run it again. Five movements on the acts: the piano alone (the title to the book), the music box (Elena to
 the detective), the drone and the heartbeat (ONE NIGHT), the build (the chapters: timpani from Kessel Hill, the choir on
 the roof, a taiko at the fall), the dawn (the walk-out, home, the chain, one full chord). When the player steps through
-the cards, the score goes with them (`Sound.MusicSeek`).
+the cards, the score goes with them (`Sound.MusicSeek`: it starts again on a silent source and crossfades, however
+fast the player steps, so a jump never clicks). The recap starts its clock only once its pictures and its score are
+loaded, starts the score from the top every time, and keeps its clock in step with it. The score is imported
+compressed in memory (decompressed it would be about 28 MB). Leaving the recap half-way stops its score.
 
 **Controls:** tap (or D / → / Space) for the next moment, the left third of the screen (or A / ←) for the one before, a
-point on the timeline to go to that card; SKIP goes to HE CAME HOME. The pause button pauses it, clock and score.
+point on the timeline to go to that card (only while the timeline is on screen: not on the title, nor in WHO'S WHO's
+first second); SKIP goes to HE CAME HOME. The pause button pauses it, clock and score, with its dark page kept under the
+pause card; opened from the menu, RESTART there plays the recap again. A SKIP or TO PLAY pressed in chapter 7's last
+shots stops before THE END, so THE END is seen and the recap starts clean.
 
 **Pictures:** the memory stills the chapters show (`Story/Flash`, `Story/Memories`, all on the current V4 body), five
 pictures of its own (`Story/Recap`: the street, the last roof, the edge, the walk-out, the grave; and the road and the
@@ -383,12 +393,12 @@ Preview without Unity: `tools/ui_audit/recap_preview.py` (`docs/previews/recap_c
 | 13 | III | Chapter 3 · dusk | HOME | the family photo | YOU: "...I'm home." |
 | 14 | III | Chapter 3 · the kitchen | "HELLO, SON." (SLEEPER) | the phone on the floor (drawn) | V. (on the phone): "...Bring me the book. Then we're even." |
 | 15 | III | Chapter 4 · night | THE PROMISE (BROKEN GRIP) | the ribbon | MAYA (walkie): "I knew you'd answer. Mama said you always answer." |
-| 16 | III | Chapter 5 · the road | THE ROAD | the two-shot of nobody | MAYA (walkie): "Are you a bad man?" YOU: "It was never a trade." |
+| 16 | III | Chapter 5 · the road | THE ROAD | the two-shot of nobody | YOU: "It was never a trade." (the chapter's own end card) |
 | 17 | III | Chapter 6 · the storm | KESSEL HILL (THE BELL) | him walking up to the fortress | MAYA (walkie): "Papa! I see you! You're tiny!" |
 | 18 | III | Chapter 6 · the last roof | THE LAST ROOF | Voss holding Maya | YOU: "Your boy killed Elena." VOSS: "...I know. And I still loved him. That's what fathers do. You'd know." |
 | 19 | III | Chapter 6 · the last roof | THE STUDENT (THE STUDENT) | Voss hanging from the edge | VOSS: "Give me your hand, son." |
 | 20 | III | Chapter 6 · dawn | OVER AND OUT | the walk-out, the hill going up | YOU: "Over and out." |
-| 21 | III | Chapter 7 · six weeks later | HOME | Elena's stone, her walkie on it | YOU: "I came home." |
+| 21 | III | Chapter 7 · after the storm | HOME | Elena's stone, her walkie on it | YOU: "I came home." |
 
 ## Corrections from the whole-game story review
 - The bank: the clerk sends him down with **Mr. Pell** (Harrow is the detective).

@@ -28,7 +28,7 @@ namespace ProjectInk
             drawerFront = Find("HallDrawerFront");
             int from = EpilogueFrom;
             EpilogueFrom = 0;
-            if (RecapOnly) { RecapOnly = false; from = 5; }
+            if (RecapOnly) from = 5;                    // (kept until NewRun: a RESTART from the pause card replays the recap)
             StartCoroutine(Epilogue(from));
         }
 
@@ -354,6 +354,9 @@ namespace ProjectInk
                 yield return EpHall();
             }
             // ------------------------------------------------ 7.6 THE END, then the whole story
+            // a SKIP or TO PLAY pressed in the hall's last shots has no later line or control to stop at: it stops
+            // here, so THE END is seen (in real time) and the recap starts clean
+            StopFastForward();
             theEndCardAt = Time.unscaledTime;
             yield return RealWait(7f);
             theEndCardAt = -1f;

@@ -3285,3 +3285,49 @@ The fix:
   stone's left corner, clear of where his hand will go, and reaches up with it (she is small: her arm as high as
   it goes). Then it stands on the stone's flat top, on it rather than 2 cm above it.
 
+## 2026-11-30: THE WHOLE STORY after review: its words, its score, its controls
+
+A review of the rebuilt recap found places where it said things the game does not, and ways its clock, its score
+and its controls could come apart.
+
+**The words.** The chapter 5 card showed Maya's "Are you a bad man?" and then his "It was never a trade." as if he
+had answered her with it. He never did: his answer is the player's choice, and the trade line comes minutes later,
+to himself. The card now quotes that line alone, as the chapter's end card does. WHY IT HAPPENED drew arrows the game
+contradicts: losing his memory did not make Silas kill Elena, and Elena's death did not get Maya taken. Those were
+three results of one strike, so the chain is now nine links in one straight line ("SO VOSS STRUCK FIRST, AT HIM AND
+AT HIS HOME", "IT TOOK HIS MEMORY, HIS WIFE AND HIS DAUGHTER", "NOT KNOWING WHY, HE TOOK THE BOOK OUT", and so on),
+and its labels step down in size if one would not fit its box. The roof card now says Voss had learned his trick (if
+he fell, the hill would burn with him), so the charges on the dawn card are no longer a surprise. The dawn card has
+him pick the book up out of the rain, so it is not given to Voss on one card and found in a drawer on the next.
+Chapter 7's card was headed SIX WEEKS LATER over "That morning, Detective Harrow let them go."; it is now AFTER THE
+STORM. The drawn book's right-hand page had four names that are in no page of the game's book; it now has the
+game's five (GRAY, FINCH, STROM, LOWE, NASH).
+
+**The skip.** A SKIP or TO PLAY pressed in the hall's last shots had no line or control left to stop at, so it ran on
+through THE END and into the recap. The recap's opening then played behind black, silent, and when the skip timed
+out the score was pushed minutes ahead, or stopped. The skip now ends before THE END card and again as the recap
+starts, and never runs inside it.
+
+**The score.** Leaving the recap from the pause card left its score playing over the menu, and opening it again
+went on from wherever the music was (Sound.Music ignores the cue already playing). The recap now always starts its
+score from the top, the story stops it when the scene goes, and the menu stops any score on arrival. The 316 s cue
+was decompressed whole on the frame the recap began (about 28 MB, on the main thread), and that frame was counted
+into the recap's clock, so every card ran ahead of its music. The clip is now imported compressed in memory, the
+pictures and the score load before the clock starts, and the clock follows the music if they drift apart. Stepping
+quickly through the cards restarted a music source that was still fading out, which clicks; the score now has three
+sources, always starts on a silent one, and if none is silent it fades the quietest out in 40 ms and starts there,
+from where the music would have been by then. The score was re-cut to the new card lengths (5:20).
+
+**The controls and the screen.** On the title, a tap on the bottom strip, where TAP · NEXT is written, was read as
+a tap on the hidden timeline and jumped to a card mid-story. The timeline now takes taps only while it is on screen.
+Pausing showed the hall's 3D set behind the pause card; the recap's dark page now stays under it, and the set is not
+rendered while the recap runs. RESTART from the pause card during THE WHOLE STORY from the menu played chapter 7 from
+the start; the flag now lasts until a new run, so RESTART replays the recap. On the timeline, labels of cards next to
+the current one were cut to fragments ("6 YRS AG", "D") by the current label's backing; they now give way to it. The
+arcs to "learned in chapter N" ran through the act names; they now pass under them. On wide phones WHO'S WHO cropped
+the portraits from the top and cut Maya's face off; the crop is now centred on the heads. The recap's SKIP was faint
+text over the brightest pictures; it now has the story's own SKIP backing.
+
+**The preview.** `tools/ui_audit/recap_preview.py` drew every faded text fully opaque (Pillow writes the alpha
+instead of blending on an RGBA image) and gave SKIP a box the game did not have. It now composites text, matches
+every change above, and the previews in `docs/previews/recap_*.png` were made again from it.

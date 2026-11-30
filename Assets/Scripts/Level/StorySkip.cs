@@ -104,7 +104,7 @@ namespace ProjectInk
         {
             if (Skipping && !TimeController.Paused) skipAhead += Time.unscaledDeltaTime * (SkipRate - 1f);
             if (PlayerHasControl) controlAt = Time.unscaledTime;
-            if (Skipping && (PlayerHasControl || phase == Phase.End || Time.unscaledTime - ffAt > (fastForward ? 25f : 8f))) StopFastForward();
+            if (Skipping && (PlayerHasControl || phase == Phase.End || recapOn || Time.unscaledTime - ffAt > (fastForward ? 25f : 8f))) StopFastForward();
         }
 
         void SkipGUI(float w, float h)
