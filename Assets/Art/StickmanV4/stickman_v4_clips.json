@@ -4338,6 +4338,18 @@
       "endShift": -0.72,
       "v4": true,
       "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "ep_drawer",
+      "frames": 430,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
     }
   ]
 }

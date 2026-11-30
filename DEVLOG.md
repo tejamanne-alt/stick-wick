@@ -3163,3 +3163,53 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   that, and the eyes ended up inside it: every face was a plain black disc (found during the chapter 5 rebuild).
   `HeadBall` now measures the ball on the skinned mesh as it stands: its width gives the radius, and the centre is that
   far under its top. The eyes go on its surface. If the mesh can't be read, the old guess is kept.
+
+## 2026-11-30: Chapter 7, the hall: the drawer scene re-staged
+
+The video from the phone showed three problems in the drawer scene: the hero wasn't visible, the drawer wasn't visible,
+and nothing moved. The causes:
+- The cabinet stood where the hall is 72 cm wide, between it and the solid staircase. Every camera ended up inside the
+  stairs (the black frames under "Papa, I'm hungry!") or right behind his head (the black shape over the drawer).
+  The wide hall shot was blocked by the stairs, so he wasn't in it.
+- He only stood there in idle: no hand on the drawer, no book in his hand. The drawer slid by itself, behind him.
+
+The fix:
+- **The set (`build_epilogue_set.py`):** the cabinet moves to where the hall is its full 2 m wide (`CAB_Y` 14.72,
+  between the living room's door and the foot of the stairs). Its photo, the pendant lamp and the lamp's light move
+  with it. The picture that would have landed in the living room's doorway moves up the corridor. Rebaked;
+  `EpiloguePlan.HallSpot` is now his stand at the cabinet (`STAND`: the drawer's front 0.56 m ahead, its middle 0.08 m
+  to his left). SceneVersion 59.
+- **His clip, `ep_drawer` (`tools/blender/v4_ep_home.py`, 430 frames):**
+  - he looks up at her photo, looks down, steps in and pulls the drawer open by its knob;
+  - he takes the book from inside his coat and holds it up before his chest ("Forty-one names.");
+  - he leans in, lays it in the drawer and rests his hand on it ("Somebody should remember them. It'll be me.");
+  - his hand goes to the drawer's front, ready, pushes it shut stepping in, lets go, and he looks up at her again.
+
+  His left hand does the work (the camera's side, with Maya's ribbon on it). Every frame it touches the knob, the
+  book or the front, the arm is solved onto it (worst miss 0.6 cm), so the drawer moves under his hand.
+- **The scene (`StoryEpilogue.EpHall`):**
+  - **Coming in:** they come in by the back door; Maya runs ahead into the kitchen; he walks up the hall to the
+    cabinet (a wide shot from the front door's end) and turns to it.
+  - **At the cabinet:** the clip plays and the shots cut on its clock: over his head to her photo, a low two-shot of
+    him looking up at her, him and the drawer head to foot, the book in his hand against the light wall, down into
+    the drawer, then him with his hand on it.
+  - **The drag:** it now scrubs the push (**DRAG LEFT**: the drawer goes in towards the wall). His hand pushes the
+    drawer shut under the player's finger, and he breathes while it waits.
+  - **Leaving:** a crane-and-tilt up to her photo. "Papa, I'm hungry!" turns his head to the kitchen; "...Coming.",
+    and he walks down the hall and in at the kitchen's door. A door closes, and the camera goes slowly to her photo
+    over the shut drawer.
+  - **In sync:** the drawer's travel and the book follow the clip's frame (`EpDrawerOpen`, the same curve as the
+    module's). The book rides his wrist from his coat until it's laid, then lies in the drawer and goes in with it.
+- **The camera numbers:** in `HallShots.cs`, read by both the game and the preview.
+- **The book (`MakeBook`):** two dark boards and a spine round a pale block of pages. A black book was invisible in
+  his black hand and in the dark drawer. Its size is unchanged, and the roof scene gets the same book.
+- **Shot previews without Unity:** `tools/blender/hall_shots.py` renders all 18 shots in the rebaked set
+  (`docs/previews/hall/`, `_sheet.png`):
+  - the bakes, unlit;
+  - the drawer by the clip's clock;
+  - her photo;
+  - the V4 body in `ep_drawer` / `walk`, with the ribbon;
+  - the book where the code puts it;
+  - `HallShots.cs`'s cameras.
+- **Not drawn in the preview:** Maya, and the head turn to the kitchen (a `PuppetRig` turn in the game).
+

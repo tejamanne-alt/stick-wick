@@ -332,51 +332,7 @@ namespace ProjectInk
             if (from <= 3)
             {
                 // ------------------------------------------------ 7.5 the hall: the book in the drawer under Elena's photo
-                // at the drawer, a little off the plan's spot: there his back (0.16 deep) was 3.5 cm into the side
-                // of the stairs (their string is at x 1001.075), and turned to the door his arm would be; he stands
-                // at home, not in a guard
-                hero.CinePose(EpiloguePlan.HallSpot + Vector3.left * 0.12f);
-                hero.SetFacing(-1);
-                hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0f);
-                if (maya != null) maya.gameObject.SetActive(false);
-                StartCoroutine(FadeIn(1.0f));
-                var drawer = EpiloguePlan.HallDrawer;
-                System.Action atDrawer = () => Cine(CineCam.DollyIn(drawer + Vector3.up * 0.4f, new Vector3(-1f, -0.35f, 0.25f), 1f, 2.2f, 1.2f, 36f));
-                yield return Move(2.6f, u => CineCam.DollyIn(drawer + Vector3.up * 0.4f, new Vector3(-1f, -0.35f, 0.25f), u, 2.2f, 1.2f, 36f));
-                var book = MakeBook();
-                book.position = drawer + new Vector3(0.3f, 0.12f, 0f);
-                Sound.Play(Sfx.Cloth, 0.6f, drawer);
-                yield return Hold(1.6f, atDrawer);
-                Say("YOU", "Forty-one names.", 2.0f);
-                yield return Hold(2.2f, atDrawer);
-                Say("YOU", "Somebody should remember them. It'll be me.", 2.8f);
-                yield return Hold(3.0f, atDrawer);
-                // the drawer stands open; he lays the book in it and slides it shut (towards the wall, -x)
-                var drawerOpen = drawerFront != null ? drawerFront.position + Vector3.right * EpiloguePlan.HallDrawerTravel : Vector3.zero;
-                if (drawerFront != null) drawerFront.position = drawerOpen;
-                StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, atDrawer));
-                yield return DragTo("CLOSE THE DRAWER", Vector2.up, p =>
-                {
-                    if (book != null) book.gameObject.SetActive(p < 0.6f);
-                    if (drawerFront != null) drawerFront.position = drawerOpen + Vector3.left * EpiloguePlan.HallDrawerTravel * p;
-                }, drawer);
-                Sound.Play(Sfx.Latch, 0.6f, drawer);
-                yield return Hold(2.2f, () => Cine(new CineCam.Shot(EpiloguePlan.HallPhoto + new Vector3(1.1f, -0.1f, -0.25f), EpiloguePlan.HallPhoto, 30f)));    // up to her photo
-                Say("MAYA", "Papa, I'm hungry!", 1.8f);
-                yield return Hold(2.0f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.7f, -0.05f, -1.0f), HeroHead(), 30f)));
-                Say("YOU", "...Coming.", 1.8f);
-                yield return Hold(1.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.7f, -0.05f, -1.0f), HeroHead(), 30f)));
-                var h0 = hero.transform.position;
-                // down the hall to the front door: between the coats on the left wall (x 1000.16) and the stairs'
-                // newel and string on the right (x 1001.06-1001.075), so his shoulder stays off the banister (the
-                // door's middle, x 1000.9, put it 7 cm into it); turned to the door first, not walking sideways
-                var toDoor = new Vector3(EpiloguePlan.HallX0 + 0.72f, EpiloguePlan.HallFloorY, EpiloguePlan.FrontDoor.z - 0.7f);
-                System.Action hallShot = () => Cine(new CineCam.Shot(EpiloguePlan.HallSpot + new Vector3(0.8f, 1.5f, -2.6f), HeroHead(), 42f));
-                yield return EpTurnTo(hero, toDoor, 0.45f, hallShot);
-                hero.body.Play("walk", 0.2f, true, 0.8f);
-                yield return Move(3.0f, u => new CineCam.Shot(EpiloguePlan.HallSpot + new Vector3(0.8f, 1.5f, -2.6f), HeroHead(), 42f), u => hero.CinePose(Vector3.Lerp(h0, toDoor, u)));
-                Sound.Play(Sfx.Door, 0.7f, EpiloguePlan.FrontDoor, 0.7f);
-                yield return FadeOut(1.6f);
+                yield return EpHall();
             }
             // ------------------------------------------------ 7.6 THE END, then the whole story
             theEndCardAt = Time.unscaledTime;
@@ -385,6 +341,242 @@ namespace ProjectInk
             yield return RecapSequence();
             CineOff();
             phase = Phase.End;
+        }
+
+        // ================================================================ 7.5 the hall (his clip: ep_drawer, tools/blender/v4_ep_home.py)
+        // The cabinet stands in the hall where it is its full 2 m wide (between the living room's door and the foot of
+        // the stairs), so there is room for him at it and for a camera beside him. They come in by the back door; Maya
+        // runs ahead into the kitchen; he walks up the hall to the cabinet, looks up at her photo, pulls the drawer open,
+        // takes the book from his coat ("Forty-one names."), lays it in the drawer, his hand on it ("Somebody should
+        // remember them. It'll be me."), and the player's drag pushes it shut under his hand. Then her photo; "Papa, I'm
+        // hungry!" from the kitchen; "...Coming."; he goes to her, and the hall is left to the photo over the drawer.
+
+        // ep_drawer's beats (frames at 30 fps) and the drawer's travel by its clock: v4_ep_home's numbers
+        const int EdLookDown = 84, EdGrip = 104, EdOpen = 124, EdBookOn = 146, EdOut = 156, EdLooked = 216, EdBookOff = 238,
+                  EdRested = 320, EdReady = 336, EdShut = 356, EdUpAgain = 402, EdN = 430;
+        const float EdTravel = 0.28f;
+        /// <summary>The book while he holds it: from his left wrist, forward (his facing) and up.</summary>
+        static readonly Vector2 EdBookFromWrist = new Vector2(0.07f, -0.0495f);
+        /// <summary>The book in the drawer: from the drawer's front (HallDrawerFront's origin).</summary>
+        static readonly Vector3 EdBookInDrawer = new Vector3(-0.14f, -0.0315f, 0f);
+
+        bool edClip;
+        float edF;
+        Transform edBook, edHand;
+        Vector3 edDrawer0;
+
+        static float EdSmooth(float u) { u = Mathf.Clamp01(u); return u * u * (3f - 2f * u); }
+
+        static CineCam.Shot EdLerp(CineCam.Shot a, CineCam.Shot b, float u) =>
+            new CineCam.Shot(Vector3.Lerp(a.pos, b.pos, u), Vector3.Lerp(a.look, b.look, u), Mathf.Lerp(a.fov, b.fov, u));
+
+        /// <summary>How far out the drawer is (0 shut, 1 open) at the clip's frame f: v4_ep_home.open_.</summary>
+        static float EpDrawerOpen(float f)
+        {
+            if (f <= EdGrip) return 0f;
+            if (f <= EdOpen) return EdSmooth((f - EdGrip) / (EdOpen - EdGrip));
+            if (f <= EdReady) return 1f;
+            if (f <= EdShut) return 1f - EdSmooth((f - EdReady) / (EdShut - EdReady));
+            return 0f;
+        }
+
+        float EdFrame() => edClip ? hero.body.Time * 30f : edF;
+
+        void EdSeek(float f)
+        {
+            if (edClip) hero.body.Seek(f / 30f);
+            else edF = f;
+        }
+
+        Vector3 EdFront() => drawerFront != null ? drawerFront.position : edDrawer0 + Vector3.right * EdTravel * EpDrawerOpen(EdFrame());
+
+        /// <summary>The drawer and the book by the clip's clock: the drawer comes out under his hand; the book is in his
+        /// left hand from his coat until he lays it down, then in the drawer, going in with it.</summary>
+        void EdProps()
+        {
+            float f = EdFrame();
+            if (drawerFront != null) drawerFront.position = edDrawer0 + Vector3.right * EdTravel * EpDrawerOpen(f);
+            if (edBook == null) return;
+            bool inHand = edClip && edHand != null && f >= EdBookOn && f < EdBookOff;
+            bool inDrawer = f >= EdBookOff;
+            edBook.gameObject.SetActive(inHand || inDrawer);
+            if (inHand) edBook.position = edHand.position + Vector3.left * EdBookFromWrist.x + Vector3.up * EdBookFromWrist.y;   // he faces -x
+            else if (inDrawer) edBook.position = EdFront() + EdBookInDrawer;
+        }
+
+        /// <summary>The clip on to frame `to` on its own clock, the drawer and the book with it, `shot` framing every frame.</summary>
+        IEnumerator EdTo(float to, System.Action shot)
+        {
+            while (EdFrame() < to)
+            {
+                if (SkipNow) { EdSeek(to); break; }
+                if (!edClip) edF += StoryDt * 30f;
+                EdProps();
+                shot?.Invoke();
+                yield return null;
+            }
+            EdProps();
+            shot?.Invoke();
+        }
+
+        IEnumerator EpHall()
+        {
+            var spot = EpiloguePlan.HallSpot;            // ep_drawer's frame: he stands here facing -x
+            var cab = EpiloguePlan.HallDrawer;           // the drawer's front (closed), the middle of it
+            var photo = EpiloguePlan.HallPhoto;
+            edDrawer0 = drawerFront != null ? drawerFront.position : cab;
+            edHand = hero.body.Bone("hand.L");
+            edBook = MakeBook();
+            edBook.rotation = Quaternion.Euler(0f, 90f, 0f);                  // flat, its long side across the drawer
+            edBook.gameObject.SetActive(false);
+            var rig = PuppetRig.On(hero.body);
+
+            // ---- in by the back door: from the front door's end of the hall, down its length to the bright doorway
+            var a = new Vector3(EpiloguePlan.BackDoor.x + 0.05f, EpiloguePlan.HallFloorY, EpiloguePlan.HallZ0 + 0.15f);
+            hero.CinePose(a);
+            hero.LookAtXZ(spot);
+            hero.body.Play("walk", 0f, true, 0.75f);
+            var kitchen = new Vector3(EpiloguePlan.KitchenDoor.x, EpiloguePlan.HallFloorY, EpiloguePlan.KitchenDoor.z);
+            var m0 = a + new Vector3(0.3f, 0f, 0.05f);
+            var m1 = kitchen + new Vector3(-0.3f, 0f, 0f);
+            var m2 = kitchen + new Vector3(0.6f, 0f, 0f);
+            if (maya != null)
+            {
+                maya.gameObject.SetActive(true);
+                maya.transform.rotation = Quaternion.identity;
+                maya.PuppetPose(m0);
+                maya.LookAtXZ(m1);
+                maya.PuppetPlay(Pick(maya.body, "walk", "idle_loose"), 0f, 1.1f);
+            }
+            var camFar = HallShots.At(HallShots.FarPos);
+            var hallEnd = HallShots.At(HallShots.FarLook);
+            float walkSecs = Vector3.Distance(a, spot) / 0.95f;
+            System.Func<float, CineCam.Shot> wide = u => new CineCam.Shot(Vector3.Lerp(camFar, camFar + HallShots.FarPush, EdSmooth(u)),
+                Vector3.Lerp(hallEnd, hero.transform.position + Vector3.up * 0.9f, Mathf.Lerp(HallShots.FarFollow0, HallShots.FarFollow1, EdSmooth(u))), HallShots.FarFov);
+            StartCoroutine(FadeIn(1.2f));
+            float t = 0f;
+            bool mayaRan = false, mayaIn = false;
+            while (t < walkSecs)
+            {
+                t += StoryDt;
+                if (SkipNow) t = walkSecs;
+                float u = Mathf.Clamp01(t / walkSecs);
+                var p = Vector3.Lerp(a, spot, u);
+                hero.CinePose(p);
+                if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.55f; Sound.Play(Sfx.Footstep, 0.32f, p, 1.0f); }
+                // she runs ahead of him into the kitchen (through its doorway in the right-hand wall) and is gone
+                if (maya != null && !mayaIn)
+                {
+                    const float go = 0.7f, leg1 = 0.55f, leg2 = 0.55f;
+                    if (t >= go && !mayaRan) { mayaRan = true; maya.PuppetPlay(Pick(maya.body, "run", "walk"), 0.1f, 1.6f / (4.8f * 0.58f)); }
+                    if (t < go) maya.PuppetPose(Vector3.Lerp(m0, m0 + (m1 - m0) * 0.15f, t / go));
+                    else if (t < go + leg1) { maya.PuppetPose(Vector3.Lerp(m0 + (m1 - m0) * 0.15f, m1, (t - go) / leg1)); maya.LookAtXZ(m1 + (m1 - m0)); }
+                    else if (t < go + leg1 + leg2) { maya.PuppetPose(Vector3.Lerp(m1, m2, (t - go - leg1) / leg2)); maya.LookAtXZ(m2 + Vector3.right); }
+                    else { mayaIn = true; maya.gameObject.SetActive(false); }
+                }
+                Cine(wide(u));
+                yield return null;
+            }
+            if (maya != null) maya.gameObject.SetActive(false);
+            hero.CinePose(spot);
+            hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.35f);
+            yield return EpTurnTo(hero, spot + Vector3.left, 0.6f, () => Cine(wide(1f)));
+            hero.SetFacingNow(-1);
+            hero.LookAtXZ(spot + Vector3.left);
+
+            // ---- the shots at the cabinet (his left side is the camera's: the hand with her ribbon does the work)
+            var otsShot = new CineCam.Shot(HallShots.At(HallShots.OtsPos), photo + Vector3.down * HallShots.OtsDrop, HallShots.OtsFov);
+            var profileShot = new CineCam.Shot(HallShots.At(HallShots.ProfilePos), HallShots.At(HallShots.ProfileLook), HallShots.ProfileFov);
+            System.Action ots = () => Cine(otsShot);                                                                              // over his shoulder, to her
+            System.Action face = () => Cine(new CineCam.Shot(HallShots.At(HallShots.FacePos), Vector3.Lerp(HeroHead(), photo, HallShots.FaceToPhoto), HallShots.FaceFov));   // low: him, up to her
+            System.Action profile = () => Cine(profileShot);                                                                      // him and the drawer
+            System.Action bookShot = () => Cine(new CineCam.Shot(HallShots.At(HallShots.BookPos), HallShots.At(HallShots.BookLook), HallShots.BookFov));       // the book in his hand
+            System.Action insert = () => Cine(new CineCam.Shot(HallShots.At(HallShots.InsertPos), HallShots.At(HallShots.InsertLook), HallShots.InsertFov));   // down into the drawer
+            System.Action medium = () => Cine(new CineCam.Shot(HallShots.At(HallShots.MediumPos), HallShots.At(HallShots.MediumLook), HallShots.MediumFov));   // him, his hand on it
+
+            edClip = hero.body.Has("ep_drawer");
+            edF = 0f;
+            if (edClip) hero.body.Play("ep_drawer", 0.3f);
+            yield return EdTo(EdLookDown - 30, ots);                                   // up at her photo
+            yield return EdTo(EdLookDown + 6, face);                                   // his face; then down to the drawer
+            bool slid = false;
+            yield return EdTo(EdBookOn - 8, () =>
+            {
+                if (!slid && EdFrame() >= EdGrip) { slid = true; Sound.Play(Sfx.Creak, 0.35f, cab, 1.6f); }
+                profile();
+            });                                                                        // the drawer pulled open
+            Sound.Play(Sfx.Cloth, 0.5f, spot + Vector3.up);
+            yield return EdTo(EdOut + 10, bookShot);                                   // the book out of his coat
+            Say("YOU", "Forty-one names.", 2.2f);
+            yield return EdTo(EdLooked + 8, bookShot);
+            yield return EdTo(EdBookOff + 30, insert);                                 // laid in the drawer
+            Say("YOU", "Somebody should remember them. It'll be me.", 2.8f);
+            yield return EdTo(EdReady, medium);
+
+            // ---- the player pushes it shut: the drag scrubs his push (and the drawer under his hand)
+            if (edClip) hero.body.SetSpeed(0f);
+            EdSeek(EdReady);
+            float breath = 0f;
+            yield return DragTo("CLOSE THE DRAWER", Vector2.left, p =>
+            {
+                EdSeek(EdReady + (EdShut - EdReady) * p);
+                EdProps();
+                breath += StoryDt;
+                if (rig != null) rig.chestNod = 1.2f * Mathf.Sin(breath * 1.5f) * (1f - p);       // breathing while it waits
+                profile();
+            }, EdFront() + Vector3.left * 0.02f);
+            if (rig != null) rig.chestNod = 0f;
+            EdSeek(EdShut);
+            if (edClip) hero.body.SetSpeed(1f);
+            EdProps();
+            Sound.Play(Sfx.Latch, 0.6f, cab);
+            yield return EdTo(EdShut + 20, profile);
+            // the camera rises with his eyes to her photo
+            float f0 = EdShut + 20, f1 = EdUpAgain + 10;
+            var riseShot = new CineCam.Shot(profileShot.pos + HallShots.RiseBy, photo + Vector3.down * HallShots.RiseDrop, HallShots.RiseFov);
+            yield return EdTo(f1, () => Cine(EdLerp(profileShot, riseShot, EdSmooth((EdFrame() - f0) / (f1 - f0)))));
+            yield return EdTo(EdN - 1, ots);
+
+            // ---- from the kitchen
+            Say("MAYA", "Papa, I'm hungry!", 1.8f);
+            if (rig != null) rig.LookTowards(kitchen, 65f);
+            yield return Hold(2.0f, face);
+            Say("YOU", "...Coming.", 1.8f);
+            yield return Hold(1.5f, face);
+            if (rig != null) rig.turn = 0f;
+
+            // ---- he goes to her: down the hall and in at the kitchen's door; the hall is left to her photo over the drawer
+            var camEnd = HallShots.At(HallShots.EndPos);
+            var lookEnd = HallShots.At(HallShots.EndLook);
+            System.Func<CineCam.Shot> endAt = () => new CineCam.Shot(camEnd, Vector3.Lerp(lookEnd, hero.transform.position + Vector3.up * 0.8f, HallShots.EndFollow), HallShots.EndFov);
+            System.Action endShot = () => Cine(endAt());
+            var w1 = kitchen + new Vector3(-0.65f, 0f, 0.75f);
+            var w2 = kitchen + new Vector3(0.45f, 0f, 0f);
+            yield return EpTurnTo(hero, w1, 0.5f, endShot);
+            hero.body.Play("walk", 0.25f, true, 0.8f);
+            var legs = new[] { (spot, w1), (w1, w2) };
+            for (int i = 0; i < legs.Length; i++)
+            {
+                var (from_, to_) = legs[i];
+                var dTo = (to_ - from_).normalized;
+                var dFrom = i == 0 ? dTo : (legs[i - 1].Item2 - legs[i - 1].Item1).normalized;
+                float secs = Vector3.Distance(from_, to_) / 1.0f;
+                yield return Move(secs, u => endAt(), u =>
+                {
+                    var q = Vector3.Lerp(from_, to_, u);
+                    hero.CinePose(q);
+                    hero.LookAtXZ(q + Vector3.Slerp(dFrom, dTo, EdSmooth(u * 2.5f)));     // round the corner, not snapped
+                    if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.55f; Sound.Play(Sfx.Footstep, 0.3f, q, 1.0f); }
+                });
+            }
+            hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
+            Sound.Play(Sfx.Door, 0.45f, kitchen, 0.8f);
+            // the camera goes, slowly, to her photo over the shut drawer
+            var lookAt0 = endAt().look;
+            yield return Move(4.0f, u => new CineCam.Shot(Vector3.Lerp(camEnd, HallShots.At(HallShots.FinalPos), EdSmooth(u)),
+                Vector3.Lerp(lookAt0, photo + Vector3.down * HallShots.FinalDrop, EdSmooth(Mathf.Min(1f, u * 1.4f))), Mathf.Lerp(HallShots.EndFov, HallShots.FinalFov, EdSmooth(u))));
+            yield return FadeOut(1.6f);
+            if (edBook != null) Destroy(edBook.gameObject);
         }
 
         void EpilogueGUI(float w, float h)

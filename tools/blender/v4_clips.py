@@ -591,3 +591,9 @@ import v4_fin_voss  # noqa: E402
 
 CLIPS.update(v4_fin_warden.CLIPS)
 CLIPS.update(v4_fin_voss.CLIPS)
+
+# chapter 7, home: the book put away in the drawer under her photo (its arm IK and finishing from the escape's and
+# the finishers' kits)
+import v4_ep_home  # noqa: E402
+
+CLIPS.update(v4_ep_home.CLIPS)

@@ -61,7 +61,12 @@ FLOOR = 0.12                                       # the hall's floor (a step up
 CEIL = 2.6
 BACK_DOOR = (0.55, 1.45)                           # its opening along x
 FRONT_DOOR = (0.45, 1.35)
-CAB_Y = 16.6                                       # the drawer cabinet against the hall's left wall (x 0)
+CAB_Y = 14.72                                      # the drawer cabinet against the hall's left wall (x 0), where the
+                                                   # hall is its full 2 m wide (between the living room's doorway and
+                                                   # the foot of the stairs): there is room for him at it and for a
+                                                   # camera beside him (by the stairs, 72 cm, there was neither)
+STAND = (0.56, 0.08)                               # where he stands at it: the drawer's front this far in front of him
+                                                   # (facing -x), its middle this far to his left (v4_ep_home's frame)
 SWING = Vector((8.5, -2.0, 2.25))                  # the swing's pivot (on the top bar)
 SEAT_Z = 0.46
 
@@ -794,7 +799,7 @@ def build_house(coll, M):
         g.box((hx0 + 0.15, iy1 - 0.6 + dy, FLOOR + 0.14), (0.24, 0.1, 0.28), M["rubber"])
     g.beam((hx0 + 0.1, iy1 - 1.5, FLOOR), (hx0 + 0.05, iy1 - 1.4, FLOOR + 0.85), 0.03, 0.03, M["iron"])
     # pictures down the hall (blank: the game's), a mirror, the radiator, the pendant lamp, the switch
-    for (y, z, w, h) in ((CAB_Y - 1.4, 1.62, 0.3, 0.38), (CAB_Y + 1.25, 1.5, 0.26, 0.32), (HY0 + 1.9, 1.55, 0.36, 0.28)):
+    for (y, z, w, h) in ((CAB_Y + 2.55, 1.62, 0.3, 0.38), (CAB_Y + 1.25, 1.5, 0.26, 0.32), (HY0 + 1.9, 1.55, 0.36, 0.28)):
         yy = o.y + y
         g.box((hx0 + 0.015, yy, z), (0.02, w + 0.05, h + 0.05), M["frame_blk"])
         g.box((hx0 + 0.027, yy, z), (0.006, w, h), M["photo"])
@@ -1148,7 +1153,8 @@ def write_plan():
         "        public static readonly Vector3 HallDrawerSlide = Vector3.right;",
         "        public const float HallDrawerTravel = 0.28f;",
         f"        public static readonly Vector3 HallPhoto = {u3((C.x + HALL_X0 + 0.036, C.y + CAB_Y, 1.55))};",
-        f"        public static readonly Vector3 HallSpot = {u3((C.x + HALL_X0 + 0.95, C.y + CAB_Y, FLOOR))};   // facing -x, at the drawer",
+        f"        /// <summary>Where he stands at the drawer, facing -x: ep_drawer's frame (the drawer's front {STAND[0]:.2f} in front of him, its middle {STAND[1]:.2f} to his left).</summary>",
+        f"        public static readonly Vector3 HallSpot = {u3((C.x + HALL_X0 + 0.36 + STAND[0], C.y + CAB_Y + STAND[1], FLOOR))};",
         f"        public static readonly Vector3 FrontDoor = {u3((C.x + (FRONT_DOOR[0] + FRONT_DOOR[1]) / 2, C.y + HY1 - 0.35, 1.1))};   // its inside face",
         f"        public static readonly Vector3 KitchenDoor = {u3((C.x + HALL_X1, C.y + HY0 + 0.3 + 0.95, FLOOR))};",
         f"        public const float HallX0 = {C.x + HALL_X0:.2f}f, HallX1 = {C.x + HALL_X1:.2f}f, HallZ0 = {C.y + HY0 + 0.3:.2f}f, HallZ1 = {C.y + HY1 - 0.3:.2f}f;",
@@ -1197,7 +1203,7 @@ def main():
             ("7.3  Elena's stone, kneeling height (locked off)", S.shot_camera("P4", (B.x - 0.5, 0.75, -1.6), (B.x, 0.6, 1.6), 40), None),
             ("7.4  the swing in the morning", S.shot_camera("P5", (C.x + 3.0, 1.4, -8.5), (C.x + 7.5, 1.2, 1.0), 46), None),
             ("7.5  wide from the house", S.shot_camera("P6", (C.x + 1.0, 1.7, C.y + HY0 - 0.8), (C.x + 7.0, 0.9, -6.0), 54), None),
-            ("7.5  the hall: the drawer under her photo", S.shot_camera("P7", (C.x + 1.75, 1.55, C.y + HY0 + 0.9), (C.x + 0.2, 1.1, C.y + CAB_Y), 52), None),
+            ("7.5  the hall: the drawer under her photo", S.shot_camera("P7", (C.x + 0.85, 1.25, C.y + CAB_Y - 1.45), (C.x + 0.45, 0.95, C.y + CAB_Y), 40), None),
             ("7.5  the back of No. 14", S.shot_camera("P8", (C.x + 4.0, 2.0, -10.0), (C.x + 2.0, 3.0, 10.0), 52), None),
         ]
         S.PREVIEW = os.path.join(ROOT, "docs", "previews")

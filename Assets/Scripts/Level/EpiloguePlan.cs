@@ -41,11 +41,12 @@ namespace ProjectInk
         public const float BackDoorOpen = 75f;
         public const float HallFloorY = 0.12f;
         /// <summary>HallDrawerFront's origin: its front face. It slides along +x (world) to open, HallDrawerTravel metres.</summary>
-        public static readonly Vector3 HallDrawer = new Vector3(1000.360f, 0.680f, 16.600f);
+        public static readonly Vector3 HallDrawer = new Vector3(1000.360f, 0.680f, 14.720f);
         public static readonly Vector3 HallDrawerSlide = Vector3.right;
         public const float HallDrawerTravel = 0.28f;
-        public static readonly Vector3 HallPhoto = new Vector3(1000.036f, 1.550f, 16.600f);
-        public static readonly Vector3 HallSpot = new Vector3(1000.950f, 0.120f, 16.600f);   // facing -x, at the drawer
+        public static readonly Vector3 HallPhoto = new Vector3(1000.036f, 1.550f, 14.720f);
+        /// <summary>Where he stands at the drawer, facing -x: ep_drawer's frame (the drawer's front 0.56 in front of him, its middle 0.08 to his left).</summary>
+        public static readonly Vector3 HallSpot = new Vector3(1000.920f, 0.120f, 14.800f);
         public static readonly Vector3 FrontDoor = new Vector3(1000.900f, 1.100f, 19.650f);   // its inside face
         public static readonly Vector3 KitchenDoor = new Vector3(1002.000f, 0.120f, 11.250f);
         public const float HallX0 = 1000.00f, HallX1 = 1002.00f, HallZ0 = 10.30f, HallZ1 = 19.70f;

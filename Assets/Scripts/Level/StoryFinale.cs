@@ -289,21 +289,26 @@ namespace ProjectInk
             yield return Cut(1.8f, u => Static(HeroHead() + new Vector3(0.7f, 0.0f, -0.9f), HeroHead(), 28f), 0.008f);
         }
 
-        /// <summary>The black book: a small dark block with a pale page edge.</summary>
+        /// <summary>The black book (20 x 14 cm, 3.5 thick): two dark boards and a spine round a pale block of pages, whose
+        /// edges show on three sides: it reads in his black hand, in a dark drawer, on a wet roof.</summary>
         static Transform MakeBook()
         {
             var root = new GameObject("TheBook").transform;
-            var cover = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(cover.GetComponent<Collider>());
-            cover.transform.SetParent(root, false);
-            cover.transform.localScale = new Vector3(0.2f, 0.035f, 0.14f);
-            cover.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.03f, 0.03f, 0.035f) };
-            var pages = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(pages.GetComponent<Collider>());
-            pages.transform.SetParent(root, false);
-            pages.transform.localPosition = new Vector3(0.005f, 0f, 0f);
-            pages.transform.localScale = new Vector3(0.19f, 0.026f, 0.142f);
-            pages.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.86f, 0.85f, 0.8f) };
+            var ink = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.07f, 0.07f, 0.075f) };
+            var paper = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.86f, 0.85f, 0.8f) };
+            void Part(Vector3 at, Vector3 size, Material m)
+            {
+                var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(c.GetComponent<Collider>());
+                c.transform.SetParent(root, false);
+                c.transform.localPosition = at;
+                c.transform.localScale = size;
+                c.GetComponent<Renderer>().sharedMaterial = m;
+            }
+            Part(new Vector3(0f, 0.0145f, 0f), new Vector3(0.2f, 0.006f, 0.14f), ink);       // the boards
+            Part(new Vector3(0f, -0.0145f, 0f), new Vector3(0.2f, 0.006f, 0.14f), ink);
+            Part(new Vector3(-0.097f, 0f, 0f), new Vector3(0.006f, 0.035f, 0.14f), ink);     // the spine
+            Part(new Vector3(0.003f, 0f, 0f), new Vector3(0.19f, 0.023f, 0.132f), paper);    // the pages
             return root;
         }
 
