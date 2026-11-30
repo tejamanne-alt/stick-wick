@@ -23,6 +23,9 @@ namespace ProjectInk
         /// <summary>A directed story walk's pace (StoryBank.PlayerWalk): a hold there moves at it, walking or running
         /// by how fast it is (the walk to the bank doors walks; the chase after the van runs). 0: none.</summary>
         public float ScriptedPace;
+        /// <summary>With ScriptedPace: tap, then hold still runs (Kessel Hill's walks from one level to the next are
+        /// the way on, not a scene; a plain hold walks at the pace as before).</summary>
+        public bool ScriptedRunOK;
         const float AloneRange = 6f;
 
         bool MovesV4 => Contact && body != null && body.Has("sprint");
@@ -307,12 +310,12 @@ namespace ProjectInk
                 // hold: the walk; tap, then hold: the run, off quick and building (the barge comes with the run-up)
                 float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : WalkSpeed;
                 // a directed story walk: its own pace (a walk, or a run if it's that fast)
-                if (ScriptedPace > 0f) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(WalkSpeed, ScriptedPace);
+                if (ScriptedPace > 0f && !(runHeld && ScriptedRunOK)) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(WalkSpeed, ScriptedPace);
                 if (KatanaMode)
                 {
                     if (sheathed && !GestureInput.IaiHolding) { sheathed = false; body.Play("katana_guard", 0.15f); }   // walking off: the blade comes out
                     // armed: the weapon's own walk; tap, then hold: its own run (the pipe heavy, the katana light)
-                    bool armedRun = runHeld && body.Has(RodMode ? "rod_run" : "katana_run") && ScriptedPace <= 0f;
+                    bool armedRun = runHeld && body.Has(RodMode ? "rod_run" : "katana_run") && (ScriptedPace <= 0f || ScriptedRunOK);
                     float runK = Mathf.Clamp01(holdTime / RunBuild);
                     want = sheathed ? 0f
                          : armedRun ? (RodMode ? Mathf.Lerp(3.2f, 4.0f, runK) : Mathf.Lerp(3.4f, 4.4f, runK))
@@ -377,6 +380,7 @@ namespace ProjectInk
             if (NearCrate(side) != null || OilDrum.Near(transform.position, side) != null || PickDowned(side) != null) return false;
             SetFacing(side);
             stepGoal = Mathf.Clamp(transform.position.x + side * 0.45f, arenaMinX, arenaMaxX);
+            interactWith = null;              // a plain step: a thing tapped earlier (and walked off from) isn't used on arriving
             return true;
         }
 
