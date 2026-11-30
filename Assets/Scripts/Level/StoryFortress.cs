@@ -185,6 +185,7 @@ namespace ProjectInk
         /// <summary>The fight's big moments get the storm: a strike, slow motion, a low angle.</summary>
         void OnFortHit(string what)
         {
+            if (what == "parry") { RoofParry(); return; }                    // the last roof: lightning on a clean parry
             if (!storm || phase != Phase.Fortress || (what != "throw" && what != "combo")) return;
             if (Time.unscaledTime - lastBigHit < 6f || Random.value > 0.45f) return;
             lastBigHit = Time.unscaledTime;

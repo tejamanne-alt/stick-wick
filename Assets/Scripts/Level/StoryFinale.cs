@@ -5,17 +5,16 @@ namespace ProjectInk
 {
     /// <summary>THE LAST ROOF (docs/story/chapter5_fortress.md, the finale): the tower stair in the storm,
     /// the terrace over the great hall, VOSS at the broken parapet holding Maya. He tells him what
-    /// happened (the stills: render_finale.py), and he remembers. The duel in three phases (I THE
-    /// TEACHER, II THE GUN: slip the shot, get in close, take it off him; III THE EDGE), the fall, her,
-    /// the ribbon, the dawn, and the road home.</summary>
+    /// happened (the stills: render_finale.py), and he remembers. The duel (I THE TEACHER: the blades, the
+    /// blade-lock, the Kata of Three, "Not yours."; II THE GUN GOES DOWN: the standoff, the race, the dive, the
+    /// shot: StoryRoofRace.cs), the fall, her, the ribbon, the dawn, and the road home.</summary>
     public partial class StoryIntro
     {
         Enemy voss, maya;
-        int vossStage, vossFlash, shotsFired;            // vossStage: 1 the teacher, 2 the gun, 3 the edge, 5 down
-        bool mayaHere, finaleOver, aiming, disarming;
-        float nextAim, aimU = -1f, gunPromptUntil, dawn, theEndAt = -1f, flashCutAt;
+        int vossStage, vossFlash;                       // vossStage: 1 the teacher, 2 the gun goes down (the race, the shot), 5 down
+        bool mayaHere, finaleOver;
+        float dawn, theEndAt = -1f, flashCutAt;
         Transform vossGun;
-        LineRenderer aimLine;
         Texture2D[] vossStills;
 
         static Vector3 Roof(float x, float z = 0f) => new Vector3(x, FortressPlan.RoofY, z);
@@ -64,15 +63,32 @@ namespace ProjectInk
                 yield return TheDuel();
                 while (vossStage < 5) yield return null;
             }
-            if (from == 9)
+            if (from == 11)
             {
+                // TEST: the gun goes down (the standoff, the race, the dive, the shot), Voss at a third of his health
                 RoofCast();
                 rainAmount = 1f;
-                if (voss != null) { voss.PuppetPose(Roof(FortressPlan.EdgeX - 2.6f, 0f)); voss.PuppetPlay("idle", 0f); }
-                // where the duel left her: hidden in the stair door (not held up in the air by nobody)
                 MayaHide(true);
-                hero.CinePose(Roof(FortressPlan.EdgeX - 4.2f));
-                yield return FadeIn(0.4f);
+                kataStarted = kataDone = bindDone = true;
+                if (voss != null)
+                {
+                    voss.KatanaBoss = false;
+                    voss.ShowCaneBlade(false);
+                    voss.HeldDamage(voss.maxHealth * Mathf.Max(0f, voss.HealthFraction - GunAt));
+                }
+                hero.CineArm(FightStyle.Fists);
+                StartCoroutine(FadeIn(0.6f));
+                yield return GunGoesDown();
+            }
+            if (from == 9)
+            {
+                // TEST: the fall: Voss hanging by one hand at the broken lip (TheFall puts him there); her hidden in the
+                // stair door, where the duel left her
+                RoofCast();
+                rainAmount = 1f;
+                MayaHide(true);
+                if (voss != null) { voss.KatanaBoss = false; voss.ShowCaneBlade(false); HideCane(); }
+                StartCoroutine(FadeIn(0.6f));
             }
             yield return TheFall();
             yield return Reunion();
@@ -351,11 +367,18 @@ namespace ProjectInk
             voss.SetFacing(-1);
             hero.CinePose(Roof(152.5f));
             hero.SetFacing(1);
-            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(VossFinish(e)));                         // END IT, THE STUDENT (Finishers.cs)
+            // no END IT here (THE STUDENT is fight mode's): his last third is the gun going down (StoryRoofRace.cs). A blow
+            // that would end him before it starts it at once
+            Enemy.StoryFinale = (e, hit) => { if (!gunIsDown) StartCoroutine(GunGoesDown()); };
             // the cane's blade comes out: the stance he taught him
             voss.KatanaBoss = true;
             voss.ShowCaneBlade(true);
-            kataStarted = false;
+            kataStarted = kataDone = false;
+            bindOn = bindDone = gunIsDown = rrHanging = false;
+            teacherIx = handsIx = 0;
+            guardSaid = pendingGuard = false;
+            tauntHeroHp = -1f;
+            nextTaunt = Time.unscaledTime + 8f;
             voss.PuppetPlay(Pick(voss.body, "katana_guard", "idle"), 0.2f);
             Sound.Play(Sfx.SwordSwing, 0.8f, voss.Chest, 1.3f);
             Sound.Music("duel", 0.7f, true, 1.2f);
@@ -385,7 +408,6 @@ namespace ProjectInk
             hero.CineRelease();
             hero.runSpeed = runSpeed;
             vossStage = 1;
-            shotsFired = 0;
             ShowStreetBanner("I  ·  THE TEACHER");
             Sound.Music("duel", 0.7f, true, 1.0f);
             Sound.Tension(true);
@@ -435,16 +457,8 @@ namespace ProjectInk
                 Say("VOSS", "...Well taught.", 2.0f, HeadOf(voss));
                 yield return RealWait(2.0f);
             }
-            // he throws it aside
-            hero.CinePuppet();
-            barsPx = 92f;
-            hero.body.Play(hero.body.Has("katana_discard") ? "katana_discard" : "idle", 0.08f);
-            yield return Cut(0.9f, u => Static(HeroHead() + new Vector3(1.2f, -0.2f, -2.2f), HeroHead() + Vector3.down * 0.4f, 34f), 0.01f);
-            hero.DiscardKatana();
-            Say("VOSS", "...What are you doing?", 2.0f, HeadOf(voss));
-            yield return Cut(2.0f, u => Static(HeadOf(voss).position + new Vector3(-0.9f, 0.05f, -1.2f), HeadOf(voss).position, 28f), 0.01f);
-            Say("YOU", "Not yours.", 1.8f);
-            yield return Cut(1.8f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.4f, 0.1f, 1f), u, 1.6f, 1.0f, 28f), 0.01f);
+            // he throws it away: slow motion, the blade spinning off into the rain (StoryRoofRace.cs)
+            yield return NotYours();
             // bare hands: inside his blade, the wrist, the twist; the cane's blade rings off the stones
             var vp = voss.transform.position;
             int hs = hero.transform.position.x <= vp.x ? -1 : 1;           // on the side he's on (not always the left: through him)
@@ -554,7 +568,7 @@ namespace ProjectInk
             float hh = hero.maxHealth > 0f ? hero.Health / hero.maxHealth : 1f;
             if (mayaHeroHp >= 0f && mayaHeroHp - hh > 0.06f) MayaFlinch(1.1f);
             mayaHeroHp = hh;
-            bool duck = Time.unscaledTime < mayaFlinchUntil || aiming || disarming;
+            bool duck = Time.unscaledTime < mayaFlinchUntil || rrDuck;
             mayaDuck = Mathf.MoveTowards(mayaDuck, duck ? 1f : 0f, dt * (duck ? 5f : 1.4f));
             float d = Mathf.SmoothStep(0f, 1f, mayaDuck);
             maya.PuppetPose(Vector3.Lerp(MayaPeekSpot, MayaHideSpot, d));
@@ -570,30 +584,22 @@ namespace ProjectInk
         void UpdateVoss()
         {
             UpdateMayaHide();
+            UpdateRoofRace();                               // the pistol turning on the stone, the heartbeat, the hanging rain
             if (!mayaHere) return;
             if (vossStage >= 5) { UpdateDawn(); return; }
-            if (finOn) return;                              // THE STUDENT playing: nothing else happens on the roof
+            if (finOn) return;
             if (hero.IsDead) return;                        // the K.O. is on screen: no Kata over it
-            if (vossStage == 0 || voss == null) return;
-            if (!voss.Alive) { vossStage = 5; return; }
+            if (vossStage != 1 || voss == null) return;     // (2: the gun goes down, a scene of its own)
             float hp = voss.HealthFraction;
-            if (vossStage == 1 && hp <= 0.75f && !kataStarted) { kataStarted = true; StartCoroutine(VossKata()); }
-            if (vossStage == 1 && kataDone)
-            {
-                kataDone = false;
-                vossStage = 2;
-                nextAim = Time.time + 0.8f;
-                ShowStreetBanner("II  ·  THE GUN");
-                Say("VOSS", "Every one of them down there, you taught. I taught you.", 3.0f, HeadOf(voss));
-                ShowGun(true);
-                Sound.Play(Sfx.GunDraw, 0.9f, voss.Chest);
-            }
-            if (vossStage == 2 && !aiming && !disarming)
-            {
-                if (hp <= 0.3f) StartCoroutine(Disarm());
-                else if (Time.time >= nextAim && !hero.IsDead && !hero.CinematicLock) StartCoroutine(VossAim());
-            }
-            if (vossStage == 3 && nextStrike > Time.unscaledTime + 4f) nextStrike = Time.unscaledTime + Random.Range(1.6f, 3.6f);   // the storm on top of them
+            bool free = !hero.CinematicLock && !EndItOn && scAsk == ScAsk.None && voss.Alive;
+            // I: once, mid-duel, the blades lock (he has to be within a blade's reach of him)
+            if (!bindDone && !kataStarted && hp <= BindAt && free && hero.Style == FightStyle.Sword
+                && Mathf.Abs(hero.transform.position.x - voss.transform.position.x) < 3.2f && hero.Grounded)
+            { bindDone = true; StartCoroutine(BladeLock()); return; }
+            if (hp <= KataAt && !kataStarted && !bindOn) { kataStarted = true; StartCoroutine(VossKata()); return; }
+            // II: at a third of his health he draws the pistol, and it goes down
+            if (kataDone && hp <= GunAt && !gunIsDown && free) { StartCoroutine(GunGoesDown()); return; }
+            RoofTaunts();
         }
 
         void ShowGun(bool on)
@@ -624,235 +630,7 @@ namespace ProjectInk
         /// <summary>The muzzle: the end of the barrel (FighterFactory's pistol: z 0.17, 0.02 up).</summary>
         Vector3 VossMuzzle => vossGun != null ? vossGun.TransformPoint(new Vector3(0f, 0.02f, 0.17f)) : voss != null ? voss.Chest + Vector3.up * 0.25f : Vector3.zero;
 
-        void AimLine(bool on, float u = 0f)
-        {
-            if (aimLine == null)
-            {
-                var go = new GameObject("VossAim");
-                aimLine = go.AddComponent<LineRenderer>();
-                aimLine.positionCount = 2;
-                aimLine.useWorldSpace = true;
-                aimLine.sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.85f, 0.05f, 0.06f) };
-                aimLine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            aimLine.enabled = on && (u < 0.75f || Mathf.Repeat(Time.unscaledTime * 18f, 1f) > 0.35f);
-            if (!on) return;
-            float wdt = Mathf.Lerp(0.008f, 0.022f, u);
-            aimLine.startWidth = wdt;
-            aimLine.endWidth = wdt * 0.6f;
-            aimLine.SetPosition(0, VossMuzzle);
-            aimLine.SetPosition(1, hero.Chest + Vector3.up * 0.25f);
-        }
-
-        /// <summary>Phase II: he steps off, raises the gun, the red line finds him, and he fires. Slip it
-        /// (dodge as it goes off) or get in close while he aims and take it off him.</summary>
-        IEnumerator VossAim()
-        {
-            aiming = true;
-            voss.Puppet();
-            int d = hero.transform.position.x > voss.transform.position.x ? 1 : -1;
-            voss.SetFacing(d);
-            // a step off him first, if he's too close to aim
-            float gap = Mathf.Abs(hero.transform.position.x - voss.transform.position.x);
-            if (gap < 3.6f)
-            {
-                var v0 = voss.transform.position;
-                float tx = Mathf.Clamp(v0.x - d * (3.8f - gap), 139f, FortressPlan.RoofX1 - 0.4f);
-                // backing off, still facing him (there's no "dodge_back": it fell to "walk", forward steps while he slid
-                // up to 3.3 m backwards in 0.32 s). A quick back-pedal, 2.2 m/s; the retreat covers 0.7 m/s
-                float back = Mathf.Abs(tx - v0.x), dur = Mathf.Max(0.32f, back / 2.2f);
-                voss.PuppetPlay(Pick(voss.body, "dodge_back", "retreat", "walk"), 0.05f, Mathf.Max(1f, back / dur / 0.7f));
-                for (float t = 0f; t < dur; t += Time.deltaTime)
-                {
-                    voss.PuppetPose(Vector3.Lerp(v0, new Vector3(tx, v0.y, v0.z), t / dur));
-                    yield return null;
-                }
-            }
-            voss.PuppetPlay(Pick(voss.body, "gun_aim", "gun_idle", "idle"), 0.08f);
-            Sound.Play(Sfx.GunCock, 1f, voss.Chest);
-            gunPromptUntil = Time.unscaledTime + 1.8f;
-            float aimFor = shotsFired == 0 ? 1.7f : Random.Range(1.2f, 1.5f), t0 = 0f;
-            bool closed = false;
-            while (t0 < aimFor)
-            {
-                t0 += Time.deltaTime;
-                aimU = t0 / aimFor;
-                voss.SetFacing(hero.transform.position.x > voss.transform.position.x ? 1 : -1);
-                AimLine(true, aimU);
-                if (Mathf.Abs(hero.transform.position.x - voss.transform.position.x) < 1.5f && !hero.IsDead) { closed = true; break; }
-                yield return null;
-            }
-            AimLine(false);
-            aimU = -1f;
-            if (closed) { yield return Disarm(); aiming = false; yield break; }
-            // the shot
-            Sound.Play(Sfx.GunshotIndoor, 1f, VossMuzzle);
-            Sound.Play(Sfx.ShellCasing, 0.6f, VossMuzzle);
-            if (InkFx.Instance != null) { InkFx.Instance.ImpactFlash(0.05f); InkFx.Instance.Splash(VossMuzzle, Vector3.right * voss.Facing, 8, Color.white); }
-            if (cam != null) cam.Shake(0.12f, 0.15f);
-            shotsFired++;
-            if (hero.Invulnerable || hero.Ducking)
-            {
-                if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(200, "SLIPPED THE SHOT");
-                if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.3f, 0.35f, 0.02f, 0.2f);
-                if (InkFx.Instance != null) InkFx.Instance.Splash(hero.Chest + new Vector3(voss.Facing * 2.5f, 0.2f, 1.5f), Vector3.up, 12, new Color(0.9f, 0.9f, 0.9f));
-            }
-            else if (!hero.IsDead)
-                hero.TakeHit(new HitInfo { damage = 14f, direction = voss.Facing, knockback = 3.5f, heavy = true });
-            yield return new WaitForSeconds(0.4f);
-            if (voss != null && voss.Alive && vossStage == 2)
-            {
-                voss.PuppetRelease();
-                voss.Passive = false;
-            }
-            nextAim = Time.time + Random.Range(3.4f, 5.2f);
-            aiming = false;
-        }
-
-        /// <summary>In close: he turns the wrist, the shot goes into the sky, the gun goes off the roof.</summary>
-        IEnumerator Disarm()
-        {
-            disarming = true;
-            AimLine(false);
-            aimU = -1f;
-            hero.CinePuppet();
-            voss.Puppet();
-            int d = voss.transform.position.x > hero.transform.position.x ? 1 : -1;
-            hero.SetFacing(d);
-            voss.SetFacing(-d);
-            var vp = voss.transform.position;
-            hero.CinePose(new Vector3(vp.x - d * 0.85f, FortressPlan.RoofY, 0f));
-            hero.body.Play(Pick(hero.body, "gedan_barai", "parry", "block_high"), 0.04f);
-            voss.PuppetPlay(Pick(voss.body, "gun_aim", "gun_idle", "idle"), 0.04f);
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.2f, 1.6f, 0.02f, 0.3f);
-            Sound.Play(Sfx.SlowmoIn, 0.8f);
-            var mid = (hero.transform.position + vp) * 0.5f + Vector3.up * 1.2f;
-            // low and close on the two of them and the gun between them
-            yield return Cut(0.8f, u => Static(mid + new Vector3(-d * 0.4f, -0.7f, -1.6f), mid, 34f), 0.01f);
-            Sound.Play(Sfx.GunshotIndoor, 1f, mid + Vector3.up * 0.4f);
-            Strike(1f, 0f);
-            if (InkFx.Instance != null) InkFx.Instance.ImpactFlash(0.06f);
-            hero.body.Play(Pick(hero.body, "gyaku_zuki", "oi_zuki", "punch"), 0.03f);
-            voss.PuppetPlay(Pick(voss.body, "hit_front", "idle"), 0.03f, 0.7f);
-            Sound.Play(Sfx.PunchHeavy, 1f, mid);
-            Sound.Play(Sfx.Bone, 0.7f, mid);
-            // the gun: out of his hand, over the parapet, into the storm
-            Vector3 g0 = vossGun != null ? vossGun.position : mid;
-            if (vossGun != null) vossGun.SetParent(null, true);
-            var gv = new Vector3(d * 2.2f, 4.5f, -3.4f);
-            yield return Cut(1.6f, u => Static(g0 + new Vector3(-d * 2.4f, 0.6f, -1.2f), vossGun != null ? vossGun.position : g0, 40f), 0.02f,
-                u =>
-                {
-                    if (vossGun == null) return;
-                    float tt = u * 1.6f;
-                    vossGun.position = g0 + gv * tt + Vector3.down * 4.9f * tt * tt;
-                    vossGun.Rotate(0f, 0f, 900f * StoryDt);
-                });
-            if (vossGun != null) { Destroy(vossGun.gameObject); vossGun = null; }
-            Sound.Play(Sfx.SlowmoOut, 0.6f);
-            if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(400, "DISARMED");
-            // him: furious now
-            Say("VOSS", "...Then let's finish what I started.", 2.4f, HeadOf(voss));
-            Strike(0.9f, 0.2f);
-            yield return Cut(2.2f, u => CineCam.DollyIn(HeadOf(voss).position, new Vector3(-d * 1f, -0.15f, 0.6f), u, 2.4f, 1.5f, 30f), 0.015f);
-            vossStage = 3;
-            voss.DriverPhase = 3;
-            voss.QueueEnrage();
-            ShowStreetBanner("III  ·  THE EDGE");
-            CineOff();
-            barsPx = 0f;
-            hero.CineRelease();
-            hero.runSpeed = runSpeed;
-            voss.PuppetRelease();
-            voss.Passive = false;
-            disarming = false;
-        }
-
-        // ================================================================ the fall
-
-        IEnumerator TheFall()
-        {
-            Sound.Tension(false);
-            AimLine(false);
-            vossStage = 5;
-            if (cam != null) cam.DuelFraming(null);                         // the cutscenes from here
-            if (voss == null) yield break;
-            voss.Puppet();
-            yield return RealWait(0.4f);
-            hero.CinePuppet();
-            barsPx = 92f;
-            var edge = Roof(FortressPlan.EdgeX + 0.2f, -2.9f);
-            // the last blow drives him back to the broken end
-            var v0 = voss.transform.position;
-            if (!vossFinished) hero.CinePose(Roof(Mathf.Min(v0.x - 1.2f, FortressPlan.EdgeX - 2.2f)));      // (after THE STUDENT he stands where it left him)
-            hero.SetFacing(1);
-            voss.SetFacing(-1);
-            if (vossFinished) voss.PuppetPlay(Pick(voss.body, "retreat", "stumble_back", "idle"), 0.35f, 0.8f);   // reeling on, step by step
-            else voss.PuppetPlay(Pick(voss.body, "stagger", "hit_front", "idle"), 0.05f, 0.6f);
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.3f, 1.4f, 0.02f, 0.3f);
-            Strike(1f, 0.1f);
-            Sound.Music("storm", 0.45f, true, 2f);
-            yield return Cut(1.8f, u => Static(Roof(FortressPlan.EdgeX - 3.4f, -5.2f) + Vector3.up * 0.4f, Roof(FortressPlan.EdgeX - 0.6f, -1.6f) + Vector3.up * 1.2f, 40f), 0.02f,
-                u => voss.PuppetPose(Vector3.Lerp(v0, edge, Mathf.SmoothStep(0f, 1f, u))));
-            // over: one hand on the broken stone
-            Sound.Play(Sfx.BodyFall, 0.9f, edge);
-            Sound.Play(Sfx.Crate, 0.6f, edge);
-            // hanging off the terrace's front edge (z -3.2), facing in at the stone, his hands on its lip: the V4 hang
-            // puts the root 0.22 out from an edge and 1.6 under its top (tools/blender/v4_hang.py), x his 1.04. (He hung
-            // side on, facing along the roof, his hands in the air off the edge.)
-            var hang = new Vector3(edge.x + 0.1f, FortressPlan.RoofY - 1.6f * 1.04f, -3.2f - 0.22f * 1.04f);
-            voss.PuppetPose(hang);
-            voss.LookAtXZ(hang + Vector3.forward);
-            voss.PuppetPlay(Pick(voss.body, "hang", "idle"), 0.05f);
-            hero.CinePose(Roof(FortressPlan.EdgeX - 0.4f, -2.0f));
-            hero.LookAtXZ(hang);                                            // on his knee at the edge, turned to him below
-            hero.body.Play(Pick(hero.body, "kneel_hand", "kneel_hold", "idle"), 0.2f);
-            var vh = HeadOf(voss);
-            // high, over the edge, down at him: the drop under him, the valley's lights
-            yield return Cut(2.4f, u => Static(edge + new Vector3(-0.8f, 2.6f, 1.2f), vh.position + Vector3.down * 0.6f, 44f), 0.03f);
-            Say("VOSS", "We're the same, you and me. You know we are.", 3.2f, vh);
-            yield return Cut(3.2f, u => Static(vh.position + new Vector3(0.7f, -1.2f, -1.6f), vh.position + Vector3.up * 0.4f, 30f), 0.02f);
-            Say("VOSS", "Give me your hand, son.", 2.2f, vh);
-            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Static(edge + new Vector3(-0.8f, 2.6f, 1.2f), vh.position + Vector3.down * 0.6f, 44f))));
-            yield return ChooseFrom("REACH FOR HIM", "LET GO");
-            reached = chosen == 0;
-            if (reached)
-            {
-                // he reaches; Voss's glove comes off in his hand, empty
-                hero.body.Play(Pick(hero.body, "kneel_hand", "kneel_hold", "idle"), 0.1f);
-                Sound.Play(Sfx.Cloth, 0.8f, vh.position);
-                Say("YOU", "Take it.", 1.4f);
-                yield return Cut(1.6f, u => Static(edge + new Vector3(-0.3f, 0.9f, 0.6f), edge + Vector3.down * 0.6f, 32f), 0.02f);
-                Sound.Play(Sfx.Crate, 0.7f, edge, 0.8f);
-                Say("VOSS", "...Good boy.", 1.8f, vh);
-                yield return Cut(2.0f, u => Static(vh.position + new Vector3(0.7f, -1.2f, -1.6f), vh.position + Vector3.up * 0.4f, 30f), 0.02f);
-            }
-            else
-            {
-                Say("YOU", "No. We're not.", 1.8f);
-                yield return Cut(2.0f, u => Static(HeroHead() + new Vector3(0.6f, -0.6f, -1.0f), HeroHead(), 30f), 0.01f);
-                Say("YOU", "I came home.", 2.4f);
-                yield return Cut(2.6f, u => CineCam.DollyIn(HeroHead(), new Vector3(-0.3f, 0.2f, 1f), u, 1.5f, 1.0f, 28f), 0.01f);
-            }
-            // the lightning finds the broken parapet; the stone gives
-            Lightning(1f, 1f, 0f);
-            if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(edge + new Vector3(2f, 40f, 4f), edge + Vector3.up * 0.2f, 0.9f);
-            nextStrike = Time.unscaledTime + 4f;
-            Sound.Play(Sfx.Boom, 1f, edge);
-            Sound.Play(Sfx.Thunder, 1f, edge);
-            if (cam != null) cam.Shake(0.4f, 0.6f);
-            if (InkFx.Instance != null) { InkFx.Instance.ImpactFlash(0.1f); InkFx.Instance.Splash(edge, Vector3.up, 40, new Color(0.85f, 0.85f, 0.85f)); }
-            yield return Cut(0.9f, u => Static(Roof(FortressPlan.EdgeX - 4f, -6f) + Vector3.up * 1.0f, edge, 40f), 0.08f);
-            // he falls into the storm
-            Sound.Play(Sfx.FallScream, 1f, hang);
-            var lookFrom = edge + new Vector3(-0.4f, 2.0f, 0.6f);
-            yield return Cut(2.6f, u => Static(lookFrom, voss.transform.position, 46f), 0.03f,
-                u => { float tt = u * 2.6f; voss.PuppetPose(hang + new Vector3(0.3f * tt, -4.9f * tt * tt, -0.9f * tt)); });
-            voss.gameObject.SetActive(false);
-            // on him, in the rain, on his knees at the edge
-            hero.body.Play(Pick(hero.body, "kneel_hurt", "kneel_hand", "idle"), 0.3f);
-            yield return Cut(2.4f, u => CineCam.DronePullAway(hero.transform.position + Vector3.up * 0.7f, u, 2.2f, 7f, 0.6f, 5f, 40f), 0.03f);
-        }
+        // ================================================================ the fall: StoryRoofRace.cs (TheFall)
 
         // ================================================================ her
 
@@ -1002,26 +780,18 @@ namespace ProjectInk
                     GUI.DrawTexture(new Rect((w - iw) * 0.5f + jx, (h - ih) * 0.5f + jy, iw, ih), tex);
                 }
             }
-            if (voss != null && vossStage >= 1 && vossStage < 5 && voss.Alive)
+            if (voss != null && vossStage == 1 && voss.Alive && barsPx <= 1f)
             {
                 float bw = Mathf.Min(560f, w - 80f), x = (w - bw) * 0.5f, y = 96f;           // below the pause and ? buttons (top centre)
                 Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));
                 Fill(new Rect(x, y, bw * voss.HealthFraction, 10), new Color(0.85f, 0.85f, 0.85f));
-                foreach (float mk in new[] { 0.62f, 0.3f }) Fill(new Rect(x + bw * mk - 1, y - 3, 2, 16), new Color(0.8f, 0.06f, 0.07f));
+                foreach (float mk in new[] { KataAt, GunAt }) Fill(new Rect(x + bw * mk - 1, y - 3, 2, 16), new Color(0.8f, 0.06f, 0.07f));
                 cap.alignment = TextAnchor.MiddleCenter;
                 cap.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
-                string ph = vossStage >= 3 ? "III  ·  THE EDGE" : vossStage == 2 ? "II  ·  THE GUN" : "I  ·  THE TEACHER";
-                GUI.Label(new Rect(x, y - 30, bw, 26), Spaced("VOSS") + "     " + ph, cap);
+                GUI.Label(new Rect(x, y - 30, bw, 26), Spaced("VOSS") + "     I  ·  THE TEACHER", cap);
                 cap.alignment = TextAnchor.MiddleLeft;
             }
-            if (aimU >= 0f && Time.unscaledTime < gunPromptUntil + 1f)
-            {
-                float a = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 12f);
-                cap.alignment = TextAnchor.MiddleCenter;
-                cap.normal.textColor = new Color(1f, 0.25f, 0.25f, a);
-                GUI.Label(new Rect(0, h * 0.24f, w, 30), Application.isMobilePlatform ? "SWIPE TO SLIP THE SHOT   ·   OR GET IN CLOSE" : "DODGE TO SLIP THE SHOT   ·   OR GET IN CLOSE", cap);
-                cap.alignment = TextAnchor.MiddleLeft;
-            }
+            RoofRaceGUI(w, h);
             if (false && theEndAt > 0f && phase != Phase.End)
             {
                 float t0 = Time.unscaledTime - theEndAt;

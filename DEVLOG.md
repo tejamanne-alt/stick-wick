@@ -3525,3 +3525,76 @@ screen.
   width less 48 px a side. If it still does not fit, the letters close up, and longer text wraps. The style callout
   shrinks to fit too.
 - Compile check OK. Not run in Unity here.
+
+## 2026-11-30: Chapter 6, the last roof rebuilt: the blade-lock, the gun goes down, the race, the shot, the fall
+
+The end of the Voss fight is rebuilt (`StoryRoofRace.cs`; `StoryFinale.cs` keeps the talk, the trade, the kata and the
+dawn). The old stage II (aim lines, slip the shot, disarm) and III (the edge, END IT, THE STUDENT) are gone from the
+story. THE STUDENT stays in fight mode's table (`Finishers.Fins["voss"]`). The fall was the user's main complaint
+("at present going to fall is very bad"), so it is new from the shot onwards.
+- **I · THE TEACHER.** Voss talks through the duel about the years he trained him: the yard, his feet, Silas and the
+  hero's old blade, the book. After a blow gets through: "Your guard drops when you're angry." One line every 9 to 13
+  s, never over a prompt. A clean parry gets the storm: the white of a strike, its thunder 0.65 s later (at most one
+  every 4.5 s; a perfect parry always, a plain one half the time).
+- **The blade-lock**, once, at 88% of his health, when the two of them are within 3.2 m of each other. The blades
+  are crossed (`katana_bind` / `katana_bind_v`, a pair 1.05 m apart). MASH: PUSH, with the story's mash bar as the
+  balance. It starts at the middle and he leans in harder the longer it goes. Win it inside 5.5 s: a shove
+  (`shove` / `shoved_v`), and he's thrown off balance and open (`KatanaParried(true)`). Lose it: his shove, his cut,
+  12 damage (never the last of the hero's health). His line during it: "You still lead with your heart. I taught you
+  better."
+- **"Not yours."** `katana_discard_big` (stand-in `katana_discard`). At its release frame time drops to 0.22. A copy
+  of the katana flies off, turning over and over, out past the front edge into the rain. The camera follows it, and a
+  strike lights it. Voss's head turns after it (PuppetRig), then back to him: "...What are you doing?" "Not yours."
+- **II · THE GUN GOES DOWN**, at 35% (or on a blow that would end him first). It is staged at x 160, the lane's
+  end by the broken corner:
+  - he draws (over the hero's shoulder);
+  - the hero goes in under it; locked up, the gun arm forced up between them (arm IK), and it goes off into the sky;
+  - the wrist is smashed;
+  - one blow each throws them 3.6 m apart across the wet stone, at 0.35 time;
+  - the pistol (a free `FighterFactory` model) arcs, lands, skids and stops dead centre, still turning slowly.
+- **The standoff, about 7 s.** Both are on one knee (`race_kneel`). The score is out; there is a heartbeat and the
+  rain. The shots:
+  - a symmetrical wide, set high enough that the battlements never cut their knees: "Like the yard at Kessel. First
+    hand on it.";
+  - his eyes: "...I remember.";
+  - Voss's fingers;
+  - a raindrop onto the pistol;
+  - Maya in the doorway after a far flash, whispering "One..." "two..." (the road's thunder count);
+  - the wide again. The storm's own strikes are held off through it.
+
+  The strike right over them is GO. A tap before it is a false start: he stumbles, loses 0.42 s, and Voss goes at
+  once ("Too early. You always were.").
+- **The race.** TAP FAST at 0.45 time. Each tap adds speed, and the speed dies away between taps. Voss runs at
+  4.3 m/s, faster when he is behind and slower when he is ahead (±22%). The camera is low and between them, coming in as
+  they close; there is a track with the gun in the middle. `race_rise` is played, then its end shift, then the run.
+- **The dive, at 0.15 time.** Each root slides in so the hand meets the gun on its frame. A ring closes on the gun:
+  a tap counts after the first 0.3 s, and the window is the last 38% of the ring plus two frames. Then an insert on
+  the hands, and the winner rolls up onto one knee aiming (`race_dive_grab`'s end; its shift is applied once it has
+  played out).
+- **The dive lost.** Voss has it. SWIPE to roll (`race_dodge`); his shot sparks off the stone. The tackle
+  (`spear` / `spear_v`); the gun skids away; "Again."; a second, shorter race that can't be lost (if it goes wrong
+  anyway, Voss slips).
+- **The shot.** His place is worked out on the line from the hero to the broken lip (x 162.5, past the last
+  battlement), so the clip's spin back (`vs_shoulder_hit`, 1.6 m) ends with his heels at the edge. He gets up and
+  backs there, hands open: "Go on. I taught you that too." HOLD to aim: the sight on his left shoulder steadies over
+  1.5 s, and letting go early only says "steady it". RELEASE to fire. He is seen side on as he goes back. The cracked
+  slabs at the lip go, and he goes over. He catches the lip one-handed: the hand pinned by IK, the body dropping the
+  last 0.3 m onto the arm.
+- **The fall.**
+  - him hanging by his right hand along the wall (`vs_hang_one`, stand-in `hang`; the dead left arm hangs by IK);
+  - the pistol slipping from the hero's fingers;
+  - the hero flat on his front at the lip (`hero_edge_reach`, stand-in `prone`, his right hand on the edge by IK);
+  - the two of them: "We're the same...";
+  - from under Voss: "Give me your hand, son."
+
+  Then the choice. REACH: his hand down to the meeting point, Voss's dead arm coming up shaking; the fingers touch
+  and slide apart: "...Good boy." LET GO: "No. We're not." "I came home." Either way the lightning takes the slab
+  under his hand. Then the camera looks straight down from the lip at 0.5 time, the hero's reaching hand in the
+  foreground (in LET GO it shoots out too late), as Voss drops away into the storm-lit dark (`vs_let_go`, stand-in
+  `hang_fall`). Then the hero alone at the edge, and on to her and the dawn as before.
+- Every number that depends on the clips is in `StoryIntro.RoofClips`. Each V4 clip is guarded with `Has()` and has
+  a stand-in. Shot distances are worked out (`FitDist`) to hold everyone head to foot at 16:9 inside the bars.
+  Cameras below the roof's level are always outside the facade.
+- Test starts: 8 the duel, 11 (new, in the menu) the gun goes down, 9 the fall. Maya stays hidden in the doorway
+  throughout.
+- Compile check OK. Not run in Unity here.
