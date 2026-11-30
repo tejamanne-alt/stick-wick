@@ -131,14 +131,7 @@ namespace ProjectInk
             {
                 mWalkie = MakeWalkie("MayaWalkie");
                 WoHold(mWalkie, mFree.hand);
-                var pip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                Destroy(pip.GetComponent<Collider>());
-                pip.name = "Pip";
-                pip.transform.SetParent(mWalkie, false);
-                pip.transform.localPosition = new Vector3(0.018f, 0.12f, -0.02f);
-                pip.transform.localScale = Vector3.one * 0.014f;
-                pip.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.9f, 0.05f, 0.06f) };
-                mPip = pip.transform;
+                mPip = WalkiePip(mWalkie, 0.011f);        // in the status LED's bezel; big enough to read in the long take
             }
             if (hFree.hand != null)
             {

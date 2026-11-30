@@ -35,6 +35,13 @@ namespace ProjectInk.EditorTools
             var swapF = new List<Material>();
             var glass = PrototypeBuilder.Mat("RoadWindscreen", "Sprites/Default", new Color(0.75f, 0.8f, 0.85f, 0.07f));
             var cityLights = PrototypeBuilder.Mat("RoadCityLights", "Unlit/Color", new Color(0.92f, 0.92f, 0.9f));
+            // the car's glass: dark, half see-through from outside (a camera on the bonnet films the cabin through the
+            // windscreen), gone from inside (Unlit/Transparent culls its back faces)
+            var tint = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            var tpx = new Color[16];
+            for (int i = 0; i < 16; i++) tpx[i] = new Color(0.02f, 0.024f, 0.03f, 0.5f);
+            tint.SetPixels(tpx); tint.Apply();
+            var carGlass = EnvironmentBuilder.TexMat("RoadCarGlass", "Unlit/Transparent", EnvironmentBuilder.SaveTex("RoadCarGlassTint", tint, TextureWrapMode.Clamp), Vector2.one);
             foreach (var r in set.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -42,6 +49,7 @@ namespace ProjectInk.EditorTools
                 string n = r.gameObject.name;
                 Material m;
                 if (n == "Windscreen") m = glass;
+                else if (n == "RoadCarGlass") m = carGlass;
                 else if (n == "RoadCityLights") m = cityLights;
                 else
                 {
@@ -68,51 +76,123 @@ namespace ProjectInk.EditorTools
                 return null;
             }
 
-            // the interior: parked at InteriorOrigin; the wipers get clean pivots (identity, on the spindle)
-            // so the story can turn them: wiper.localRotation = Quaternion.AngleAxis(a, RoadPlan.WiperAxis)
-            var cab = Find("CarInterior");
-            foreach (var wn in new[] { "WiperL", "WiperR" })
+            // the car: clean pivots (whatever axes the import gave the meshes), so the story drives it nose first and
+            // turns its parts about their own axes. RoadCar (on the road, +x its nose, +z its left) > RoadCarBody (on
+            // its springs: it rolls and pitches) > the body's mesh, the cabin and the headlights; the wheels hang off
+            // RoadCar: RoadCarWheelXX (the front pair steer about y) > RoadCarWheelXX_Spin (they roll about z) > mesh.
+            // (Setting a rotation on the imported mesh itself threw away the import's axis conversion: the car went
+            // up the hill lying on its side, nose back.) All of it is set up at rest at the stop, facing +x.
+            Transform Pivot(string name, Vector3 at, Transform parent)
             {
-                var w = Find(wn);
-                if (w == null) continue;
-                var pivot = new GameObject(wn).transform;
-                pivot.SetParent(room, false);
-                pivot.position = w.position;
-                pivot.rotation = Quaternion.identity;
-                if (cab != null) pivot.SetParent(cab, true);
-                w.name = wn + "_Mesh";
-                w.SetParent(pivot, true);
+                var t = new GameObject(name).transform;
+                t.SetParent(parent != null ? parent : room, false);
+                t.position = at;
+                t.rotation = Quaternion.identity;
+                return t;
+            }
+            Transform carPivot = null, bodyPivot = null;
+            var carMesh = Find("RoadCar");
+            if (carMesh != null)
+            {
+                carMesh.name = "RoadCar_Mesh";
+                carPivot = Pivot("RoadCar", RoadPlan.CarStop, room);
+                bodyPivot = Pivot("RoadCarBody", RoadPlan.CarStop, carPivot);
+                carMesh.SetParent(bodyPivot, true);
+                var carGlassT = Find("RoadCarGlass");
+                if (carGlassT != null) carGlassT.SetParent(bodyPivot, true);
+                foreach (var wn in new[] { "FL", "FR", "RL", "RR" })
+                {
+                    var w = Find("RoadCarWheel" + wn);
+                    if (w == null) continue;
+                    w.name = "RoadCarWheel" + wn + "_Mesh";
+                    var steer = Pivot("RoadCarWheel" + wn, w.position, carPivot);       // the mesh's origin is its hub
+                    var spin = Pivot("RoadCarWheel" + wn + "_Spin", w.position, steer);
+                    w.SetParent(spin, true);
+                }
+            }
+            // the cabin rides in the body (filmed where the car is): its pivot at InteriorOrigin while it is set up, the
+            // wipers on clean pivots on their spindles (wiper.localRotation = Quaternion.AngleAxis(a, RoadPlan.WiperAxis)),
+            // the windscreen glass with it; then the whole cabin into the body at the car's origin
+            var cabMesh = Find("CarInterior");
+            if (cabMesh != null)
+            {
+                cabMesh.name = "CarInterior_Mesh";
+                var cab = Pivot("CarInterior", RoadPlan.InteriorOrigin, room);
+                foreach (var wn in new[] { "WiperL", "WiperR" })
+                {
+                    var w = Find(wn);
+                    if (w == null) continue;
+                    var pivot = Pivot(wn, w.position, cab);
+                    w.name = wn + "_Mesh";
+                    w.SetParent(pivot, true);
+                }
+                cabMesh.SetParent(cab, true);
+                if (bodyPivot != null)
+                {
+                    cab.SetParent(bodyPivot, false);
+                    cab.localPosition = Vector3.zero;
+                    cab.localRotation = Quaternion.identity;
+                }
             }
 
-            // the car outside: its headlights (beams and the pool on the road ahead), children of RoadCar,
-            // set up while it stands at the stop facing +x
-            var car = Find("RoadCar");
-            if (car != null)
+            var beamTex = EnvironmentBuilder.SaveTex("RoadBeam", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
+            var glowTex = EnvironmentBuilder.SaveTex("RoadGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
+            // the headlights, in the body: a beam from each lamp (three planes round its axis, so it reads from any
+            // side: from above, from behind, from the front), the lamps' glare, the long pool they throw up the road
+            if (bodyPivot != null)
             {
-                var beamTex = EnvironmentBuilder.SaveTex("RoadBeam", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
-                var glowTex = EnvironmentBuilder.SaveTex("RoadGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
-                var beamMat = EnvironmentBuilder.TexMat("RoadHeadBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.3f, 0.3f, 0.3f, 0.5f));
+                var beamMat = EnvironmentBuilder.TexMat("RoadHeadBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.26f, 0.26f, 0.26f, 0.5f));
                 var lampMat = EnvironmentBuilder.TexMat("RoadHeadGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.6f, 0.6f, 0.6f, 0.5f));
-                var poolMat = EnvironmentBuilder.TexMat("RoadHeadPool", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.22f, 0.22f, 0.22f, 0.5f));
+                var poolMat = EnvironmentBuilder.TexMat("RoadHeadPool", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.46f, 0.46f, 0.46f, 0.5f));
                 var lights = new GameObject("Headlights").transform;
-                lights.SetParent(room, false);
-                lights.position = car.position;
-                lights.rotation = Quaternion.identity;
+                lights.SetParent(bodyPivot, false);
                 foreach (float side in new[] { 1f, -1f })
                 {
                     var lamp = RoadPlan.HeadlampLocal; lamp.z *= side;
                     string nm = side > 0f ? "HeadlightL" : "HeadlightR";
-                    var beam = BeamMesh(lights, nm, 22f, 0.25f, 6.5f, beamMat);
+                    var beam = BeamMesh(lights, nm, 22f, 0.25f, 6.5f, beamMat, 3);
                     beam.localPosition = lamp;
                     beam.localRotation = Quaternion.Euler(0f, 0f, -3f);
                     var glow = StoryBuilder.Quad(lights, nm + "Glow", Vector3.zero, new Vector2(0.9f, 0.6f), lampMat);
                     glow.localPosition = lamp + new Vector3(0.05f, 0f, 0f);
                     glow.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 }
-                var pool = StoryBuilder.Quad(lights, "HeadlightPool", Vector3.zero, new Vector2(16f, 6f), poolMat);
-                pool.localPosition = new Vector3(11f, 0.05f, 0f);
+                var pool = StoryBuilder.Quad(lights, "HeadlightPool", Vector3.zero, new Vector2(26f, 8f), poolMat);
+                pool.localPosition = new Vector3(14f, 0.06f, 0f);
                 pool.localRotation = Quaternion.Euler(90f, 0f, 0f);
-                lights.SetParent(car, true);               // rides with the car (whatever the import's axes)
+            }
+
+            // the fortress, readable from the hill: a beam down the face from each floodlight on its walls ("floodlights
+            // on every wall"), two searchlights up on the keep and the tower combing the cloud (StoryRoad sweeps
+            // "Searchlight0/1" about their local z), and the storm's glow behind it, so it stands black against the sky
+            {
+                var fortBeam = EnvironmentBuilder.TexMat("RoadWallFloodBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.12f, 0.12f, 0.12f, 0.5f));
+                var searchBeam = EnvironmentBuilder.TexMat("RoadSearchBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.14f, 0.14f, 0.15f, 0.5f));
+                var fortGlow = EnvironmentBuilder.TexMat("RoadWallFloodGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.5f, 0.5f, 0.5f, 0.5f));
+                var stormMat = EnvironmentBuilder.TexMat("RoadStormGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.3f, 0.3f, 0.32f, 0.5f));
+                var fort = new GameObject("FortressLights").transform;
+                fort.SetParent(env, false);
+                for (int i = 0; i < RoadPlan.WallFloods.Length; i++)
+                {
+                    var b = BeamMesh(fort, "WallFloodBeam" + i, 24f, 0.5f, 9f, fortBeam, 3);
+                    b.position = RoadPlan.WallFloods[i];
+                    b.rotation = Quaternion.FromToRotation(Vector3.right, RoadPlan.WallFloodAim.normalized);
+                    var g = StoryBuilder.Quad(fort, "WallFloodGlow" + i, RoadPlan.WallFloods[i] + new Vector3(0f, 0f, -0.3f), new Vector2(2.6f, 2.6f), fortGlow);
+                    g.rotation = Quaternion.identity;
+                }
+                for (int i = 0; i < RoadPlan.Searchlights.Length; i++)
+                {
+                    var pivot = new GameObject("Searchlight" + i).transform;
+                    pivot.SetParent(fort, false);
+                    pivot.position = RoadPlan.Searchlights[i];
+                    pivot.rotation = Quaternion.identity;
+                    var b = BeamMesh(pivot, "SearchBeam" + i, 140f, 0.8f, 16f, searchBeam, 3);
+                    b.localPosition = Vector3.zero;
+                    b.localRotation = Quaternion.identity;                     // along the pivot's +x; StoryRoad turns it up
+                    pivot.localRotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 60f);   // up over the valley (StoryRoad sweeps it)
+                }
+                var storm = StoryBuilder.Quad(fort, "StormGlow", new Vector3(186f, 34f, 6f), new Vector2(210f, 120f), stormMat);
+                storm.rotation = Quaternion.Euler(0f, 90f, 0f);                // facing back down the road (-x)
             }
 
             // the floor where people stand: the top road and the stop (the climb below has no floor: the
@@ -135,13 +215,17 @@ namespace ProjectInk.EditorTools
             // the floodlights' cones (the stop, the cliff road), mist on the top and low cloud on the hill
             var coneTex = EnvironmentBuilder.SaveTex("RoadCone", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
             var glowT = EnvironmentBuilder.SaveTex("RoadFloodGlowTex", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
-            var coneMat = EnvironmentBuilder.TexMat("RoadFloodCone", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.36f, 0.36f, 0.36f, 0.5f));
+            var coneMat = EnvironmentBuilder.TexMat("RoadFloodCone", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.16f, 0.16f, 0.16f, 0.5f));
             var fglowMat = EnvironmentBuilder.TexMat("RoadFloodGlow", "Legacy Shaders/Particles/Additive", glowT, Vector2.one, new Color(0.6f, 0.6f, 0.6f, 0.5f));
             var floods = new GameObject("Floodlights").transform;
             floods.SetParent(env, false);
-            foreach (var (pos, nm) in new[] { (RoadPlan.StopFloodlight, "Stop"), (new Vector3(38f, 5.9f, 1.4f), "Road") })
+            foreach (var (pos, aim, nm) in new[] { (RoadPlan.StopFloodlight, new Vector3(RoadPlan.CarStop.x, 0f, RoadPlan.CarStop.z - 0.6f), "Stop"),
+                                                   (new Vector3(38f, 5.9f, 1.4f), new Vector3(34f, 0f, -1.5f), "Road") })
             {
-                StoryBuilder.Quad(floods, "FloodCone_" + nm, new Vector3(pos.x - 1.2f, pos.y * 0.5f, pos.z - 2.2f), new Vector2(pos.y * 0.95f, pos.y), coneMat);
+                var head = pos + new Vector3(0f, -0.15f, -0.75f);
+                var cone = BeamMesh(floods, "FloodCone_" + nm, Vector3.Distance(head, aim) * 1.05f, 0.6f, pos.y * 1.1f, coneMat, 3);
+                cone.position = head;
+                cone.rotation = Quaternion.FromToRotation(Vector3.right, (aim - head).normalized);
                 StoryBuilder.Quad(floods, "FloodGlow_" + nm, new Vector3(pos.x, pos.y - 0.1f, pos.z - 0.9f), new Vector2(2.0f, 2.0f), fglowMat);
             }
             var hazeMat = EnvironmentBuilder.TexMat("RoadMist", "Sprites/Default", null, Vector2.one, Color.white);
@@ -159,16 +243,19 @@ namespace ProjectInk.EditorTools
             heroStart = RoadPlan.GetOutSpot;
         }
 
-        /// <summary>A headlight's beam: two crossed quads from a narrow end at the lamp to a wide end
-        /// `length` ahead along local +x, bright at the lamp (the cone texture, its tip up).</summary>
-        static Transform BeamMesh(Transform parent, string name, float length, float w0, float w1, Material m)
+        /// <summary>A beam of light: `planes` quads crossed round local +x, from a narrow end at the lamp to a wide
+        /// end `length` along it, bright at the lamp (the cone texture, its tip up). Three planes read as a beam
+        /// from any side; two (a cross) go flat seen along them.</summary>
+        static Transform BeamMesh(Transform parent, string name, float length, float w0, float w1, Material m, int planes = 2)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var mesh = new Mesh { name = name };
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
-            foreach (var axis in new[] { Vector3.up, Vector3.forward })
+            for (int pl = 0; pl < planes; pl++)
             {
+                float a = Mathf.PI * pl / planes;
+                var axis = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a));
                 int k = v.Count;
                 v.Add(-axis * w0 * 0.5f); v.Add(axis * w0 * 0.5f);
                 v.Add(axis * w1 * 0.5f + Vector3.right * length); v.Add(-axis * w1 * 0.5f + Vector3.right * length);

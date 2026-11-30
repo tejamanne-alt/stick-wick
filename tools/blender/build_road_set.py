@@ -9,11 +9,21 @@ storm building. No fighting: a cinematic set.
                   F1, x -8..52): the floodlit spot where he stops and gets out (x -9), the gang's truck,
                   the road's floodlight, the rock stair; the fortress above (its own builders, so it is
                   the same fortress), lit windows, floodlights on every wall, men on the battlements
-  THE CAR         RoadCar: the Handler's black saloon (the Driver's model, detailed) with its lamps lit;
-                  CarInterior: the cabin from inside (right-hand drive): glowing dials, the wheel, gear
-                  stick, handbrake, stitched seats, the empty passenger seat, mirror, visors, door cards;
+  THE CAR         RoadCar: the Handler's black saloon (the Driver's model, detailed) with its lamps lit, its
+                  cabin opened (no flat faces across it at the waist: the cabin rides inside it in the game),
+                  night-dull chrome and dim tail lamps (so its back never reads as its front);
+                  RoadCarWheelFL/FR/RL/RR: the wheels, each its own object with its origin on its hub, a
+                  block tread (they roll and the front pair steer); RoadCarGlass: the glasshouse, not baked
+                  (the game makes it dark see-through glass: a camera on the bonnet films through it);
+                  CarInterior: the cabin from inside (right-hand drive), toned so the black figure reads:
+                  pale cloth seats and headliner, an ivory wheel rim, glowing dials, the gear stick, handbrake,
+                  the empty passenger seat, mirror, visors, door cards;
                   WiperL / WiperR (separate, their origins on their spindles: they sweep);
                   Windscreen (not baked: the game's rain runs on it)
+  ROADSIDE        RoadSide: cat's eyes down the centre line, kilometre stones, rockfall warnings, a shrine
+                  with two candles on the outside of the second hairpin; RoadTrees: storm-bent pines, and a
+                  dense band of them up the slope over the last leg and the top road (it was a bare pale slab
+                  beside every view of the fortress)
 
 Two bakes of every lit part: the storm night, and lit by a strike (_Lightning) for LightningSwap.
 The car path (the left lane up the hairpins to the stop) goes to Assets/Scripts/Level/RoadPlan.cs.
@@ -22,6 +32,10 @@ The car path (the left lane up the hairpins to the stop) goes to Assets/Scripts/
     /home/user/.venv-blender/bin/python tools/blender/build_road_set.py --preview       # shots, no bake
     /home/user/.venv-blender/bin/python tools/blender/build_road_set.py --lightning-preview
     /home/user/.venv-blender/bin/python tools/blender/build_road_set.py --write-plan    # RoadPlan.cs only
+    /home/user/.venv-blender/bin/python tools/blender/build_road_set.py --only=RoadCar,RoadCarWheel*   # re-bake some parts
+        (the others keep their bakes: the geometry is built from fixed random streams and unwrapped the same way)
+
+The chapter's shots, rendered from this set as the game shows it: tools/blender/road_shots.py.
 
 Coordinates: Blender X = Unity x, Blender Y = Unity z (depth), Blender Z = Unity y (up). Metres."""
 import math
@@ -232,7 +246,7 @@ def terrain_z(x, y):
 def mats():
     M = FB.M_()
     K.car_materials(M)
-    S.TONE.update({"RoadLine": 0.62, "Barrier": 0.42, "BarrierPost": 0.12, "Delineator": 0.6, "SignWhite": 0.72,
+    S.TONE.update({"RoadLine": 0.78, "Barrier": 0.42, "BarrierPost": 0.12, "Delineator": 0.6, "SignWhite": 0.72,
                    "SignBlack": 0.015, "Reflector": 0.9, "HutConcrete": 0.3})
     M["asphalt"] = K.mottled("RoadAsphalt", 0.055, 0.28, scale=0.35, var=0.45)
     M["gravel"] = K.mottled("RoadGravel", 0.13, 0.95, scale=4.0, var=0.5)
@@ -241,7 +255,7 @@ def mats():
     M["cut_x"] = K.strata_rock("HillCut", 0.24, "xz")
     M["cut_y"] = K.strata_rock("HillCut", 0.24, "yz")
     M["rock"] = K.strata_rock("RoadRock", 0.22, "xz")
-    M["line"] = S.mat("RoadLine", (0.62, 0.62, 0.62), 0.5)
+    M["line"] = S.mat("RoadLine", (0.78, 0.78, 0.78), 0.5)
     M["barrier"] = S.mat("Barrier", (0.42, 0.42, 0.42), 0.32, metal=0.7)
     M["barrier_post"] = S.mat("BarrierPost", (0.12, 0.12, 0.12), 0.5, metal=0.5)
     M["delin"] = S.mat("Delineator", (0.6, 0.6, 0.6), 0.6)
@@ -252,11 +266,27 @@ def mats():
     M["bark"] = D.flat("PineBark", 0.07)
     M["cloud"] = K.mottled("StormCloud", 0.11, 1.0, scale=0.04, var=0.55)
     M["cloud_low"] = K.mottled("ValleyCloud", 0.16, 1.0, scale=0.05, var=0.5)
-    M["sky"] = K.grad_sky("RoadSkyGrad", -140.0, 160.0, [(0.0, 0.09), (0.2, 0.06), (0.45, 0.03), (1.0, 0.012)], 1.0)
+    M["sky"] = K.grad_sky("RoadSkyGrad", -140.0, 160.0, [(0.0, 0.10), (0.38, 0.11), (0.5, 0.075), (0.62, 0.04), (1.0, 0.014)], 1.0)
     M["city_light"] = S.mat("CityLight", (1, 1, 1), 0.5, emit=(1, 1, 1), strength=14.0)
     M["flood_lens"] = D.flat("RoadFlood", 1.0, emit=40.0)
     M["sentry"] = D.flat("Sentry", 0.01, rough=0.9)
     M["bake_ground"] = D.flat("BakeGround", 0.06)
+    # the cabin, toned for the story's ink-black figure: he reads against pale cloth, a pale headliner and an
+    # ivory wheel rim (his hands on it); the dash stays dark, so the windscreen's view is clean over it
+    M["seat_cloth"] = K.mottled("RoadSeatCloth", 0.26, 0.95, scale=40.0, var=0.2)
+    M["door_card"] = K.mottled("RoadDoorCard", 0.17, 0.8, scale=35.0, var=0.2)
+    M["headliner"] = K.mottled("RoadHeadliner", 0.55, 0.95, scale=50.0, var=0.08)
+    M["trim"] = S.mat("RoadInteriorTrim", (0.12, 0.12, 0.12), 0.7)
+    M["carpet"] = K.mottled("RoadCarpet", 0.07, 1.0, scale=60.0, var=0.3)
+    M["wheel_rim"] = S.mat("RoadWheelIvory", (0.60, 0.58, 0.52), 0.35)
+    M["stitch"] = S.mat("RoadStitch", (0.42, 0.42, 0.42), 0.9)
+    # the tail lamps glow a dim grey and the chrome is night-dull: baked bright, the lamps, their chrome surrounds
+    # and the bumper blades made the car's back read as its front (it seemed to face you from behind)
+    M["road_tail"] = S.mat("RoadTailLamp", (0.12, 0.12, 0.12), 0.3, emit=(1, 1, 1), strength=0.12)
+    M["chrome"] = S.mat("RoadChrome", (0.30, 0.30, 0.30), 0.3, metal=0.85)
+    M["road_car_glass"] = S.mat("RoadCarGlass", (0.02, 0.022, 0.025), 0.05, metal=0.2)
+    M["stud"] = S.mat("RoadStud", (1, 1, 1), 0.3, emit=(1, 1, 1), strength=3.0)
+    M["candle"] = S.mat("ShrineCandle", (1, 1, 1), 0.5, emit=(1, 1, 1), strength=8.0)
     return M
 
 
@@ -532,6 +562,81 @@ def _nearest_base(run, c):
     return p + left * ds * (FLAT - 0.15) + Vector((0, 0, 0.45))
 
 
+# ---------------------------------------------------------------- RoadSide: what makes the road read at night
+
+def build_roadside(coll, M):
+    """Cat's eyes down the centre line (they glow in the headlights' direction: a dotted line of light
+    tracing the bends from the windscreen and from above), kilometre stones on the high side, rockfall
+    warnings on the cuttings, and a roadside shrine with two candles on the outside of the second
+    hairpin. Its own random stream, so the rest of the set (and its bakes) is untouched."""
+    g = S.Group("RoadSide")
+    rr = random.Random(5150)
+    fr = frames_at(every=1)
+    last = -1e9
+    for (p, left, u, s_, i) in fr:
+        if p.x > X_STOP + 2 or s_ - last < 9.0:
+            continue
+        last = s_
+        T = Vector((left.y, -left.x, 0))
+        yaw = math.degrees(math.atan2(T.y, T.x))
+        c = p + Vector((0, 0, 0.03))
+        g.box(tuple(c), (0.16, 0.12, 0.03), M["barrier_post"], rot=(0, 0, yaw))          # the rubber housing
+        for sgn in (-1, 1):                                                            # a lens each way
+            q = c + T * (sgn * 0.075) + Vector((0, 0, 0.008))
+            g.box(tuple(q), (0.012, 0.08, 0.022), M["stud"], rot=(0, 0, yaw))
+    # kilometre stones on the high side, every 100 m of the climb: white, a black cap, the number
+    n = 0
+    for (p, left, u, s_, i) in frames_at(every=1):
+        if p.x > -8 or s_ < 30.0 or int(s_ // 100) == n:
+            continue
+        n = int(s_ // 100)
+        ds = -downhill(p, left)
+        b = p + left * ds * (FLAT - 0.35)
+        T = Vector((left.y, -left.x, 0))
+        yaw = math.degrees(math.atan2(left.y, left.x))
+        g.box((b.x, b.y, p.z + 0.22), (0.22, 0.34, 0.5), M["sign_white"], rot=(0, 0, yaw))
+        g.cyl((b.x, b.y, p.z + 0.47), 0.17, 0.22, M["sign_white"], rot=(0, 90, yaw), n=14)
+        g.box((b.x, b.y, p.z + 0.60), (0.24, 0.36, 0.07), M["sign_black"], rot=(0, 0, yaw))
+        Mt = K.frame_m(b - left * ds * 0.115 + Vector((0, 0, 0.33)), T * (1 if ds > 0 else -1), (0, 0, 1))
+        K.text(g, str(n + 2), Mt, 0.16, M["sign_black"], extrude=0.004)
+    # rockfall warnings where the cuttings are tallest (a triangle: rocks tumbling off a slope)
+    for (x_s, k) in ((-110.0, 1), (-60.0, 3)):
+        y = LEG_Y[k] + (FLAT + 0.5) * (1 if k % 2 == 1 else -1) * -1
+        z = leg_z(k, x_s)
+        g.cyl((x_s, y, z + 1.0), 0.04, 2.2, M["barrier_post"], n=8)
+        tg = S.Group("tmp")
+        tri = [(-0.5, 0.0), (0.5, 0.0), (0.0, 0.87)]
+        tg.prism(tri, -0.015, 0.015, M["sign_black"])
+        tg.prism([(a * 0.8, b * 0.8 + 0.07) for a, b in tri], -0.025, 0.025, M["sign_white"])
+        tg.beam((-0.25, 0.03, 0.16), (0.18, 0.03, 0.46), 0.05, 0.01, M["sign_black"])            # the slope
+        for (bx, bz, r) in ((-0.06, 0.40, 0.045), (0.04, 0.30, 0.035), (0.12, 0.2, 0.03)):
+            tg.box((bx, 0.03, bz), (r * 2, 0.01, r * 2), M["sign_black"], rot=(0, 30, 0))
+        Lt = K.Local(g, Matrix.Translation((x_s, y, z + 2.0)) @ Matrix.Rotation(math.radians(90 if k % 2 else -90), 4, "Z"))
+        Lt.absorb(tg)
+    # the shrine on the outside of the second hairpin: a stone pillar, a little roofed niche, a cross,
+    # two candles burning in jars, a wreath (somebody went over here)
+    cx, cy = XL - (R_HP + FLAT + 1.4), LEG_Y[1] + R_HP
+    cz = terrain_z(cx, cy)
+    zc = leg_z(1, XL) + 0.5 * (leg_z(2, XL) - leg_z(1, XL))
+    cz = max(cz, zc - 0.4)
+    g.box((cx, cy, cz + 0.55), (0.42, 0.42, 1.2), M["stone"])
+    g.box((cx, cy, cz + 1.25), (0.56, 0.56, 0.12), M["stone_dark"])
+    g.box((cx + 0.02, cy, cz + 1.55), (0.36, 0.5, 0.5), M["stone"])
+    g.box((cx + 0.12, cy, cz + 1.52), (0.2, 0.36, 0.36), M["sign_black"])                   # the niche's dark
+    for sgn in (-1, 1):                                                                    # the little roof
+        g.box((cx + 0.02, cy + sgn * 0.17, cz + 1.88), (0.5, 0.42, 0.05), M["stone_dark"], rot=(sgn * 38, 0, 0))
+    g.box((cx + 0.02, cy, cz + 2.12), (0.03, 0.03, 0.3), M["iron"])                          # the cross
+    g.box((cx + 0.02, cy, cz + 2.18), (0.03, 0.18, 0.03), M["iron"])
+    for dy in (-0.09, 0.09):                                                               # the candles, in their jars
+        g.cyl((cx + 0.15, cy + dy, cz + 1.40), 0.035, 0.09, M["glass"] if "glass" in M else M["sign_white"], n=10)
+        g.cyl((cx + 0.15, cy + dy, cz + 1.44), 0.012, 0.04, M["candle"], n=8)
+    K.ball(g, (cx + 0.24, cy, cz + 1.0), 0.16, M["needles"], sub=1, squash=(0.4, 1.0, 1.0))  # the wreath
+    for k in range(6):                                                                     # stones heaped at its foot
+        a = k / 6 * math.tau
+        K.ball(g, (cx + math.cos(a) * 0.38, cy + math.sin(a) * 0.38, cz + 0.06), rr.uniform(0.08, 0.14), M["stone"], sub=1, jitter=0.3, seed=k)
+    return g.finish(coll)
+
+
 # ---------------------------------------------------------------- RoadTrees: storm-bent pines
 
 def bent_pine(g, x, y, z, h, M, dead=False):
@@ -559,6 +664,7 @@ def bent_pine(g, x, y, z, h, M, dead=False):
 
 
 def build_trees(coll, M):
+    global rnd
     g = S.Group("RoadTrees")
     n = 0
     tries = 0
@@ -575,6 +681,24 @@ def build_trees(coll, M):
         z = terrain_z(x, y)
         bent_pine(g, x, y, z, rnd.uniform(6.0, 12.0), M, dead=rnd.random() < 0.06)
         n += 1
+    # a dense band of pines up the slope over the last leg and the top road: from the road looking at the
+    # fortress that slope was a bare, pale slab filling half the frame; now it is a dark wooded hillside, and the
+    # fortress and the floodlit road stand out from it (its own random stream: the rest of the set is unchanged)
+    keep, rnd = rnd, random.Random(4242)
+    try:
+        m = 0
+        for _ in range(3000):
+            if m >= 240:
+                break
+            x, y = rnd.uniform(-122.0, 42.0), rnd.uniform(5.0, 34.0)
+            if KD.find((x, y, 0))[2] < FLAT + 3.0 or (x > -16 and y < 8.5):
+                continue
+            if rnd.random() < 0.18 * (y - 5.0) / 29.0:
+                continue                                                            # thinning towards the skyline
+            bent_pine(g, x, y, terrain_z(x, y), rnd.uniform(7.0, 13.0), M, dead=rnd.random() < 0.05)
+            m += 1
+    finally:
+        rnd = keep
     return g.finish(coll)
 
 
@@ -636,6 +760,10 @@ def build_top(coll, M):
 
 # ---------------------------------------------------------------- RoadFortress: the fortress above
 
+WALL_FLOODS = ((56.0, -3.0, UP + 3.6), (64.0, -1.2, UP + 11.4), (74.0, -1.2, UP + 11.4), (84.0, -3.0, UP + 3.6), (96.0, -5.2, UP + 0.6),
+               (112.0, -5.2, UP + 0.6), (126.0, -5.2, UP + 0.6), (134.0, -3.2, UP + 10.0), (160.0, -3.2, UP + 10.0))
+SEARCHLIGHTS = ((FB.TOWER_X - 4.0, 5.0, UP + 21.0), (115.0, 18.6, UP + 30.0))
+
 def build_fortress(coll, M):
     """The fortress itself, from build_fortress_set's own builders (so it is the same fortress the
     next chapter plays in), joined into one object, plus floodlights on every wall and the sentries."""
@@ -654,9 +782,7 @@ def build_fortress(coll, M):
         bpy.data.objects.remove(ob)
         bpy.data.meshes.remove(old)
     # floodlights along the walls, aimed down the face at the road
-    for (fx, fy, fz) in ((56.0, -3.0, UP + 3.6), (64.0, -1.2, UP + 11.4), (74.0, -1.2, UP + 11.4), (84.0, -3.0, UP + 3.6), (96.0, -5.2, UP + 0.6),
-                         (112.0, -5.2, UP + 0.6), (126.0, -5.2, UP + 0.6), (134.0, -3.2, UP + 10.0), (160.0, -3.2, UP + 10.0),
-                         (FB.TOWER_X - 4.0, 5.0, UP + 21.0), (115.0, 18.6, UP + 30.0)):
+    for (fx, fy, fz) in WALL_FLOODS + SEARCHLIGHTS:
         g.box((fx, fy + 0.2, fz), (0.8, 0.45, 0.38), M["iron"], rot=(30, 0, 0))
         g.box((fx, fy - 0.04, fz - 0.12), (0.62, 0.04, 0.26), M["flood_lens"], rot=(30, 0, 0))
         g.beam((fx, fy + 0.5, fz + 0.3), (fx, fy + 0.25, fz), 0.05, 0.05, M["iron"])
@@ -750,10 +876,63 @@ SCREEN_UP = (Vector((K.SCREEN_TOP[0], 0, K.SCREEN_TOP[1])) - Vector((K.SCREEN_BA
 SCREEN_N = Vector((SCREEN_UP.z, 0, -SCREEN_UP.x))
 
 
+WHEELS = (("FL", K.WHEEL_X, K.WHEEL_Y), ("FR", K.WHEEL_X, -K.WHEEL_Y), ("RL", -K.WHEEL_X, K.WHEEL_Y), ("RR", -K.WHEEL_X, -K.WHEEL_Y))
+
+
+def build_wheels(coll, M):
+    """RoadCarWheelFL/FR/RL/RR: the car's wheels, each its own object with its origin on its hub (the
+    story turns them: they roll, and the front pair steer), in the car's frame (+x forward, +y its left)."""
+    out = []
+    for name, x, y in WHEELS:
+        gw = S.Group("RoadCarWheel" + name)
+        hub = (x, y, K.WHEEL_R)
+        K.car_wheel_only(K.Local(gw, Matrix.Translation(hub)), M, 1 if y > 0 else -1, M["tyre"], M["wheel_trim"])
+        out.append(K.finish_at(gw, coll, hub))
+    return out
+
+
+def split_by_material(ob, mat_name, name):
+    """Move the faces of one material out of `ob` into an object of their own (same origin)."""
+    import bmesh
+    me2 = ob.data.copy()
+    me2.name = name
+    idx = [i for i, m in enumerate(ob.data.materials) if m is not None and m.name == mat_name]
+    for me, keep in ((ob.data, False), (me2, True)):
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        dead = [f for f in bm.faces if (f.material_index in idx) != keep]
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+    out = bpy.data.objects.new(name, me2)
+    ob.users_collection[0].objects.link(out)
+    out.matrix_world = ob.matrix_world.copy()
+    return out
+
+
+def open_cabin(ob, z_min, half, x0, x1):
+    """Take out the flat faces a closed loft puts across the car at its waist (the body's top, the glasshouse's
+    floor): the cabin rides inside this car, and from in there they were a black floor through it at the belt."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    dead = [f for f in bm.faces if abs(f.normal.z) > 0.9 and all(v.co.z > z_min and abs(v.co.y) < half and x0 <= v.co.x <= x1 for v in f.verts)]
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+    return len(dead)
+
+
 def build_car(coll, M):
     g = S.Group("RoadCar")
-    K.saloon(g, M, (0, 0, 0), 0.0, M["car_black"], M["head_lamp"])
+    K.saloon(g, M, (0, 0, 0), 0.0, M["car_black"], M["head_lamp"], wheels=False, glass=M["road_car_glass"], tail=M["road_tail"])
     car = g.finish(coll)
+    # the glasshouse on its own (not baked: RoadBuilder makes it dark see-through glass, so a camera on the
+    # bonnet films the two of them through the windscreen, and the cabin shows faintly from outside)
+    car_glass = split_by_material(car, "RoadCarGlass", "RoadCarGlass")
+    n = open_cabin(car, 0.85, 0.62 * K.CAR_HALF_W + 0.02, -1.65, 0.65) + open_cabin(car_glass, 0.9, K.CAR_HALF_W, -1.8, 0.8)
+    print("  opened the cabin:", n, "faces")
     gi = S.Group("CarInterior")
     K.interior(gi, M, (0, 0, 0), 0.0)
     cab = gi.finish(coll)
@@ -774,7 +953,16 @@ def build_car(coll, M):
     K.raw(gs, vs, [(0, 1, 2, 3)], M["car_glass"], hint=lambda c, n: -SCREEN_N)
     screen = gs.finish(coll)
     screen.parent = cab
-    return car, cab, wipers, screen
+    return car, cab, wipers, screen, car_glass
+
+
+def move_car(car, wheels, at, glass=None):
+    """The body, its glass and its wheels together (the wheels' origins are their hubs, in the car's frame)."""
+    car.location = at
+    if glass is not None:
+        glass.location = at
+    for w, (name, x, y) in zip(wheels, WHEELS):
+        w.location = Vector(at) + Vector((x, y, K.WHEEL_R))
 
 
 def park(car, cab, at, yaw=0.0):
@@ -802,8 +990,7 @@ def lights():
     K.aim(f, (X_STOP, Y_STOP - 0.6, 0.0))
     f = K.add_light("SPOT", "RoadFlood", (38.0, 1.4, 5.9), 7000, size=0.4, spot=80)
     K.aim(f, (34.0, -1.5, 0.0))
-    for (fx, fy, fz) in ((56.0, -3.0, UP + 3.6), (64.0, -1.2, UP + 11.4), (74.0, -1.2, UP + 11.4), (84.0, -3.0, UP + 3.6),
-                         (96.0, -5.2, UP + 0.6), (112.0, -5.2, UP + 0.6), (126.0, -5.2, UP + 0.6), (134.0, -3.2, UP + 10.0), (160.0, -3.2, UP + 10.0)):
+    for (fx, fy, fz) in WALL_FLOODS:
         f = K.add_light("SPOT", "WallFlood", (fx, fy - 0.6, fz - 0.2), 26000, size=0.5, spot=95)
         K.aim(f, (fx, fy - 14.0, fz - 16.0))
     # the car, alone out of the way: moonlight on its roof, the night round it, the dials' own glow
@@ -815,6 +1002,10 @@ def lights():
     K.add_light("AREA", "CabinBounce", (ci.x + 3.2, ci.y, ci.z + 0.9), 110, size=2.0, rot=(0, math.radians(-80), 0))
     K.add_light("AREA", "CabinSide", (ci.x - 0.4, ci.y - 2.5, ci.z + 1.3), 70, size=1.5, rot=(math.radians(85), 0, 0))
     K.add_light("AREA", "CabinGlow", (ci.x + 0.1, ci.y, ci.z + 1.25), 6, size=0.8, rot=(0, 0, 0))
+    # the night through the side windows, on the seat backs and the headliner (he is a silhouette against them)
+    for sgn in (1, -1):
+        f = K.add_light("AREA", "CabinNight", (ci.x - 0.6, ci.y + sgn * 2.2, ci.z + 1.5), 45, size=1.6)
+        K.aim(f, (ci.x - 0.6, ci.y, ci.z + 0.8))
     w = bpy.context.scene.world
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.018, 0.019, 0.024, 1)
 
@@ -930,6 +1121,17 @@ def write_plan():
         f"        public static readonly Vector3 FortressGate = {u3(69.0, 0.0, UP + 4.0)};",
         f"        public static readonly Vector3 Fortress = {u3(102.0, FB.WALL_Y - 0.1, UP + 6.5)};   // the keep's lit windows over the courtyard",
         f"        public static readonly Vector3 ObservatoryTop = {u3(FB.TOWER_X, 9.0, UP + 28.0)};",
+        "        /// <summary>The fortress's floodlights on its walls (their lenses; each aims down the face at the road, along",
+        "        /// WallFloodAim), and the two up on the keep and the tower that the story turns into searchlights.</summary>",
+        "        public static readonly Vector3[] WallFloods =",
+        "        {",
+        "            " + ", ".join(u3(fx, fy - 0.3, fz - 0.1) for (fx, fy, fz) in WALL_FLOODS) + ",",
+        "        };",
+        f"        public static readonly Vector3 WallFloodAim = {u3(0.0, -14.0, -16.0)};",
+        "        public static readonly Vector3[] Searchlights =",
+        "        {",
+        "            " + ", ".join(u3(fx, fy, fz + 0.4) for (fx, fy, fz) in SEARCHLIGHTS) + ",",
+        "        };",
         "        public const float CliffRoadY = 0f, FortressHeroStartX = 2f;",
         "",
         "",
@@ -955,9 +1157,13 @@ def write_plan():
         "        /// <summary>The exterior car's lamps, in its own frame (RoadCar: +x forward, +z its left).</summary>",
         f"        public static readonly Vector3 HeadlampLocal = {u3(2.37, 0.60, 0.645)};   // the left one; -z for the right",
         f"        public const float CarLength = {K.CAR_LEN:.2f}f, CarHalfWidth = {K.CAR_HALF_W:.2f}f, RoofY = {K.ROOF_Z:.2f}f;",
+        "        /// <summary>The wheels (RoadCarWheelFL/FR/RL/RR, their origins on their hubs): the hubs at (+-WheelHubX,",
+        "        /// WheelRadius, +-WheelHubZ) in the car's frame, F/R = front/rear, L/R = its left (+z) / right.</summary>",
+        f"        public const float WheelHubX = {K.WHEEL_X:.3f}f, WheelHubZ = {K.WHEEL_Y:.3f}f, WheelRadius = {K.WHEEL_R:.3f}f;",
         "",
         "",
-        "        /// <summary>The car's turn for a direction of travel (the model faces +x).</summary>",
+        "        /// <summary>The car's turn for a direction of travel: +x (the car's nose, on RoadBuilder's clean RoadCar",
+        "        /// pivot) along dir, pitched with the hill. Not for the imported mesh itself, whose own axes are the import's.</summary>",
         "        public static Quaternion CarRotation(Vector3 dir)",
         "        {",
         "            dir.y *= 0.6f;   // pitch with the hill, a little less than the road",
@@ -1008,19 +1214,21 @@ def main():
     M = mats()
     hill, way, trees, top = build_hill(coll, M), build_way(coll, M), build_trees(coll, M), build_top(coll, M)
     fort, sky, clouds, city = build_fortress(coll, M), build_sky(coll, M), build_clouds(coll, M), build_city(coll, M)
-    car, cab, wipers, screen = build_car(coll, M)
+    side = build_roadside(coll, M)
+    car, cab, wipers, screen, car_glass = build_car(coll, M)
+    wheels = build_wheels(coll, M)
     D.bevel(top, 0.02)
-    parts = [hill, way, trees, top, fort, sky, clouds, car, cab] + wipers
-    for o in parts + [city, screen]:
+    parts = [hill, way, side, trees, top, fort, sky, clouds, car, cab] + wipers + wheels
+    for o in parts + [city, screen, car_glass]:
         print(f"  {o.name:16s} {K.faces(o):7d} faces")
-    print("  total", sum(K.faces(o) for o in parts + [city, screen]))
+    print("  total", sum(K.faces(o) for o in parts + [city, screen, car_glass]))
     lights()
     if preview_only or lit:
         if lit:
             lightning_lights()
         screen.hide_render = True
         S.PREVIEW = os.path.join(ROOT, "docs", "previews")
-        cams = preview_shots(car, cab, wipers)
+        cams = preview_shots(car, cab, wipers, wheels, car_glass)
         S.preview(cams, "road_set_lightning.png" if lit else "road_set.png")
         return
     for o in parts:
@@ -1030,12 +1238,28 @@ def main():
     gg.box((0, 0, -0.05), (14, 14, 0.1), M["bake_ground"])
     ground = gg.finish(coll)
     ground.location = CAR_BAKE
-    car.location = CAR_BAKE
+    move_car(car, wheels, CAR_BAKE, car_glass)
+    car_glass.hide_render = True
     cab.location = INTERIOR_AT
+
+    only = None
+    for a in sys.argv:
+        if a.startswith("--only="):
+            only = set(a.split("=", 1)[1].split(","))
+    if only is not None:
+        real_bake = S.bake
+
+        def bake_some(ob, *a, **k):
+            if ob.name in only or any(ob.name.startswith(o) for o in only if o.endswith("*") and ob.name.startswith(o[:-1])):
+                real_bake(ob, *a, **k)
+            else:
+                print("  (kept", ob.name + ")")
+        S.bake = bake_some
 
     def bake_all(suffix, big, small, samples):
         S.bake(hill, big, samples, suffix)
         S.bake(way, big, samples, suffix)
+        S.bake(side, small, samples, suffix)
         S.bake(trees, small, samples, suffix)
         S.bake(top, small, samples, suffix)
         S.bake(fort, big, samples, suffix)
@@ -1043,26 +1267,32 @@ def main():
         S.bake(clouds, 1024, samples, suffix)
         cab.hide_render = True
         S.bake(car, 1024, samples, suffix)
+        for w in wheels:
+            S.bake(w, 256, samples, suffix)
         cab.hide_render = False
         car.hide_render = True
+        for w in wheels:
+            w.hide_render = True
         S.bake(cab, 2048, samples * 2, suffix)
         for w in wipers:
             S.bake(w, 256, samples, suffix)
         car.hide_render = False
+        for w in wheels:
+            w.hide_render = False
     city.hide_render = False
     bake_all("", 4096, 2048, 16)
     lightning_lights()
     bake_all("_Lightning", 2048, 1024, 10)
     bpy.data.objects.remove(ground)
-    car.location = Vector((X_STOP, Y_STOP, 0.0))
-    export(parts + [city, screen] + K.marks(coll))
+    move_car(car, wheels, Vector((X_STOP, Y_STOP, 0.0)), car_glass)
+    export(parts + [city, screen, car_glass] + K.marks(coll))
 
 
 def export(objs):
     K.export(objs, os.path.join(OUT, "RoadSet.fbx"))
 
 
-def preview_shots(car, cab, wipers):
+def preview_shots(car, cab, wipers, wheels=(), car_glass=None):
     """Shots from the chapter's list. The interior stays parked at INTERIOR_AT (the story films it
     there); the exterior car is moved per shot (hidden for the inside shots: from inside, the game
     culls its back faces)."""
@@ -1105,6 +1335,13 @@ def preview_shots(car, cab, wipers):
                 pitch = math.degrees(math.asin(max(-1, min(1, d.z))))
                 car.location = p
                 car.rotation_euler = (0, -math.radians(pitch), math.atan2(d.y, d.x))
+                Mc = Matrix.Translation(p) @ car.rotation_euler.to_matrix().to_4x4()
+                for w, (name, x, y) in zip(wheels, WHEELS):
+                    w.matrix_world = Mc @ Matrix.Translation((x, y, K.WHEEL_R))
+                if car_glass is not None:
+                    car_glass.matrix_world = Mc
+            for o in list(wheels) + ([car_glass] if car_glass is not None else []):
+                o.hide_render = car.hide_render
     bpy.app.handlers.frame_change_pre.append(mover)
     return [(label, cam, k + 1) for k, (label, cam) in enumerate(shots)]
 

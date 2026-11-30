@@ -2843,3 +2843,116 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     fall, hold and out. ArenaFinish's E and F + G became their own steps (`FnFall`, `FnHoldOut`) so both paths share
     them, and a new end, `FnEnd.Down`, is for a finisher that leaves him down already.
   - `ClipPlayer.Seek` starts a clip partway through.
+
+## Chapter 5, THE ROAD, rebuilt: the car nose first, every shot re-blocked, the walkie as a real model
+- **Why the car went sideways:** `StoryRoad` set `RoadCar.rotation = RoadPlan.CarRotation(dir)` on the imported mesh.
+  That rotation is right only for an object whose own frame is the car's (+x its nose). The FBX import keeps
+  Blender's axis conversion in the object's rotation (its mesh is Blender's frame with x mirrored), so overwriting
+  it threw the conversion away: the car went up the hill lying on its side, nose back, and its headlights rode
+  along wrong. The wipers had the same fault: their pivots' `localRotation` was reset to identity under the
+  cabin's import rotation, which stood them up off the scuttle.
+- **The fix, robust to any import axes:** `RoadBuilder` gives the car clean pivots, set up at rest at the stop,
+  facing +x. `RoadCar` sits on the road. Under it, `RoadCarBody` rides on its springs and carries the body mesh,
+  the cabin and the headlights. Each wheel hangs off `RoadCar` as `RoadCarWheelXX`, which the front pair steer about
+  y, with `RoadCarWheelXX_Spin` under it rolling about z. The cabin's own pivot puts it inside the body, with the
+  wipers on pivots of their own. Only pivots are ever turned.
+- **The drive** (`StoryRoad.Drive`, `RoadDrive` in `RoadShots.cs`):
+  - The car follows a Catmull-Rom curve through `RoadPlan.Path`, so it turns smoothly through the hairpins instead
+    of snapping from one 5 m chord to the next.
+  - Speed follows the road: 5.2 m/s on the straights, 3 m/s round a hairpin, braking for the tightest bend 14 m
+    ahead and into a real stop in the floodlight.
+  - The body rolls out of the bends (1.2° per m/s² sideways), dives under braking and squats pulling away, and has
+    a little road in it.
+  - The wheels roll at the car's speed, and the front pair steer `atan(wheelbase × curvature)`: about 20° in the
+    tight left-hand hairpins.
+  - The drive is told in ellipses. Each part of the chapter starts on a cut at its own stretch of road, and each
+    outside cut puts the car at a fixed spot, so the outside shots fall where the story is, whatever the player's
+    pace: the first leg, the first hairpin, the strike on the second leg, the third hairpin, the last one.
+- **The cabin rides in the car**, so the hill, the barriers' reflectors and the cat's eyes pass the windows, and the
+  fortress first appears in the windscreen at 5.8. Before, the cabin stood parked at the top of the hill facing the
+  fortress, so it was in view from the first minute. He is posed in the body's frame every frame, and the walkie
+  stands on the passenger cushion leaning on the backrest, facing the dash, riding in the cabin.
+- **Every shot re-blocked:**
+  - **Rigs:** the shots are data in `RoadShots.cs`. Inside, they sit in the car body's frame, and the camera leans
+    with the car.
+  - **The face and the two-shot are filmed from the bonnet, through the windscreen.** Inside, his 40 cm head was a
+    black disc filling the frame. The car's glass is now its own object, `RoadCarGlass`: dark and half see-through
+    from outside, culled from inside.
+  - **The two-shot of nobody:** him on one side, the empty seat on the other with the walkie stood on it.
+  - **The other interior shots:**
+    - his hand on the ivory rim, against the windscreen;
+    - the insert on the walkie, its screen lighting while her voice comes through;
+    - the battery close-up;
+    - his POV down the road;
+    - over his shoulder from between the seats, with a lifted version at 5.8 so the fortress shows between the
+      mirror and his head.
+  - **New outside shots:**
+    - 5.1: a wide from the south-west, all the hairpins and the fortress on top, with a slow push;
+    - 5.1b: low outside the first hairpin, the car coming round nose first, its lamps into the lens;
+    - 5.4: the strike right over them, the hill lit, the car small on it;
+    - 5.6: a breath, the car round the third hairpin from above;
+    - 5.8: the last hairpin from above.
+  - **The 5.8 POV** lifts to the fortress up the last straight, the lens closing from 44° to 20° on the strike.
+  - **5.9:** he takes the walkie off the seat before he gets out.
+- **The last shot** ("from distance nothing is properly visible"):
+  - **Before:** 10 m off with a 40° lens. The cliff filled half the frame, the fortress was a speck behind a pine,
+    the floodlight cone showed as a white card, and the car was out of frame.
+  - **Now:** a long lens from 60 m down the road, 1.7 m up, closing from 15° to 11° as he walks past the parked car
+    into its headlights. The compression stands the fortress's gate, keep and floodlit wall right over the small
+    car and the small black man in the light. A strike lights it all at 3.4 s, and the card fades in over the
+    move's end.
+- **The set** (`build_road_set.py`, re-baked):
+  - **The car:**
+    - its wheels are separate objects with a block tread;
+    - its glass is split out;
+    - its cabin is opened: the closed lofts had a flat face across the car at the belt line, a black floor through
+      the cabin once it rode inside;
+    - its chrome is night-dull and its tail lamps dim, because baked bright they made its back read as its front.
+  - **The cabin:** toned so the ink figure reads against it: pale cloth seats and headliner, an ivory wheel rim, and
+    night light through the side windows.
+  - **New `RoadSide`:** cat's eyes down the centre line, kilometre stones, rockfall warnings, and a roadside shrine
+    with two candles on the outside of the second hairpin.
+  - **Road and sky:** brighter road lines, and a lighter skyline so the ridges and the fortress stand against it.
+  - **Pines:** a dense band up the slope over the last leg and the top road, which was a bare pale slab beside
+    every view of the fortress.
+  - **`RoadBuilder`:**
+    - the headlights are three-plane beams that read from any side, with a long pool up the road;
+    - the stop's floodlight cones are beams, not flat cards;
+    - a beam runs down the wall from each of the fortress's floodlights;
+    - two searchlights comb the cloud;
+    - the storm glows behind the fortress.
+  - **Partial re-bakes:** `--only=` re-bakes some parts and keeps the rest. The unwraps are deterministic (checked
+    by UV checksums), and the new geometry uses random streams of its own.
+  - **The storm stays dry**, as the fortress doc rules: the first drop falls in the finale. The story rows'
+    "rain" became the wind.
+- **The walkie-talkie** (`tools/blender/build_walkie.py` → `Resources/Story/Props/Walkie.fbx` + its 1024 bake;
+  `MakeWalkie`):
+  - **Size:** about 9,700 faces against the old four primitives.
+  - **The shell:** a chamfered moulded front housing, and a battery pack on its own seam with a latch.
+  - **The front:**
+    - a speaker grille with 37 real holes over dark cloth, in a recess with a raised lip;
+    - an LCD in its bezel showing channel 07, signal bars and a battery icon;
+    - three keys, a status LED bezel and lens, mic slots, two screws and a model plate.
+  - **The sides:** ribbed rubber grips, a ribbed push-to-talk bar with two keys under it, and the jack's rubber flap.
+  - **The top:** fluted volume and channel knobs with index marks, and a segmented antenna: a ringed boot, three
+    tapering segments with collars and a ball tip.
+  - **The back:** a belt clip on its hinge pin with ribs, four screws, and the battery label.
+  - **The base:** charging contacts, and a lanyard eyelet on the side.
+  - **The same frame as before** (root at the base's middle, +y up, front −z, antenna at +x, 60 × 130 × 35 mm), so
+    every hold still lines up. `AlignProp` reads the FBX's axis marks, as the sets do.
+  - **The battery pip** (`WalkiePip`) now sits in the LED's bezel, in the road and in the walk-out.
+  - **Her voice lights the screen** (`WalkieBacklight`, `walkieRxUntil`).
+- **Shot previews without Unity:** `tools/blender/road_shots.py` rebuilds every shot at 19.5:9 with the game's
+  letterbox and lines (`docs/previews/road/`):
+  - the set as the game shows it: the bakes unlit, back faces culled, the lightning bake on the strikes;
+  - `RoadBuilder`'s additive extras;
+  - the car's pivots driven by a port of `Drive`;
+  - the V4 body in `sit_drive` / `sit_drive_talk` / `walk`, with the ribbon;
+  - the walkie on the seat or in the hand;
+  - the code's cameras, read from `RoadShots.cs` and `RoadPlan.cs`.
+  - **Its modes:** `--before` renders the old chapter, `--filmstrip` the car along the road, `--walkie` every place
+    the walkie is used (old and new side by side).
+- SceneVersion 58.
+- **Seen while previewing, not changed here:** `FighterFactory.BuildEyes` puts the V4 body's eyes 0.19 m over the head
+  bone and 0.2 m out. The V4 head mesh's centre is about 8 cm further forward, so both eyes sit inside the head and
+  his face is a plain black disc. The road's face shots are composed for that silhouette.
