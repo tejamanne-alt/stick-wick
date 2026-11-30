@@ -2487,3 +2487,18 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
 - **Fight mode has no dialogue, in every level:** `Say` returns while `FightMode.Active`. That covers the bosses' lines,
   the men's barks, CROSSFIRE, the katana's lessons and the walkie. The arena no longer draws subtitles. Banners, phase names and tips stay.
 - **Not yet seen in play:** compiles only.
+- **The hero "reset" to the zone's start, every level, story and fight mode** (reported with a video: the street's
+  UNDER THE RAILWAY in story mode; he walked a few metres, was snapped back to the zone's left wall, crouched, and
+  "TAP A MAN TO THROW" came up).
+  - **Why:** he had walked over a bottle. With empty hands that's an automatic pick-up (`PickProp`): the
+    `pick_up` crouch. Since the pick-ups' rework (11-26), every pick-up crouch runs `PickUpdate`, which slides him
+    from `pickFrom` to `pickTo` so the hand meets the grip. Only the weapon pick-up (`PickUpV4`) set them. The
+    bottle's used whatever the last weapon had left, or 0 if none had been taken, and the zone's wall caught him
+    there. Props lie in every chapter and in every fight-mode arena, so it happened everywhere.
+  - **Fix:** `BeginTraverse` starts every traverse with no settle (`pickFrom = pickTo =` where he stands,
+    `pickHitAt` default) and nothing reserved (`pickingUp`, `pickingProp`). Each pick-up sets its own after it.
+    The bottle's is now its own short settle: the hand to the bottle, 0.45 m at most, inside the zone.
+  - **Checked:** every other move that writes his position from stored values (the vault, far slides, the rush, the
+    iai dash, ledges) sets its values when it starts. The camera's fast slide as he walks into a new zone (the start
+    of the video) is the framing catching up, not a move: the set slides by the same amount.
+  - **Not yet seen in play:** compiles only.

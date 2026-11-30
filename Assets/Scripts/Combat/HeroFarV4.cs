@@ -70,7 +70,18 @@ namespace ProjectInk
         {
             if (p == null || !p.Lying) return;
             FaceTowards(p.transform.position.x);
-            if (MovesV4 && body.Has("pick_up")) { pickingProp = p; BeginTraverse("pick_up", 0f); return; }
+            if (MovesV4 && body.Has("pick_up"))
+            {
+                float x = transform.position.x;
+                BeginTraverse("pick_up", 0f);
+                pickingProp = p;
+                // his own settle: the hand to it on the floor (PickReach in front of him at the grab), a short
+                // shuffle at most, never out of the zone
+                pickFrom = x;
+                pickTo = Mathf.Clamp(Mathf.Clamp(p.transform.position.x - Facing * PickReach, x - 0.45f, x + 0.45f), arenaMinX, arenaMaxX);
+                pickHitAt = body.Current != null && body.Current.hitTime > 0f ? body.Current.hitTime : 0.35f;
+                return;
+            }
             TakeProp(p);
         }
 

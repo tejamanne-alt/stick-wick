@@ -417,11 +417,11 @@ namespace ProjectInk
             // holding a bent pipe: it's tossed aside (a clang), the fresh one taken
             if (SwapsPipe(p)) TossPipe();
             if (Mathf.Abs(dx) > 0.03f) SetFacing(dx > 0f ? 1 : -1);
+            string clip = pre != null && Contact && body.Has(pre + (scoop ? "scoop" : "pick_up")) ? pre + (scoop ? "scoop" : "pick_up") : "pick_up";
+            BeginTraverse(clip, 0f);
             pickingUp = p;
             pickFrom = x;
             pickTo = Mathf.Clamp(gx - Facing * PickReach, arenaMinX, arenaMaxX);
-            string clip = pre != null && Contact && body.Has(pre + (scoop ? "scoop" : "pick_up")) ? pre + (scoop ? "scoop" : "pick_up") : "pick_up";
-            BeginTraverse(clip, 0f);
             pickScoop = scoop;
             pickHitAt = body.Current != null && body.Current.hitTime > 0f ? body.Current.hitTime : 0.35f;
             if (scoop) velocity.x = Facing * Mathf.Max(3.4f, sp);
@@ -561,6 +561,14 @@ namespace ProjectInk
             traverseHit = false;
             traverseFrom = transform.position.x;
             traverseTo = clip == "vault" ? startX : transform.position.x;
+            // A pick-up's settle (PickUpdate) runs between the ends its own start gives it (PickUpV4, PickProp: set
+            // after this). Every traverse starts with none and nothing in reach, so a crouch that sets none stays
+            // where it is. (The bottle's pick-up never set them: it slid him to the last weapon's, or to 0 if none
+            // had been taken, and the zone's wall caught him there: the hero "reset" to the zone's start, every level.)
+            pickFrom = pickTo = transform.position.x;
+            pickHitAt = 0.35f;
+            pickingUp = null;
+            pickingProp = null;
             state = State.Traverse;
             stateTime = 0f;
             pickScoop = false;
