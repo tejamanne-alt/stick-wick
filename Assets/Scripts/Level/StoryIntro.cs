@@ -50,6 +50,8 @@ namespace ProjectInk
         const float Bar = 92f, ReleaseAt = 4.6f, BreachAt = 1.9f;
         /// <summary>The opening plays slower than written: half as long again, so it breathes.</summary>
         const float Pace = 1.5f;
+        /// <summary>SHOT 6: his walk to the shutter, metres a story second.</summary>
+        const float S6Walk = 1.3f;
         const float ShutterX = 12.0f, DoorL = 10.4f, DoorR = 13.6f, RoofY = 7.2f;
 
         float t, prevT, b, prevB, m, prevM;
@@ -487,13 +489,18 @@ namespace ProjectInk
             else
             {
                 // SHOT 6: the path to the shutter, then the hand-off to play
-                if (At(S6)) { hero.SetFacing(1); if (hero.body.Has("walk")) hero.body.Play("walk", 0.25f, false, 1.7f / Pace); }
+                // he walks to the shutter at S6Walk m a story second (S6Walk / Pace m/s: a slow, sore walk); the walk
+                // clip at exactly that pace ("walk" covers SceneWalkPace m/s at rate 1), so his feet stay planted
+                // (it was asked at 1.7 / Pace, covering half as much ground again as he moved: he skated)
+                float walkRate = S6Walk / Pace / Fighter.SceneWalkPace;
+                if (At(S6)) { hero.SetFacing(1); if (hero.body.Has("walk")) hero.body.Play("walk", 0.3f, false, walkRate); }
                 if (At(S6 + 0.2f)) Sound.Play(Sfx.Drone, 1f);
-                float wx = home.x + 1.3f * Mathf.Max(0f, t - (S6 + 0.2f));
+                float wx = home.x + S6Walk * Mathf.Max(0f, t - (S6 + 0.2f));
                 hero.CinePose(new Vector3(wx, home.y, 0f));
                 if (t - (S6 + 0.2f) > 0f && Time.unscaledTime > footAt)
                 {
-                    footAt = Time.unscaledTime + 0.45f * Pace;
+                    // a footfall every step: his walk (walk_alone) covers 0.99 m a cycle of two steps
+                    footAt = Time.unscaledTime + 0.4955f / Mathf.Max(0.2f, S6Walk / Pace);
                     Sound.Play(Sfx.Footstep, 0.9f, hero.transform.position, 0.85f);
                 }
                 var h = hero.transform.position;
@@ -1777,7 +1784,11 @@ namespace ProjectInk
                 var at = Vector3.Lerp(home + Vector3.up * 0.7f, fp, lean);
                 if (cam != null) cam.Scripted(eye, at, 1f, Mathf.Lerp(44f, 36f, lean));
             }));
-            yield return MashTo("BREAK FREE", 8, p =>
+            // a real struggle: 18 hard pulls kept up (about seven a second); the rope fights back hardest near
+            // the end (the drain grows as it fills), so half-hearted tapping stalls it; each strand that goes stays
+            // gone (the meter can't fall back past it); after 7 s of trying it eases off, so nobody is stuck in it
+            float creakAt = 0f;
+            yield return MashTo("BREAK FREE", 18, p =>
             {
                 if (p > lastP + 0.01f)
                 {
@@ -1786,11 +1797,17 @@ namespace ProjectInk
                     rock = rockSign * (3f + 7f * p);
                     kick = 1f;
                     Sound.Play(Sfx.Creak, 0.3f + 0.45f * p, home + Vector3.up * 0.7f, Random.Range(0.85f, 1.15f));
-                    if (strands < 1 && p >= 0.4f) { strands = 1; StrandPops(failU, 1); }
-                    else if (strands < 2 && p >= 0.75f) { strands = 2; StrandPops(failU, 2); }
+                    if (strands < 1 && p >= 0.4f) { strands = 1; StrandPops(failU, 1); mashFloor = 0.32f; Haptics.Vibrate(); }
+                    else if (strands < 2 && p >= 0.75f) { strands = 2; StrandPops(failU, 2); mashFloor = 0.64f; Haptics.Vibrate(); }
+                }
+                else if (p < lastP - 0.0005f && Time.unscaledTime > creakAt)
+                {
+                    // the rope settling back as he tires: a low groan of the knots taking up again
+                    creakAt = Time.unscaledTime + 0.7f;
+                    Sound.Play(Sfx.Creak, 0.22f, home + Vector3.up * 0.7f, 0.7f);
                 }
                 lastP = p;
-            });
+            }, 0.08f, 0.2f, 7f);
             // the last strand: the rope parts at the post. Slow motion, close on it: the ends whip back
             // from the break, frayed; the turns round his chest go slack and slide off him
             var snapAt = FailPos();

@@ -153,11 +153,20 @@ namespace ProjectInk
             ScEnd();
         }
 
-        /// <summary>MASH: `taps` fast presses. It drains a little between them, so it must be quick.</summary>
-        IEnumerator MashTo(string title, int taps, System.Action<float> frame = null)
+        /// <summary>What a MASH can't fall back below (a strand that has gone stays gone): the caller raises it.</summary>
+        float mashFloor;
+
+        /// <summary>MASH: `taps` fast presses. It drains between them (`drain` a second, `drainGrow` more as it fills:
+        /// the thing fights back hardest at the end), so it must be quick and kept up. Never below `mashFloor`.
+        /// After `mercyAfter` seconds of trying, the drain eases off (to a third over six seconds): nobody is stuck
+        /// for good. While it's losing, the prompt says so.</summary>
+        IEnumerator MashTo(string title, int taps, System.Action<float> frame = null, float drain = 0.08f, float drainGrow = 0f, float mercyAfter = -1f)
         {
-            ScBegin(ScAsk.Mash, title, M("TAP FAST", "TAP  E  FAST"));
+            string fast = M("TAP FAST", "TAP  E  FAST"), faster = M("TAP FASTER", "TAP  E  FASTER");
+            ScBegin(ScAsk.Mash, title, fast);
+            mashFloor = 0f;
             yield return null;
+            float tried = 0f, losing = 0f, lastTap = Time.unscaledTime;
             while (scProgress < 1f)
             {
                 bool down = PointerDown();
@@ -165,15 +174,26 @@ namespace ProjectInk
                 bool tap = (down && !pointerWasDown) || AnyKeyTapped() || (gi != null && gi.AnyPressThisFrame);
                 if (gi != null) gi.Flush();
                 pointerWasDown = down;
+                float dt = StoryDt;
+                tried += dt;
                 if (tap)
                 {
+                    lastTap = Time.unscaledTime;
                     scProgress = Mathf.Clamp01(scProgress + 1f / taps + 0.001f);
                     Haptics.Vibrate();
-                    Sound.Play(Sfx.Struggle, 0.35f, null, Random.Range(0.9f, 1.15f));
+                    Sound.Play(Sfx.Struggle, 0.35f + 0.25f * scProgress, null, Random.Range(0.9f, 1.15f));
                     frame?.Invoke(scProgress);
                     if (scProgress >= 0.999f) { scProgress = 1f; break; }       // full: done, before any drain
                 }
-                else scProgress = Mathf.Max(0f, scProgress - 0.08f * StoryDt);
+                else
+                {
+                    float mercy = mercyAfter > 0f && tried > mercyAfter ? Mathf.Lerp(1f, 0.33f, (tried - mercyAfter) / 6f) : 1f;
+                    scProgress = Mathf.Max(mashFloor, scProgress - (drain + drainGrow * scProgress) * mercy * dt);
+                }
+                // losing ground (a pause in the taps with something to lose): say so, once it's clear
+                bool slipping = Time.unscaledTime - lastTap > 0.28f && scProgress > mashFloor + 0.02f;
+                losing = slipping ? losing + dt : 0f;
+                scHow = losing > 0.35f ? faster : fast;
                 frame?.Invoke(scProgress);
                 yield return null;
             }
