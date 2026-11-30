@@ -332,7 +332,7 @@ namespace ProjectInk
             voss.SetFacing(-1);
             hero.CinePose(Roof(152.5f));
             hero.SetFacing(1);
-            Enemy.StoryFinale = EndIt((e, hit) => { if (vossStage < 5) vossStage = 5; });
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(VossFinish(e)));                         // END IT, THE STUDENT (Finishers.cs)
             // the cane's blade comes out: the stance he taught him
             voss.KatanaBoss = true;
             voss.ShowCaneBlade(true);
@@ -445,6 +445,7 @@ namespace ProjectInk
         {
             if (!mayaHere) return;
             if (vossStage >= 5) { UpdateDawn(); return; }
+            if (finOn) return;                              // THE STUDENT playing: nothing else happens on the roof
             if (hero.IsDead) return;                        // the K.O. is on screen: no Kata over it
             if (vossStage == 0 || voss == null) return;
             if (!voss.Alive) { vossStage = 5; return; }
@@ -655,10 +656,11 @@ namespace ProjectInk
             var edge = Roof(FortressPlan.EdgeX + 0.2f, -2.9f);
             // the last blow drives him back to the broken end
             var v0 = voss.transform.position;
-            hero.CinePose(Roof(Mathf.Min(v0.x - 1.2f, FortressPlan.EdgeX - 2.2f)));
+            if (!vossFinished) hero.CinePose(Roof(Mathf.Min(v0.x - 1.2f, FortressPlan.EdgeX - 2.2f)));      // (after THE STUDENT he stands where it left him)
             hero.SetFacing(1);
             voss.SetFacing(-1);
-            voss.PuppetPlay(Pick(voss.body, "stagger", "hit_front", "idle"), 0.05f, 0.6f);
+            if (vossFinished) voss.PuppetPlay(Pick(voss.body, "retreat", "stumble_back", "idle"), 0.35f, 0.8f);   // reeling on, step by step
+            else voss.PuppetPlay(Pick(voss.body, "stagger", "hit_front", "idle"), 0.05f, 0.6f);
             if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.3f, 1.4f, 0.02f, 0.3f);
             Strike(1f, 0.1f);
             Sound.Music("storm", 0.45f, true, 2f);

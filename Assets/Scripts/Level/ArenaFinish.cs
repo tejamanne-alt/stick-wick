@@ -380,6 +380,8 @@ namespace ProjectInk
             FnDisarm(b, side);
             yield return PlayFinisher(b, s);
             if (b == null) { FnAbort(); yield break; }
+            if (!s.launches) yield return FinSettle(b, s);          // down already: moved on to where his clip left him
+            if (b == null) { FnAbort(); yield break; }
             side = hero.Facing;
             float bossX = b.transform.position.x, landX = bossX;
             var end = s.launches ? FnEnd.Launch : FnEnd.Down;

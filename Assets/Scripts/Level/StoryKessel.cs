@@ -752,7 +752,7 @@ namespace ProjectInk
             warden.SetFacing(-1);
             warden.PuppetPlay("sentry", 0f);                                // the man who kept the door, on his post (not a fighter's guard yet)
             wardenStage = 0;
-            Enemy.StoryFinale = EndIt((e, hit) => { if (wardenStage < 5) wardenStage = 5; });
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(WardenFinish(e)));                       // END IT, THE BELL (Finishers.cs)
             yield return Cut(3.6f, u => CineCam.LateralReveal(new Vector3(kx0 + 0.6f, 17.6f, -1.6f), new Vector3(kx0 + 4f, 17.8f, -2.4f), new Vector3(640f, 17f, 2f), u, 46f), 0.02f);
             Dress(warden.body, Look.Warden);
             Say("THE WARDEN", "Twenty years I kept his door. Boss says whoever brings the book gets the chair.", 3.6f, HeadOf(warden));
@@ -809,14 +809,14 @@ namespace ProjectInk
             }
             while (wardenStage < 5) yield return null;
             var at = warden != null ? warden.transform.position : hero.transform.position;
-            Throwable.Spawn(PropKind.Chain, at + Vector3.right * 0.8f);
+            Throwable.Spawn(PropKind.Chain, at + Vector3.right * 1.25f);                    // clear of his head (it lies 0.9 past his hips)
             Sound.Tension(false);
             Sound.Music("storm", 0.45f, true, 3f);
             foreach (var e in Enemy.All.ToArray()) if (e != null && e != warden && e.Alive) e.PuppetDie();
             yield return RealWait(0.6f);
             hero.CinePuppet();
             barsPx = 92f;
-            if (warden != null) { warden.Puppet(); warden.PuppetPose(at); warden.SetFacing(-1); warden.PuppetPlay(warden.body.Has("lie_up") ? "lie_up" : "lie", 0.2f); }
+            if (warden != null) { warden.Puppet(); warden.PuppetPose(at); if (!wardenFinished) warden.SetFacing(-1); warden.PuppetPlay(warden.body.Has("lie_up") ? "lie_up" : "lie", 0.3f); }
             var wh = warden != null ? HeadOf(warden) : null;
             Sound.Play(Sfx.BruteLaugh, 0.7f, at);
             Say("THE WARDEN", "Go on up. He's waiting. He's been waiting years.", 3.4f, wh);

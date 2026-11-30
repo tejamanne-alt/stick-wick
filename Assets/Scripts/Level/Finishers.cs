@@ -35,6 +35,12 @@ namespace ProjectInk
             public FinHit[] hits;
             public int closeAt, wideAt, handOver;
             public bool launches;                  // its last blow sends him off his feet (the fall follows); else he ends down
+            /// <summary>Not launched: the clips each boss and hero go on into once theirs end (both moved on by their clips'
+            /// end shifts first: ShiftInto).</summary>
+            public string vnext = "lie", hnext = "idle";
+            /// <summary>Which side of the hero the boss must be on (+1 / -1; 0: as they stand). Voss: towards the broken
+            /// edge, where the story drives him next. With a side forced, the boss stays put and the hero is placed.</summary>
+            public int bossSide;
         }
 
         static readonly Dictionary<string, FinSpec> Fins = new Dictionary<string, FinSpec>
@@ -47,6 +53,20 @@ namespace ProjectInk
                                new FinHit(38, Sfx.PunchHeavy, 6, 0.12f, Sfx.Bone),
                                new FinHit(47, Sfx.Kick, 10, 0.18f, Sfx.Bone, 0.35f, 0.5f),
                                new FinHit(63, Sfx.CineHit, 14, 0.3f, Sfx.Kick, 0f, 0f, true) } } },
+            // THE BELL: under the haymaker, the spinning back elbow; the teep doubles him; the leap and the elbow down on
+            // the crown (held); he topples onto his back (fin_warden_v ends on lie's first frame), the hero at his soles
+            { "warden", new FinSpec { name = "THE BELL", clip = "fin_warden", vclip = "fin_warden_v", dist = 1.45f, closeAt = 30, wideAt = 54, handOver = 112,
+                hits = new[] { new FinHit(18, Sfx.PunchHeavy, 7, 0.14f, Sfx.Bone),
+                               new FinHit(40, Sfx.Kick, 6, 0.12f, Sfx.EnemyHurt),
+                               new FinHit(66, Sfx.CineHit, 16, 0.32f, Sfx.Bone, 0.25f, 1.1f, true) } } },
+            // THE STUDENT: his own three, met hand against hand; the trap; one open palm to the centre of the chest; he
+            // reels back on his feet (the story drives him to the broken edge)
+            { "voss", new FinSpec { name = "THE STUDENT", clip = "fin_voss", vclip = "fin_voss_v", dist = 1.15f, closeAt = 14, wideAt = 44, handOver = 84,
+                vnext = "stumble_back", bossSide = 1,
+                hits = new[] { new FinHit(19, Sfx.PunchLight, 4, 0.05f, Sfx.Cloth),
+                               new FinHit(27, Sfx.PunchLight, 4, 0.05f, Sfx.Cloth),
+                               new FinHit(35, Sfx.PunchLight, 5, 0.06f, Sfx.Cloth),
+                               new FinHit(46, Sfx.CineHit, 16, 0.3f, Sfx.PunchHeavy, 0.22f, 1.2f, true) } } },
         };
 
         bool finOn;
@@ -78,13 +98,16 @@ namespace ProjectInk
                 hero.CineArm(FightStyle.Fists);
             }
             // the marks: he stays where he is; the boss at the clip's distance, the pair kept inside the walls
-            int side = b.transform.position.x >= hero.transform.position.x ? 1 : -1;
+            int side = s.bossSide != 0 ? s.bossSide : b.transform.position.x >= hero.transform.position.x ? 1 : -1;
             float y = hero.transform.position.y;
             float lo = hero.arenaMinX + 0.6f, hi = hero.arenaMaxX - 0.6f;
             float hx = hero.transform.position.x;
             float bx = hx + side * s.dist;
+            if (s.bossSide != 0) { bx = Mathf.Clamp(b.transform.position.x, lo, hi); hx = bx - side * s.dist; }    // he stays; the hero placed
             if (bx < lo) { hx += lo - bx; bx = lo; }
             if (bx > hi) { hx -= bx - hi; bx = hi; }
+            if (hx < lo) { bx += lo - hx; hx = lo; }
+            if (hx > hi) { bx -= hx - hi; hx = hi; }
             hero.CinePose(new Vector3(hx, y, 0f));
             hero.SetFacing(side);
             b.PuppetPose(new Vector3(bx, y, 0f));
@@ -118,6 +141,69 @@ namespace ProjectInk
             finOn = false;
         }
 
+        /// <summary>The finisher played out, not launched: each of them moved on by his clip's end shift (the boss's at his
+        /// scale) and on into his next clip (the spec's), his body held where it was through the blend.</summary>
+        IEnumerator FinSettle(Enemy b, FinSpec s)
+        {
+            if (b == null) yield break;
+            var he = hero.body.Current;
+            var be = b.body.Current;
+            float hs = he != null ? he.endShift : 0f, bs = be != null ? be.endShift * b.transform.localScale.x : 0f;
+            var a = StartCoroutine(ShiftInto(b, b.Facing * bs, s.vnext, 0.15f));
+            yield return ShiftInto(hero, hero.Facing * hs, hero.body.Has(s.hnext) ? s.hnext : "idle", 0.3f);
+            yield return a;
+        }
+
+        /// <summary>His clip left him `worldShift` metres along x from his root: the root moved there, and `next` blended in
+        /// with the rig offset back by what the blend still owes the old clip, so the body neither jumps nor slides.</summary>
+        IEnumerator ShiftInto(Fighter f, float worldShift, string next, float fade)
+        {
+            if (f == null || f.body == null) yield break;
+            var rig = f.body.transform;
+            var p = f.transform.position + Vector3.right * worldShift;
+            if (f is HeroController hc) hc.CinePose(p); else if (f is Enemy en) en.PuppetPose(p); else f.transform.position = p;
+            if (f.body.Has(next)) f.body.Play(next, fade, true, 1f);
+            if (Mathf.Abs(worldShift) < 0.001f) yield break;
+            var baseLocal = rig.localPosition;
+            float ft = Mathf.Max(0.04f, fade * 1.25f);           // (ClipPlayer's own blend time for `fade`)
+            for (float t = 0f; t < ft && f != null; t += Time.deltaTime)
+            {
+                float u = Mathf.Clamp01(t / ft), e = u * u * (3f - 2f * u);
+                rig.localPosition = baseLocal + rig.parent.InverseTransformVector(new Vector3(-worldShift * (1f - e), 0f, 0f));
+                yield return null;
+            }
+            if (f != null) rig.localPosition = baseLocal;
+        }
+
+        /// <summary>Chapter 6: END IT, THE BELL, then the story (he lies on his back where it left him, and talks).</summary>
+        IEnumerator WardenFinish(Enemy b)
+        {
+            var s = FinFor("warden", b);
+            if (s != null)
+            {
+                foreach (var e in Enemy.All.ToArray()) if (e != null && e != b && e.Alive) e.PuppetDie();
+                yield return PlayFinisher(b, s);
+                yield return FinSettle(b, s);
+                wardenFinished = true;
+            }
+            if (wardenStage < 5) wardenStage = 5;
+        }
+
+        /// <summary>The finale: END IT, THE STUDENT, then the story (he reels to the broken edge and hangs).</summary>
+        IEnumerator VossFinish(Enemy b)
+        {
+            var s = FinFor("voss", b);
+            if (s != null)
+            {
+                yield return PlayFinisher(b, s);
+                yield return FinSettle(b, s);
+                vossFinished = true;
+            }
+            if (vossStage < 5) vossStage = 5;
+        }
+
+        bool wardenFinished, vossFinished;
+
         /// <summary>The finisher's three shots: over the hero's shoulder at the boss, in close on the two of them, wide side on.</summary>
         void FinShot(Enemy b, int side, float frame, FinSpec s)
         {
@@ -141,7 +227,7 @@ namespace ProjectInk
             if (s == null) { BeginEnding(b); yield break; }
             foreach (var e in Enemy.All.ToArray()) if (e != null && e != b && e.Alive) e.PuppetDie();      // his crane men
             yield return PlayFinisher(b, s);
-            BeginEnding(b, true);
+            BeginEnding(b, true);                                                                 // (launched: no settle)
         }
     }
 }

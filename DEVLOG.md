@@ -2879,3 +2879,14 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Where they end:** Voss's hips 0.70 m back from where they started (endShift -0.72 in his own frame), mid-stagger
     with his weight past his back foot, ready to go into a backward stagger. There is no `stagger` clip yet, so
     StoryFinale falls back to hit_front; stumble_back is the nearest. The hero ends at +0.21 (endShift), standing.
+- **THE BELL and THE STUDENT in the game** (`Finishers.cs`).
+  - **The Warden:** END IT, then THE BELL, in chapter 6's great hall and in his fight-mode round.
+    - When the clips end, both men are moved on by their end shifts (his scaled ×1.22), so his root sits under his
+      hips on `lie`. `ShiftInto` holds the body still through the blend with a rig offset that eases out.
+    - The story then carries on: he talks, propped up (`lie_up`), keeping the facing the finisher gave him.
+    - The chain is now spawned 1.25 m past him; it used to land inside his head.
+  - **Voss:** END IT, then THE STUDENT on the last roof.
+    - He's kept where he stands, on the broken edge's side (`bossSide`), and the hero is placed.
+    - After the palm he reels back (`stumble_back`), then steps back (`retreat`) to the edge as the story drives him.
+    - The fall no longer teleports the hero, and nothing else happens on the roof while the finisher plays.
+  - **Fight mode:** a finisher that leaves him down settles the same way before the DOWN title.
