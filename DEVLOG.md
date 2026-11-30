@@ -2950,3 +2950,38 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     - After the interrogation the hero runs off past his feet.
   - The finisher player gained an ordered shot list (`shots`) and cut-and-flip endings (`cutAtEnd`, `flips`), and a miss
     or a duck doesn't flash.
+- **SLEEPER: Silas's finisher** (chapter 3; `tools/blender/v4_fin_silas.py`, StickmanV4_story.fbx).
+  - **The clips:** `fin_silas` (the hero) and `fin_silas_v` (Silas, played on his body scaled 1.05), 156 frames each.
+    At frame 0 his root is 1.3 m in front of the hero's, facing him, on hit_front's frame 4; the hero is on idle's
+    frame 0.
+  - **What happens:** he twists round and dives for the knife behind him onto his hands and knees, the right hand
+    clawing for it. The hero closes in three steps and takes him from behind as he rises. They sink together: the hero
+    sits back on his heels, Silas is pulled onto the floor between his knees. The squeeze. He claws at the forearm with
+    one hand and reaches for the floor ahead with the other, three times, weaker. LIMP: the reaching hand drops onto
+    the floor. The hero lets go, knee-walks back lowering him, and lets him roll onto his face. He comes up onto one knee
+    at his head.
+  - **Beats (hit-stops):** LOCK f30 (the JSON's hitFrame), SQUEEZE f48, LIMP f100.
+  - **Ends:**
+    - Silas on `prone`'s frame 0 at endShift -0.238 (his own space: his hips 0.25 m further from the hero than his
+      root), playing prone's last 6 frames into it.
+    - The hero on one knee at Silas's head, facing +x, endShift 0.4375.
+  - **Why the hold looks as it does:** the heads are 0.42-0.44 m round and both bodies move in one plane, so they can't
+    sit cheek to cheek. With both sitting, the hero's arm (0.26 m upper arm) can't reach round to the throat. So the
+    hero sits up on his heels above him:
+    - the choking arm wraps the near side of his jaw, the fist at the front of his throat;
+    - the left palm is on the back of his head, on the far side;
+    - the hero's head is tipped back beside his.
+  - **Checked** (every frame; `python3 tools/blender/v4_fin_silas.py [--every]`, the bodies' own shapes, Silas at
+    his scale):
+    - In the hold, the choking forearm is -1.2 to +2.7 cm from his jaw and head on most frames. The arm stays round him
+      throughout, but the forearm opens to 6 cm on f43 and f69 as he lunges.
+    - The palm is -0.5 to +0.2 cm from the back of his head; his clawing hand is +0.2 to +2.2 cm from the forearm.
+    - The hero's chest is 0.1-7 cm from his back (mostly 1-2 cm).
+    - The deepest any part goes into the other body is 3.4 cm: the hero's shoulder ball against Silas's head as he
+      arches on the squeeze (f49-50). Elsewhere it is under 2.7 cm.
+    - The floor: lying and kneeling contacts are 2-3 mm above it; standing feet are within 9 mm.
+  - **The kit** (used by the other finishers): two bodies in the world at any scale and facing, the gap between any of
+    their bones, feet and knees for a man turned round. `v4_lab --preview` now draws a partner at his scale
+    (`partner[5]`).
+  - **Build note:** the build's temp .blend is shared between worktrees; build with TMPDIR set to a folder of your own.
+  - **Not yet seen in play:** checked in Blender only (preview `docs/previews/v4/fin_silas.png`).

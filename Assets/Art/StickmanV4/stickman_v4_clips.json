@@ -4220,6 +4220,30 @@
       "file": "StickmanV4_story.fbx"
     },
     {
+      "name": "fin_silas",
+      "frames": 156,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 30,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.4375,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_silas_v",
+      "frames": 156,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 30,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": -0.2381,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
       "name": "fin_warden",
       "frames": 112,
       "fps": 30,
