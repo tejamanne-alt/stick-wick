@@ -4158,6 +4158,30 @@
       "endShift": 0.0,
       "v4": true,
       "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_foreman",
+      "frames": 84,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 63,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_foreman_v",
+      "frames": 67,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
     }
   ]
 }
