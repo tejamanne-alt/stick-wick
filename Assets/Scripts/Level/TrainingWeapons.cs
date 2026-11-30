@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace ProjectInk
 {
+    using Gest = TrainingLayout.Gest;
+    using Pad = TrainingLayout.Pad;
+
     /// <summary>The training ground with a weapon in hand (for now all on chapter 1's ground, for testing;
     /// later blended into the story where each weapon arrives). Nine lessons in the same WATCH / YOUR TURN
     /// form as the bare-handed ones, and FREE PLAY's FISTS · PIPE · SWORD chips to hold either at will.
@@ -46,24 +49,24 @@ namespace ProjectInk
                 demo = () => DemoHoldRelease(1.2f, null),
                 match = (k, a, l, low) => k == 'd' && a == "pipe_spin" },
             new Lesson { title = "PIPE · CROSSFIRE: BOTH ENDS", weapon = FightStyle.Pipe,
-                steps = new[] { S(Gest.TapHigh, "BOTH THUMBS AT ONCE: BOTH HIGH") },
+                steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE: BOTH HIGH"), Pad.High, Pad.High) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(true, true),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:rod_cf_ends" },
             new Lesson { title = "PIPE · CROSSFIRE: THE SCYTHE", weapon = FightStyle.Pipe,
-                steps = new[] { S(Gest.TapLow, "BOTH THUMBS AT ONCE: BOTH LOW") },
+                steps = new[] { Thumbs(S(Gest.TapLow, "BOTH THUMBS AT ONCE: BOTH LOW"), Pad.Low, Pad.Low) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(false, false),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:rod_cf_scythe" },
             new Lesson { title = "PIPE · CROSSFIRE: THE WIND-UP", weapon = FightStyle.Pipe,
-                steps = new[] { S(Gest.TapHigh, "BOTH THUMBS AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU") },
+                steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU"), Pad.High, Pad.Low) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(false, true),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:rod_cf_windup" },
             new Lesson { title = "PIPE · CROSSFIRE: OVER THE SHOULDER", weapon = FightStyle.Pipe,
-                steps = new[] { S(Gest.TapLow, "BOTH THUMBS AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU") },
+                steps = new[] { Thumbs(S(Gest.TapLow, "BOTH THUMBS AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU"), Pad.Low, Pad.High) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(true, false),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:rod_cf_shoulder" },
 
             // ------------------------------------------------------------------ the sword
@@ -98,24 +101,24 @@ namespace ProjectInk
                 demo = () => DemoTimedCut(() => FencerLine(out _)),
                 match = (k, a, l, low) => k == 's' && (Named(l, "PARRIED") || Named(l, "PERFECT PARRY")) },
             new Lesson { title = "SWORD · CROSSFIRE: ONE LINE, TWO MEN", weapon = FightStyle.Sword,
-                steps = new[] { S(Gest.TapHigh, "BOTH THUMBS AT ONCE: BOTH HIGH") },
+                steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE: BOTH HIGH"), Pad.High, Pad.High) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(true, true),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:katana_cf_line" },
             new Lesson { title = "SWORD · CROSSFIRE: THE KNEELING CIRCLE", weapon = FightStyle.Sword,
-                steps = new[] { S(Gest.TapLow, "BOTH THUMBS AT ONCE: BOTH LOW") },
+                steps = new[] { Thumbs(S(Gest.TapLow, "BOTH THUMBS AT ONCE: BOTH LOW"), Pad.Low, Pad.Low) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(false, false),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:katana_cf_kneel" },
             new Lesson { title = "SWORD · CROSSFIRE: THE THRUST BEHIND", weapon = FightStyle.Sword,
-                steps = new[] { S(Gest.TapHigh, "BOTH THUMBS AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU") },
+                steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU"), Pad.High, Pad.Low) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(false, true),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:katana_cf_thrust" },
             new Lesson { title = "SWORD · CROSSFIRE: RISE AND FALL", weapon = FightStyle.Sword,
-                steps = new[] { S(Gest.TapLow, "BOTH THUMBS AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU") },
+                steps = new[] { Thumbs(S(Gest.TapLow, "BOTH THUMBS AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU"), Pad.Low, Pad.High) },
                 cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                demo = () => DemoPair(true, false),
+                demo = () => DemoPair(),
                 match = (k, a, l, low) => k == 'd' && a == "cf:katana_cf_rise" },
         };
 
@@ -175,47 +178,12 @@ namespace ProjectInk
             return false;
         }
 
-        /// <summary>Where a weapon step starts (pixels, y up): `c` is the hero's chest on screen.</summary>
-        Vector2 WeaponFrom(Gest g, int side, Vector2 c)
+        /// <summary>The fencer's red line as a direction on the GUI canvas (y down); zero if none is showing.
+        /// (Where each weapon step starts and ends is TrainingLayout.Raw.)</summary>
+        Vector2 FencerLineGui()
         {
-            switch (g)
-            {
-                case Gest.CutAt: return c + new Vector2(side * W * 0.04f, H * 0.04f);
-                case Gest.CutAway: return c + new Vector2(side * W * 0.24f, H * 0.04f);
-                case Gest.CutDown: return c + new Vector2(side * W * 0.12f, H * 0.16f);
-                case Gest.CutUp: return c + new Vector2(side * W * 0.12f, -H * 0.14f);
-                case Gest.CutAtDown: return c + new Vector2(side * W * 0.03f, H * 0.14f);
-                case Gest.CutLow: return new Vector2(c.x + side * W * 0.04f, H * 0.2f);
-                case Gest.CutLine:
-                    {
-                        FencerLine(out var line);
-                        if (line.sqrMagnitude < 0.01f) line = new Vector2(side, 0f);
-                        return c + new Vector2(side * W * 0.12f, 0f) - line.normalized * W * 0.11f;
-                    }
-                case Gest.HoldSelf: case Gest.DrawOut: return c;
-            }
-            return c;
-        }
-
-        Vector2 WeaponTo(Gest g, int side, Vector2 a)
-        {
-            switch (g)
-            {
-                case Gest.CutAt: return a + new Vector2(side * W * 0.24f, 0f);
-                case Gest.CutAway: return a + new Vector2(-side * W * 0.24f, 0f);
-                case Gest.CutDown: return a + new Vector2(0f, -H * 0.3f);
-                case Gest.CutUp: return a + new Vector2(0f, H * 0.3f);
-                case Gest.CutAtDown: return a + new Vector2(side * W * 0.18f, -H * 0.24f);
-                case Gest.CutLow: return a + new Vector2(side * W * 0.24f, 0f);
-                case Gest.CutLine:
-                    {
-                        FencerLine(out var line);
-                        if (line.sqrMagnitude < 0.01f) line = new Vector2(side, 0f);
-                        return a + line.normalized * W * 0.22f;
-                    }
-                case Gest.DrawOut: return a + new Vector2(side * W * 0.24f, 0f);
-            }
-            return a;
+            if (!FencerLine(out var l)) return Vector2.zero;
+            return new Vector2(l.x, -l.y);
         }
 
         // ---------------------------------------------------------------- the demonstrations
@@ -268,7 +236,7 @@ namespace ProjectInk
             SetF(0, b, true);
             yield return null;
             Lift(0);
-            rippleAt = Time.unscaledTime; rippleAtPos = b;
+            Ripple(0, b);
             yield return WaitU(1.6f);
         }
 

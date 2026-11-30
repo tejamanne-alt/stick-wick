@@ -402,6 +402,7 @@ namespace ProjectInk
         void OnGUI()
         {
             if (hero == null || hero.IsDead || !hero.Contact || TimeController.Paused) return;
+            if (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson) return;     // the lesson shows the move itself
             var cam = Camera.main;
             if (cam == null) return;
             if (style == null)

@@ -47,7 +47,8 @@ namespace ProjectInk
             get
             {
                 var s = StoryIntro.Instance;
-                return s != null && !s.HideHud && hero != null && hero.Contact && hero.Alive && !hero.CinematicLock && !TimeController.Paused;
+                // (never in the training ground: its lessons teach these very moves, and the card sat on its buttons)
+                return s != null && !s.HideHud && !s.InTraining && hero != null && hero.Contact && hero.Alive && !hero.CinematicLock && !TimeController.Paused;
             }
         }
 
@@ -163,12 +164,29 @@ namespace ProjectInk
             keys.normal.textColor = new Color(1f, 1f, 1f, 0.55f);
         }
 
-        /// <summary>A list card at the right edge: a title with the red bar, then one row per move.</summary>
+        /// <summary>A list card at the right edge: a title with the red bar, then one row per move. As wide as its
+        /// longest row needs (the rows ran off the screen's edge in a 400-wide card), never wider than the safe area
+        /// allows: the rows' type steps down instead.</summary>
         void Card(string title, string[] rows, string footer, float k, bool fade = false)
         {
-            float rowH = 26f * k, w = 400f * k;
+            float rowH = 26f * k, pad = 42f * k;
+            var safe = Screen.safeArea;
+            float right = (safe.width > 1f ? safe.xMax : Screen.width) - 24f * k;
+            float maxW = Mathf.Max(300f * k, right - (safe.width > 1f ? safe.xMin : 0f) - 24f * k);
+            float need = 0f;
+            for (int i = 0; i < rows.Length; i++) need = Mathf.Max(need, line.CalcSize(new GUIContent(rows[i])).x);
+            if (footer != null) need = Mathf.Max(need, keys.CalcSize(new GUIContent(footer)).x);
+            float w = Mathf.Clamp(need + pad, 400f * k, maxW);
+            int fs = line.fontSize, ks = keys.fontSize;
+            while (line.fontSize > Mathf.RoundToInt(12 * k) && need + pad > w)
+            {
+                line.fontSize--; keys.fontSize = Mathf.Max(Mathf.RoundToInt(10 * k), keys.fontSize - 1);
+                need = 0f;
+                for (int i = 0; i < rows.Length; i++) need = Mathf.Max(need, line.CalcSize(new GUIContent(rows[i])).x);
+                if (footer != null) need = Mathf.Max(need, keys.CalcSize(new GUIContent(footer)).x);
+            }
             float h = 50f * k + rows.Length * rowH + (footer != null ? 26f * k : 8f * k);
-            var r = new Rect(Screen.width - w - 24f * k, Screen.height * 0.14f, w, h);
+            var r = new Rect(right - w, Screen.height * 0.14f, w, h);
             float a = fade ? Mathf.Clamp01((stringsUntil - Time.unscaledTime) / 0.6f) : 1f;
             Fill(r, new Color(0f, 0f, 0f, Panel.a * a));
             Fill(new Rect(r.x, r.y, 5f * k, r.height), new Color(Red.r, Red.g, Red.b, a));
@@ -187,6 +205,7 @@ namespace ProjectInk
                 GUI.Label(new Rect(r.x + 18f * k, r.y + h - 28f * k, r.width - 24f * k, 22f * k), footer, keys);
                 keys.alignment = TextAnchor.MiddleCenter;
             }
+            line.fontSize = fs; keys.fontSize = ks;
         }
 
         static void Fill(Rect r, Color c)

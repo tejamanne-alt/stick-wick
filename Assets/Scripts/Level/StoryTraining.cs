@@ -6,6 +6,9 @@ using UnityEngine;
 
 namespace ProjectInk
 {
+    using Gest = TrainingLayout.Gest;
+    using Pad = TrainingLayout.Pad;
+
     /// <summary>THE TRAINING GROUND (chapter 1, the three men at the shutter): INSTINCT, played. Every
     /// bare-handed move is a lesson in two beats, with almost nothing to read:
     ///
@@ -25,17 +28,23 @@ namespace ProjectInk
     /// row tapped replays that lesson, and CONTINUE STORY makes it real (bare-handed: the katana he found was
     /// kicked out of his hands; the men fight to the finish, then the memory). A retry after a defeat in that
     /// fight skips the ground.
-    /// Moves are recognised from HeroController.Did / Landed and WaveDirector.Styled.</summary>
+    /// Moves are recognised from HeroController.Did / Landed and WaveDirector.Styled.
+    /// The screen is laid out by TrainingLayout (zones that never overlap; checked headless by tools/ui_audit).</summary>
     public partial class StoryIntro
     {
         /// <summary>The training ground has been played (and left) in this run: a retry goes straight to the fight.</summary>
         public static bool TrainedThisRun;
         public bool InTraining => phase == Phase.Training;
-
-        /// <summary>Where on the screen a step is made (drawn as a little phone screen).</summary>
-        enum Gest { TapHigh, TapLow, TapMan, SwipeAt, SwipeAway, SwipeUp, SwipeUpAt, Hold, CrouchHold, Creep, HoldMan, SwipeDown,
-                    // with a pipe or a sword in hand (the swipe is the line: TrainingWeapons)
-                    CutAt, CutAway, CutDown, CutUp, CutAtDown, CutLow, CutLine, HoldSelf, DrawOut }
+        /// <summary>A lesson is up (WATCH or YOUR TURN): the fight's own hints (chalk marks, the read cue, the
+        /// clinch card) step aside, the lesson teaches it.</summary>
+        public bool InTrainingLesson => InTraining && training && (ts == TS.Demo || ts == TS.Try);
+        /// <summary>The band under the lesson's steps (GUI units): where the HUD puts its banners and callouts
+        /// while training (free play: under its buttons).</summary>
+        public Rect TrainingBand => trainBand;
+        /// <summary>The band is taken (YOUR TURN, GOT IT, a line of dialogue): the HUD's banners wait.</summary>
+        public bool TrainingQuiet => trainQuiet && InTraining;
+        Rect trainBand;
+        bool trainQuiet;
 
         class Step
         {
@@ -44,7 +53,12 @@ namespace ProjectInk
             public Func<float, bool> due;          // guided: when the world freezes for this step (seconds since the last step)
             public bool timing;                    // guided: only the frozen gesture counts (the parry waits for his swing)
             public Func<bool> cond;                // a held step (run, crouch, creep): done when this is true
-            public Step(Gest g, string say) { this.g = g; this.say = say; }
+            // a tap: the pad each half of the screen lights. `near` on the man's side, `far` behind the hero (the other
+            // thumb: CROSSFIRE's two at once, the knee while the run is held)
+            public Pad near, far;
+            public bool Taps => near != Pad.None || far != Pad.None;
+            public Step(Gest g, string say) { this.g = g; this.say = say; near = TrainingLayout.DefaultNear(g); }
+            public TrainingLayout.StepInfo Info => new TrainingLayout.StepInfo { g = g, say = say, near = near, far = far };
         }
         static Func<float, bool> After(float s) => t => t >= s;
 
@@ -80,14 +94,16 @@ namespace ProjectInk
         bool wasAir, listOpen = true;
         float lastTapAt;
         Coroutine demoCo;
-        GUIStyle tTag, tTitle, tCap, tBtn, tRow, tBig, tPill;
+        GUIStyle tTag, tTitle, tCap, tBtn, tRow, tBig, tPill, tKick, tStep;
 
         // the demo fingers, as drawn (pixels, Unity screen space: y up)
         readonly Vector2[] fPos = new Vector2[2];
         readonly bool[] fDown = new bool[2];
         readonly float[] fShow = new float[2], fShowNow = new float[2];
         readonly List<Vector2>[] fTrail = { new List<Vector2>(), new List<Vector2>() };
-        float rippleAt = -9f; Vector2 rippleAtPos;
+        readonly float[] rippleAt = { -9f, -9f };
+        readonly Vector2[] rippleAtPos = new Vector2[2];
+        void Ripple(int i, Vector2 at) { rippleAt[i] = Time.unscaledTime; rippleAtPos[i] = at; }
         // the swipe's path, shown before and while it is made: marching chevrons from start to end
         bool hintOn; Vector2 hintA, hintB; float hintAt = -9f, hintOffAt = -9f;
         // YOUR TURN, guided: one control at a time; the world freezes when the next is due
@@ -280,6 +296,9 @@ namespace ProjectInk
         static Step Timed(Step s, Func<float, bool> due) { s.due = due; s.timing = true; return s; }
         static Step Held(Step s, Func<bool> cond) { s.cond = cond; return s; }
         static Step Who(Step s, int who) { s.who = who; return s; }
+        /// <summary>A tap made with a thumb on each half, or with the other thumb: the pad lit on the man's side
+        /// (`near`) and behind the hero (`far`).</summary>
+        static Step Thumbs(Step s, Pad near, Pad far) { s.near = near; s.far = far; return s; }
         bool Swinging() { var a = Man(0); return a != null && a.Alive && a.Telegraphing && Gap(a) < 2.4f; }
 
         // ================================================================ the lessons
@@ -299,7 +318,7 @@ namespace ProjectInk
                     demo = () => DemoJump(),
                     match = (k, a, l, low) => k == 't' && a == "jump" },
                 new Lesson { title = "PICK YOUR MAN",
-                    steps = new[] { S(Gest.TapMan, "TAP A MAN") },
+                    steps = new[] { Who(S(Gest.TapMan, "TAP A MAN"), 1) },
                     cast = new[] { 0, 1 }, stage = () => { HeroAt(-1f); Mark(1, 1.6f, true, false); Mark(0, -4f, true, false); },
                     demo = () => DemoTapMan(1),
                     match = (k, a, l, low) => k == 't' && a == "lock" },
@@ -381,12 +400,12 @@ namespace ProjectInk
                     demo = () => DemoRush(),
                     match = (k, a, l, low) => k == 'd' && a == "far_rush" },
                 new Lesson { title = "FLYING KNEE", reps = 2,
-                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Timed(S(Gest.TapHigh, "NOW: TAP HIGH"), _ => Gap(Man(0)) < 2.3f) },
+                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Thumbs(Timed(S(Gest.TapHigh, "KEEP RUNNING: TAP HIGH"), _ => Gap(Man(0)) < 2.3f), Pad.None, Pad.High) },
                     stage = () => { HeroAt(-3.5f); Mark(0, 3.5f, true, false); }, restage = true,
                     demo = () => DemoRunning(true),
                     match = (k, a, l, low) => k == 'd' && (a == "far_knee" || a == "far_barge") },
                 new Lesson { title = "SLIDE TACKLE",
-                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Timed(S(Gest.TapLow, "NOW: TAP LOW"), _ => Gap(Man(0)) < 2.2f) },
+                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Thumbs(Timed(S(Gest.TapLow, "KEEP RUNNING: TAP LOW"), _ => Gap(Man(0)) < 2.2f), Pad.None, Pad.Low) },
                     stage = () => { HeroAt(-3.5f); Mark(0, 3.5f, true, false); }, restage = true,
                     demo = () => DemoRunning(false),
                     match = (k, a, l, low) => k == 'd' && a == "far_slide" },
@@ -397,24 +416,24 @@ namespace ProjectInk
                     match = (k, a, l, low) => k == 'd' && a == "sidestep" },
                 // CROSSFIRE: two men on you, both thumbs at once, one each side; each high (his head) or low
                 new Lesson { title = "CROSSFIRE: THE CROSSING",
-                    steps = new[] { S(Gest.TapHigh, "BOTH THUMBS AT ONCE, BOTH HIGH") },
+                    steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE, BOTH HIGH"), Pad.High, Pad.High) },
                     cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                    demo = () => DemoPair(true, true),
+                    demo = () => DemoPair(),
                     match = (k, a, l, low) => k == 'd' && a == "cf:crossfire" },
                 new Lesson { title = "CROSSFIRE: BOTH KNEES",
-                    steps = new[] { S(Gest.TapLow, "BOTH THUMBS AT ONCE, BOTH LOW") },
+                    steps = new[] { Thumbs(S(Gest.TapLow, "BOTH THUMBS AT ONCE, BOTH LOW"), Pad.Low, Pad.Low) },
                     cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                    demo = () => DemoPair(false, false),
+                    demo = () => DemoPair(),
                     match = (k, a, l, low) => k == 'd' && a == "cf:cf_knees" },
                 new Lesson { title = "CROSSFIRE: BOTH AT ONCE",
-                    steps = new[] { S(Gest.TapHigh, "AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU") },
+                    steps = new[] { Thumbs(S(Gest.TapHigh, "AT ONCE: HIGH ON HIS SIDE, LOW BEHIND YOU"), Pad.High, Pad.Low) },
                     cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                    demo = () => DemoPair(false, true),
+                    demo = () => DemoPair(),
                     match = (k, a, l, low) => k == 'd' && a == "cf:cf_split" },
                 new Lesson { title = "CROSSFIRE: ONE INTO THE OTHER",
-                    steps = new[] { S(Gest.TapLow, "AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU") },
+                    steps = new[] { Thumbs(S(Gest.TapLow, "AT ONCE: LOW ON HIS SIDE, HIGH BEHIND YOU"), Pad.Low, Pad.High) },
                     cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
-                    demo = () => DemoPair(true, false),
+                    demo = () => DemoPair(),
                     match = (k, a, l, low) => k == 'd' && a == "cf:cf_into" },
                 new Lesson { title = "SILENT TAKEDOWN",
                     steps = new[] { Held(S(Gest.CrouchHold, "SWIPE DOWN, KEEP HOLDING"), () => hero.Crouching),
@@ -445,18 +464,14 @@ namespace ProjectInk
             return new Vector2(p.x, p.y);
         }
 
-        float KickY => H * (GestureInput.Instance != null ? GestureInput.Instance.kickLine : 0.45f);
+        /// <summary>The story's GUI scale (OnGUI's own), usable outside OnGUI: the demo runs in Update.</summary>
+        static float UiScale => Screen.height / 720f * (Application.isMobilePlatform ? 1.35f : 1.2f);
+        /// <summary>The training ground's canvas: GUI units, the safe area as insets (TrainingLayout).</summary>
+        static TrainingLayout.View TView => TrainingLayout.View.Of(Screen.width, Screen.height, Screen.safeArea, UiScale);
+        static Vector2 ToPx(Vector2 g) => new Vector2(g.x * UiScale, Screen.height - g.y * UiScale);
 
-        /// <summary>The tap pads (pixels): on the man's side, on the arc a thumb sweeps from the bottom corner.
-        /// LOW low and further in, HIGH above the line and near the edge: one rock of the thumb between them,
-        /// both well clear of the high/low line, the screen's edge and the buttons.</summary>
-        Vector2 PadPos(int side, bool high)
-        {
-            float inX = H * (high ? 0.14f : 0.32f), y = H * (high ? 0.6f : 0.2f);
-            return new Vector2(side > 0 ? W - inX : inX, y);
-        }
-
-        Vector2 Spot(int side, bool high) => PadPos(side, high);
+        /// <summary>A tap pad's centre (pixels): on the arc a thumb sweeps from the bottom corner (TrainingLayout.PadAt).</summary>
+        Vector2 PadPos(int side, bool high) => ToPx(TrainingLayout.PadAt(TView, side, high));
 
         /// <summary>The side the lesson's man is on (taps and swipes "at him" go that way).</summary>
         int Side()
@@ -467,54 +482,32 @@ namespace ProjectInk
 
         Step StepOf(int i) => li >= 0 && li < lessons.Length && i >= 0 && i < lessons[li].steps.Length ? lessons[li].steps[i] : null;
 
-        /// <summary>Where a step starts (pixels).</summary>
-        Vector2 From(int i)
+        /// <summary>A step's control (GUI units), where it starts and ends: a tap on its pad (the man's side, or
+        /// the other thumb's), the rest from TrainingLayout, fitted inside the action zone.</summary>
+        void Ctl(int i, out Vector2 a, out Vector2 b)
         {
             var st = StepOf(i);
-            if (st == null) return Px(0.5f, 0.5f);
+            var v = TView;
+            if (st == null) { a = b = new Vector2(v.w * 0.5f, v.h * 0.5f); return; }
             int side = Side();
-            var c = HeroPx;
-            switch (st.g)
+            if (st.Taps)
             {
-                case Gest.TapHigh: return PadPos(side, true);
-                case Gest.TapLow: return PadPos(side, false);
-                case Gest.TapMan: { var m = st.who >= 0 ? Man(st.who) : Focus(); return ManPx(m); }
-                case Gest.SwipeAt: return c + new Vector2(side * W * 0.05f, 0f);
-                case Gest.SwipeAway: return c + new Vector2(-side * W * 0.05f, 0f);
-                case Gest.SwipeUp: return c + new Vector2(0f, -H * 0.05f);
-                case Gest.SwipeUpAt: return c + new Vector2(side * W * 0.04f, -H * 0.05f);
-                case Gest.Hold: return new Vector2(side > 0 ? W * 0.78f : W * 0.22f, H * 0.4f);
-                case Gest.CrouchHold: return new Vector2(side > 0 ? W * 0.7f : W * 0.3f, H * 0.62f);
-                case Gest.Creep: return new Vector2(side > 0 ? W * 0.7f : W * 0.3f, H * 0.46f);
-                case Gest.HoldMan: { var m = st.who >= 0 ? Man(st.who) : Focus(); return ManPx(m); }
-                case Gest.SwipeDown: return c + new Vector2(side * W * 0.14f, H * 0.12f);
-                default: return WeaponFrom(st.g, side, c);
+                bool far = st.near == Pad.None;
+                a = b = TrainingLayout.PadAt(v, far ? -side : side, (far ? st.far : st.near) == Pad.High);
+                return;
             }
+            var m = st.who >= 0 ? Man(st.who) : Focus();
+            var man = m != null ? Gui(ScreenPx(m.Chest)) : new Vector2(v.w * 0.75f, v.h * 0.45f);
+            TrainingLayout.Control(v, st.g, side, Gui(ScreenPx(hero.Chest)), man, FencerLineGui(), out a, out b);
         }
+
+        /// <summary>Where a step starts (pixels, y up: where the demo's finger goes down).</summary>
+        Vector2 From(int i) { Ctl(i, out var a, out _); return ToPx(a); }
 
         /// <summary>Where a step ends (pixels): the far end of a swipe, the way he goes for a hold.</summary>
-        Vector2 To(int i)
-        {
-            var st = StepOf(i);
-            if (st == null) return Px(0.5f, 0.5f);
-            int side = Side();
-            var a = From(i);
-            switch (st.g)
-            {
-                case Gest.SwipeAt: return a + new Vector2(side * W * 0.26f, 0f);
-                case Gest.SwipeAway: return a + new Vector2(-side * W * 0.24f, 0f);
-                case Gest.SwipeUp: return a + new Vector2(0f, H * 0.3f);
-                case Gest.SwipeUpAt: return a + new Vector2(side * W * 0.15f, H * 0.27f);
-                case Gest.Hold: return a + new Vector2(side * W * 0.12f, 0f);
-                case Gest.CrouchHold: return a + new Vector2(0f, -H * 0.16f);
-                case Gest.Creep: return a + new Vector2(side * W * 0.07f, 0f);
-                case Gest.SwipeDown: return a + new Vector2(0f, -H * 0.26f);
-                default: return WeaponTo(st.g, side, a);
-            }
-        }
+        Vector2 To(int i) { Ctl(i, out _, out var b); return ToPx(b); }
 
         Vector2 ManPx(Enemy e) => e != null ? ScreenPx(e.Chest) : Px(0.75f, 0.55f);
-        Vector2 HeroPx => ScreenPx(hero.Chest);
 
         /// <summary>Demo time: stands still while the game is paused.</summary>
         static float UDt => TimeController.Paused ? 0f : Time.unscaledDeltaTime;
@@ -549,7 +542,7 @@ namespace ProjectInk
             SetF(i, at, true);
             yield return WaitU(0.08f);
             SetF(i, at, false);
-            rippleAt = Time.unscaledTime; rippleAtPos = at;
+            Ripple(i, at);
             yield return WaitU(0.1f);
         }
 
@@ -579,7 +572,7 @@ namespace ProjectInk
             fTrail[i].Add(b);
             yield return null;
             SetF(i, b, false);
-            rippleAt = Time.unscaledTime; rippleAtPos = b;
+            Ripple(i, b);
             HintOff();
             yield return WaitU(0.25f);
         }
@@ -623,19 +616,22 @@ namespace ProjectInk
             yield return Tap(ManPx(Man(who)), 0);
         }
 
-        /// <summary>CROSSFIRE: both demo fingers at once, one each side of the screen, each high or low.</summary>
-        IEnumerator DemoPair(bool leftHigh, bool rightHigh)
+        /// <summary>CROSSFIRE: both demo fingers at once, one each side of the screen, each on the pad its step
+        /// lights (`near` on his side, `far` behind the hero).</summary>
+        IEnumerator DemoPair()
         {
             demoStep = 0;
-            var l = PadPos(-1, leftHigh);
-            var r = PadPos(1, rightHigh);
-            StartCoroutine(Glide(1, l));
-            yield return Glide(0, r);
+            var st = StepOf(0);
+            int side = Side();
+            var near = PadPos(side, st == null || st.near != Pad.Low);
+            var far = PadPos(-side, st == null || st.far != Pad.Low);
+            StartCoroutine(Glide(1, far));
+            yield return Glide(0, near);
             yield return WaitU(0.25f);
-            SetF(0, r, true); SetF(1, l, true);                       // together
+            SetF(0, near, true); SetF(1, far, true);                 // together
             yield return WaitU(0.08f);
-            SetF(0, r, false); SetF(1, l, false);
-            rippleAt = Time.unscaledTime; rippleAtPos = r;
+            SetF(0, near, false); SetF(1, far, false);
+            Ripple(0, near); Ripple(1, far);
             yield return WaitU(0.8f);
         }
 
@@ -680,7 +676,7 @@ namespace ProjectInk
             SetF(0, at, true);
             for (float k = 0f; k < 0.24f; k += UDt) { SetF(0, at, true); yield return null; }
             SetF(0, at, false);
-            rippleAt = Time.unscaledTime; rippleAtPos = at;
+            Ripple(0, at);
             yield return WaitU(0.45f);
             // the flick: fast, so it's a swipe, not a crouch
             yield return Swipe(From(1), To(1), 1, 0.12f);
@@ -731,24 +727,25 @@ namespace ProjectInk
             demoStep = 0;
             // the run: a tap, then the press held
             yield return Tap(hp, 0, 0, 0.14f);
-            // finger one holds (he runs); finger two comes to hover over its pad, and taps at the moment
+            // finger one holds (he runs); finger two (the other thumb, on the other half: a tap there while the run is
+            // held is the running attack, HeroFarV4) comes to hover over its pad, and taps at the moment
             fShow[1] = 1f;
-            fPos[1] = From(1) + new Vector2(W * 0.05f, -H * 0.1f);
+            var tp = From(1);
+            fPos[1] = tp + new Vector2((tp.x < W * 0.5f ? -1f : 1f) * W * 0.05f, -H * 0.1f);
             fTrail[1].Clear();
             float t = 0f, thr = high ? 2.3f : 2.2f;
             while (t < 3f && (t < 0.5f || Gap(a) > thr))
             {
                 SetF(0, hp, true);
-                SetF(1, Vector2.Lerp(fPos[1], From(1), UDt * 8f), false);
+                SetF(1, Vector2.Lerp(fPos[1], tp, UDt * 8f), false);
                 t += UDt;
                 yield return null;
             }
             demoStep = 1;
-            var tp = From(1);
             SetF(1, tp, true);
             yield return WaitU(0.08f);
             SetF(1, tp, false);
-            rippleAt = Time.unscaledTime; rippleAtPos = tp;
+            Ripple(1, tp);
             yield return WaitU(0.25f);
             Lift(0);
             yield return WaitU(1.0f);
@@ -1219,16 +1216,53 @@ namespace ProjectInk
 
         // ================================================================ the picture
 
+        /// <summary>Text measured with the game's own faces (for TrainingLayout).</summary>
+        sealed class GuiMeasure : TrainingLayout.IMeasure
+        {
+            readonly GUIStyle d, b;
+            readonly GUIContent gc = new GUIContent();
+            public GuiMeasure(Font display, Font body) { d = new GUIStyle { font = display }; b = new GUIStyle { font = body }; }
+            public float Width(string text, bool display, int size)
+            {
+                var st = display ? d : b; st.fontSize = size; st.wordWrap = false; gc.text = text;
+                return st.CalcSize(gc).x;
+            }
+            public float Height(string text, bool display, int size, float width)
+            {
+                var st = display ? d : b; st.fontSize = size; st.wordWrap = true; gc.text = text;
+                return st.CalcHeight(gc, width);
+            }
+        }
+
+        GuiMeasure measure;
+        TrainingLayout.StepInfo[] infoCache;
+        int infoFor = -1;
+
+        TrainingLayout.StepInfo[] Infos()
+        {
+            if (infoFor != li || infoCache == null)
+            {
+                infoFor = li;
+                var st = lessons[li].steps;
+                infoCache = new TrainingLayout.StepInfo[st.Length];
+                for (int i = 0; i < st.Length; i++) infoCache[i] = st[i].Info;
+            }
+            return infoCache;
+        }
+
         void TrainingStyles()
         {
             if (tTitle != null) return;
             tTag = new GUIStyle(cap) { fontSize = 15, alignment = TextAnchor.MiddleLeft };
             tTitle = new GUIStyle(big) { fontSize = 34, alignment = TextAnchor.MiddleCenter };
             tCap = new GUIStyle(cap) { fontSize = 17, alignment = TextAnchor.UpperCenter, wordWrap = true };
+            tKick = new GUIStyle(cap) { fontSize = TrainingLayout.KickerSize, alignment = TextAnchor.MiddleCenter };
+            tStep = new GUIStyle(cap) { fontSize = TrainingLayout.CapMax, alignment = TextAnchor.UpperCenter, wordWrap = true };
             tPill = new GUIStyle(big) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
             tBtn = new GUIStyle(btn) { fontSize = 16 };
             tRow = new GUIStyle(cap) { fontSize = 15, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip };
             tBig = new GUIStyle(big) { fontSize = 64, alignment = TextAnchor.MiddleCenter };
+            measure = new GuiMeasure(big.font, cap.font);
         }
 
         bool TrainButton(Rect r, string label, bool strong = false, float pulse = 0f)
@@ -1242,18 +1276,24 @@ namespace ProjectInk
             return GUI.Button(r, label, tBtn);
         }
 
-        Vector2 Gui(Vector2 px) => new Vector2(px.x / scale, (Screen.height - px.y) / scale);
+        Vector2 Gui(Vector2 px) => new Vector2(px.x / UiScale, (Screen.height - px.y) / UiScale);
 
+        /// <summary>A bar from a to b (GUI units). RotateAroundPivot takes its pivot in screen pixels, so the pivot
+        /// is put through GUI.matrix first: given in GUI units (as it was), every line but a flat one going right was
+        /// drawn rotated about the wrong point, thrown across the screen (the white bars under the lesson's title).</summary>
         void Line(Vector2 a, Vector2 b, float th, Color c)
         {
             var d = b - a;
             float len = d.magnitude;
             if (len < 0.5f) return;
             var m = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, a);
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, (Vector2)m.MultiplyPoint3x4(a));
             Fill(new Rect(a.x, a.y - th * 0.5f, len, th), c);
             GUI.matrix = m;
         }
+
+        /// <summary>Scale about a point given in GUI units (ScaleAroundPivot, like RotateAroundPivot, wants pixels).</summary>
+        static void ScaleAbout(float s, Vector2 c) => GUIUtility.ScaleAroundPivot(new Vector2(s, s), (Vector2)GUI.matrix.MultiplyPoint3x4(c));
 
         void Arrow(Vector2 a, Vector2 b, float th, Color c)
         {
@@ -1265,8 +1305,10 @@ namespace ProjectInk
             Line(b, b - d * hs - n * hs * 0.8f, th, c);
         }
 
-        /// <summary>A step as a little landscape phone screen: where the thumb goes, and how.</summary>
-        void StepIcon(Rect r, Gest g, float a, bool lit)
+        /// <summary>A step as a little landscape phone screen: where the thumb goes, and how (mirrored when the man
+        /// is on the left). A tap shows a dot on each half a thumb taps (CROSSFIRE: both); a tap with the other thumb
+        /// while the run is held shows the held thumb too.</summary>
+        void StepIcon(Rect r, Step s, Step prev, float a, bool lit)
         {
             var edge = new Color(1f, 1f, 1f, (lit ? 0.95f : 0.45f) * a);
             var ink = lit ? new Color(1f, 1f, 1f, a) : new Color(1f, 1f, 1f, 0.55f * a);
@@ -1274,84 +1316,70 @@ namespace ProjectInk
             Fill(r, new Color(0f, 0f, 0f, 0.55f * a));
             Fill(new Rect(r.x, r.y, r.width, 2), edge); Fill(new Rect(r.x, r.yMax - 2, r.width, 2), edge);
             Fill(new Rect(r.x, r.y, 2, r.height), edge); Fill(new Rect(r.xMax - 2, r.y, 2, r.height), edge);
+            float k = r.height / 58f;                                       // (drawn for 96 x 58; smaller on a narrow screen)
             float midY = r.y + r.height * 0.5f;
             var h0 = new Vector2(r.center.x, r.y + r.height * 0.62f);
             // the hero: a tiny figure in the middle
-            Fill(new Rect(h0.x - 2, h0.y - 12, 4, 16), new Color(1f, 1f, 1f, 0.35f * a));
-            Fill(new Rect(h0.x - 4, h0.y - 19, 8, 8), new Color(1f, 1f, 1f, 0.35f * a));
-            float rx = r.x + r.width * 0.78f;
-            switch (g)
+            Fill(new Rect(h0.x - 2, h0.y - 12 * k, 4, 16 * k), new Color(1f, 1f, 1f, 0.35f * a));
+            Fill(new Rect(h0.x - 4 * k, h0.y - 19 * k, 8 * k, 8 * k), new Color(1f, 1f, 1f, 0.35f * a));
+            int sd = Side();
+            float X(float fx) => r.x + r.width * (sd > 0 ? fx : 1f - fx);
+            float rx = X(0.78f), lx = X(0.22f), m8 = 8f * k, m10 = 10f * k;
+            float hy = r.y + r.height * 0.28f, ly = r.y + r.height * 0.76f;
+            if (s.Taps)
             {
-                case Gest.TapHigh:
-                    Fill(new Rect(r.x + r.width * 0.5f, midY, r.width * 0.5f - 2, 1), new Color(1f, 1f, 1f, 0.3f * a));
-                    Dot(new Vector2(rx, r.y + r.height * 0.28f), red); break;
-                case Gest.TapLow:
-                    Fill(new Rect(r.x + r.width * 0.5f, midY, r.width * 0.5f - 2, 1), new Color(1f, 1f, 1f, 0.3f * a));
-                    Dot(new Vector2(rx, r.y + r.height * 0.76f), red); break;
+                var faint = new Color(1f, 1f, 1f, 0.3f * a);
+                if (s.near != Pad.None) { Fill(new Rect(Mathf.Min(X(0.5f), X(1f)) + 2f, midY, r.width * 0.5f - 4f, 1), faint); Dot(new Vector2(rx, s.near == Pad.High ? hy : ly), red); }
+                if (s.far != Pad.None) { Fill(new Rect(Mathf.Min(X(0f), X(0.5f)) + 2f, midY, r.width * 0.5f - 4f, 1), faint); Dot(new Vector2(lx, s.far == Pad.High ? hy : ly), red); }
+                if (s.near == Pad.None && prev != null && prev.g == Gest.Hold) HoldMark(new Vector2(rx, midY), a * 0.7f, red);   // the run's thumb, still down
+                return;
+            }
+            switch (s.g)
+            {
                 case Gest.TapMan:
                     Fill(new Rect(rx - 2, r.y + r.height * 0.3f, 4, r.height * 0.45f), new Color(0.9f, 0.3f, 0.3f, 0.7f * a));
                     Dot(new Vector2(rx, r.y + r.height * 0.42f), red); break;
-                case Gest.SwipeAt: Arrow(new Vector2(r.center.x + 6, midY), new Vector2(r.xMax - 10, midY), 3f, ink); break;
-                case Gest.SwipeAway: Arrow(new Vector2(r.center.x - 6, midY), new Vector2(r.x + 10, midY), 3f, ink); break;
-                case Gest.SwipeUp: Arrow(new Vector2(r.x + r.width * 0.68f, r.yMax - 8), new Vector2(r.x + r.width * 0.68f, r.y + 8), 3f, ink); break;
-                case Gest.SwipeUpAt: Arrow(new Vector2(r.x + r.width * 0.6f, r.yMax - 8), new Vector2(r.xMax - 10, r.y + 8), 3f, ink); break;
-                case Gest.Hold:
-                {
-                    var p = new Vector2(rx, midY);
-                    var o = GUI.color;
-                    float k = Mathf.Repeat(Time.unscaledTime, 1f);
-                    GUI.color = new Color(1f, 1f, 1f, 0.6f * a * (1f - k));
-                    float rr = 8f + 10f * k;
-                    GUI.DrawTexture(new Rect(p.x - rr, p.y - rr, rr * 2f, rr * 2f), ring);
-                    GUI.color = o;
-                    Dot(p, red);
-                    break;
-                }
+                case Gest.SwipeAt: Arrow(new Vector2(X(0.56f), midY), new Vector2(X(0.9f), midY), 3f, ink); break;
+                case Gest.SwipeAway: Arrow(new Vector2(X(0.44f), midY), new Vector2(X(0.1f), midY), 3f, ink); break;
+                case Gest.SwipeUp: Arrow(new Vector2(X(0.68f), r.yMax - m8), new Vector2(X(0.68f), r.y + m8), 3f, ink); break;
+                case Gest.SwipeUpAt: Arrow(new Vector2(X(0.6f), r.yMax - m8), new Vector2(X(0.9f), r.y + m8), 3f, ink); break;
+                case Gest.Hold: HoldMark(new Vector2(rx, midY), a, red); break;
                 case Gest.CrouchHold:
-                    Arrow(new Vector2(rx, r.y + 8), new Vector2(rx, r.yMax - 14), 3f, ink);
-                    Dot(new Vector2(rx, r.yMax - 12), red); break;
+                    Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - 14 * k), 3f, ink);
+                    Dot(new Vector2(rx, r.yMax - 12 * k), red); break;
                 case Gest.Creep:
-                    Arrow(new Vector2(rx - 14, r.yMax - 12), new Vector2(rx + 6, r.yMax - 12), 3f, ink);
-                    Dot(new Vector2(rx - 14, r.yMax - 12), red); break;
+                    Arrow(new Vector2(rx - 14 * k * sd, r.yMax - 12 * k), new Vector2(rx + 6 * k * sd, r.yMax - 12 * k), 3f, ink);
+                    Dot(new Vector2(rx - 14 * k * sd, r.yMax - 12 * k), red); break;
                 case Gest.HoldMan:
-                {
                     Fill(new Rect(rx - 2, r.y + r.height * 0.3f, 4, r.height * 0.45f), new Color(0.9f, 0.3f, 0.3f, 0.7f * a));
-                    var p = new Vector2(rx, r.y + r.height * 0.42f);
-                    var o2 = GUI.color;
-                    float k2 = Mathf.Repeat(Time.unscaledTime, 1f);
-                    GUI.color = new Color(1f, 1f, 1f, 0.6f * a * (1f - k2));
-                    float rr2 = 8f + 10f * k2;
-                    GUI.DrawTexture(new Rect(p.x - rr2, p.y - rr2, rr2 * 2f, rr2 * 2f), ring);
-                    GUI.color = o2;
-                    Dot(p, red);
-                    break;
-                }
-                case Gest.SwipeDown: Arrow(new Vector2(rx, r.y + 8), new Vector2(rx, r.yMax - 8), 3f, ink); break;
-                case Gest.CutAt: Arrow(new Vector2(r.center.x + 6, midY - 6), new Vector2(r.xMax - 10, midY - 6), 3f, ink); break;
-                case Gest.CutAway: Arrow(new Vector2(r.xMax - 10, midY - 6), new Vector2(r.center.x - 6, midY - 6), 3f, ink); break;
-                case Gest.CutDown: Arrow(new Vector2(rx, r.y + 8), new Vector2(rx, r.yMax - 8), 3f, ink); break;
-                case Gest.CutUp: Arrow(new Vector2(rx, r.yMax - 8), new Vector2(rx, r.y + 8), 3f, ink); break;
-                case Gest.CutAtDown: Arrow(new Vector2(r.center.x + 4, r.y + 8), new Vector2(r.xMax - 10, r.yMax - 10), 3f, ink); break;
+                    HoldMark(new Vector2(rx, r.y + r.height * 0.42f), a, red); break;
+                case Gest.SwipeDown: Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - m8), 3f, ink); break;
+                case Gest.CutAt: Arrow(new Vector2(X(0.56f), midY - 6 * k), new Vector2(X(0.9f), midY - 6 * k), 3f, ink); break;
+                case Gest.CutAway: Arrow(new Vector2(X(0.9f), midY - 6 * k), new Vector2(X(0.44f), midY - 6 * k), 3f, ink); break;
+                case Gest.CutDown: Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - m8), 3f, ink); break;
+                case Gest.CutUp: Arrow(new Vector2(rx, r.yMax - m8), new Vector2(rx, r.y + m8), 3f, ink); break;
+                case Gest.CutAtDown: Arrow(new Vector2(X(0.54f), r.y + m8), new Vector2(X(0.9f), r.yMax - m10), 3f, ink); break;
                 case Gest.CutLow:
                     Fill(new Rect(r.x + 2, midY, r.width - 4, 1), new Color(1f, 1f, 1f, 0.3f * a));
-                    Arrow(new Vector2(r.center.x + 6, r.yMax - 10), new Vector2(r.xMax - 10, r.yMax - 10), 3f, ink); break;
+                    Arrow(new Vector2(X(0.56f), r.yMax - m10), new Vector2(X(0.9f), r.yMax - m10), 3f, ink); break;
                 case Gest.CutLine:
-                    Fill(new Rect(r.center.x + 4, midY - 1, r.width * 0.4f, 3), new Color(0.9f, 0.12f, 0.1f, 0.8f * a));
-                    Arrow(new Vector2(r.center.x + 6, midY + 8), new Vector2(r.xMax - 10, midY + 8), 3f, ink); break;
-                case Gest.HoldSelf:
-                {
-                    var p = h0 + new Vector2(0f, -8f);
-                    var o3 = GUI.color;
-                    float k3 = Mathf.Repeat(Time.unscaledTime, 1f);
-                    GUI.color = new Color(1f, 1f, 1f, 0.6f * a * (1f - k3));
-                    float rr3 = 8f + 10f * k3;
-                    GUI.DrawTexture(new Rect(p.x - rr3, p.y - rr3, rr3 * 2f, rr3 * 2f), ring);
-                    GUI.color = o3;
-                    Dot(p, red);
-                    break;
-                }
-                case Gest.DrawOut: Arrow(h0 + new Vector2(0f, -8f), new Vector2(r.xMax - 10, h0.y - 8f), 3f, ink); Dot(h0 + new Vector2(0f, -8f), red); break;
+                    Fill(new Rect(Mathf.Min(X(0.54f), X(0.94f)), midY - 1, r.width * 0.4f, 3), new Color(0.9f, 0.12f, 0.1f, 0.8f * a));
+                    Arrow(new Vector2(X(0.56f), midY + m8), new Vector2(X(0.9f), midY + m8), 3f, ink); break;
+                case Gest.HoldSelf: HoldMark(h0 + new Vector2(0f, -m8), a, red); break;
+                case Gest.DrawOut: Arrow(h0 + new Vector2(0f, -m8), new Vector2(X(0.9f), h0.y - m8), 3f, ink); Dot(h0 + new Vector2(0f, -m8), red); break;
             }
+        }
+
+        /// <summary>A held press in a step icon: a dot with a ring breathing out of it.</summary>
+        void HoldMark(Vector2 p, float a, Color red)
+        {
+            var o = GUI.color;
+            float k = Mathf.Repeat(Time.unscaledTime, 1f);
+            GUI.color = new Color(1f, 1f, 1f, 0.6f * a * (1f - k));
+            float rr = 8f + 10f * k;
+            GUI.DrawTexture(new Rect(p.x - rr, p.y - rr, rr * 2f, rr * 2f), ring);
+            GUI.color = o;
+            Dot(p, red);
         }
 
         void Dot(Vector2 p, Color c)
@@ -1375,36 +1403,6 @@ namespace ProjectInk
                 Line(p0, p1, 4f + 18f * f, new Color(1f, 1f, 1f, 0.12f + 0.4f * f * a));
                 Line(p0, p1, 2f + 6f * f, new Color(0.9f, 0.12f, 0.1f, (0.2f + 0.7f * f) * a));
             }
-        }
-
-        /// <summary>The path of a swipe: a faint rail and chevrons marching along it, from start to end.</summary>
-        void SwipePath(Vector2 aPx, Vector2 bPx, float alpha)
-        {
-            if (alpha <= 0.01f) return;
-            var a = Gui(aPx);
-            var b = Gui(bPx);
-            var d = b - a;
-            float len = d.magnitude;
-            if (len < 10f) return;
-            var u = d / len;
-            var n = new Vector2(-u.y, u.x);
-            Line(a, b, 3f, new Color(1f, 1f, 1f, 0.22f * alpha));
-            int count = Mathf.Max(3, Mathf.RoundToInt(len / 46f));
-            float phase = Mathf.Repeat(Time.unscaledTime * 1.6f, 1f);
-            for (int k = 0; k < count; k++)
-            {
-                float f = (k + phase) / count;
-                var c = a + d * f;
-                float bump = Mathf.Sin(f * Mathf.PI);                     // brightest mid-path, fading at both ends
-                float sz = 13f + 6f * bump;
-                var col = new Color(1f, 1f, 1f, alpha * (0.25f + 0.75f * bump));
-                Line(c - u * sz * 0.7f + n * sz, c, 5f, col);
-                Line(c - u * sz * 0.7f - n * sz, c, 5f, col);
-            }
-            // the head: a bigger arrow at the end
-            var hcol = new Color(0.9f, 0.12f, 0.1f, alpha);
-            Line(b - u * 26f + n * 20f, b, 6f, hcol);
-            Line(b - u * 26f - n * 20f, b, 6f, hcol);
         }
 
         /// <summary>The finger: lifted (a soft disc), or pressing (solid, with a trail on a swipe).</summary>
@@ -1432,10 +1430,13 @@ namespace ProjectInk
 
         void TrainingGUI(float w, float h)
         {
+            trainQuiet = false;
             if (!training) return;
             TrainingStyles();
             float now = Time.unscaledTime;
             var o = GUI.color;
+            var v = TView;
+            trainBand = TrainingLayout.Band(v);
 
             // the dip between marks
             if (!dipDone || now - dipAt < 0.35f)
@@ -1448,6 +1449,7 @@ namespace ProjectInk
             {
                 float ta = now - groundAt;
                 float a = Mathf.Min(Ease(0f, 0.4f, ta), 1f - Ease(2.6f, 3.2f, ta));
+                tBig.fontSize = 64;
                 tBig.normal.textColor = new Color(1f, 1f, 1f, 0.92f * a);
                 GUI.Label(new Rect(0, h * 0.22f, w, 90), Spaced("INSTINCT"), tBig);
                 Fill(new Rect(w * 0.5f - 110 * a, h * 0.22f + 88, 220 * a, 3), new Color(0.8f, 0.06f, 0.07f, a));
@@ -1458,9 +1460,21 @@ namespace ProjectInk
             if (ts == TS.Free) { FreePlayGUI(w, h); return; }
             if (li < 0 || li >= lessons.Length) return;
             var L = lessons[li];
+            var info = Infos();
             bool demo = ts == TS.Demo;
             float since = now - lessonAt;
             float slide = Ease(0f, 0.3f, since);
+            int lit0 = demo ? demoStep : tryStep;
+            var cur = StepOf(lit0);
+            bool waiting = !demo && guided && cur != null && cur.timing && !frozen;
+            var show = TrainingLayout.Visible(new TrainingLayout.State
+            {
+                demo = demo, frozen = frozen, guided = guided, done = lessonDoneAt > 0f, turnStamp = !demo && now - turnAt < 1.1f,
+                dipDone = dipDone, waiting = waiting, step = lit0,
+            }, info);
+            trainQuiet = show.stamp;
+            int side = Side();
+            var red = new Color(0.8f, 0.06f, 0.07f, 0.95f);
 
             // ---------------------------------------------------------------- WATCH: it looks like a cutscene
             // (cinema bars, the edges dark: you are watching); a touch while watching pulses the bars
@@ -1479,100 +1493,97 @@ namespace ProjectInk
                     Fill(new Rect(0, barH - 3, w, 3), new Color(0.85f, 0.08f, 0.08f, touch));
                     Fill(new Rect(0, h - barH, w, 3), new Color(0.85f, 0.08f, 0.08f, touch));
                     tCap.normal.textColor = new Color(1f, 1f, 1f, touch);
-                    GUI.Label(new Rect(0, h - barH + 8, w, 30), "watching  ·  your turn is next  (or TRY IT NOW)", tCap);
+                    GUI.Label(new Rect(v.l, h - barH + 8, w - v.l - v.r, 30), "watching  ·  your turn is next  (or TRY IT NOW)", tCap);
                 }
                 // in the bottom bar: the film's mark
                 float bl = 0.5f + 0.5f * Mathf.Sin(now * 5f);
                 if (bk > 0.6f)
                 {
                     GUI.color = new Color(0.85f, 0.08f, 0.08f, bl * bk);
-                    GUI.DrawTexture(new Rect(24, h - barH * 0.5f - 7, 14, 14), circle);
+                    GUI.DrawTexture(new Rect(v.l + 24, h - barH * 0.5f - 7, 14, 14), circle);
                     GUI.color = o;
                     tTag.normal.textColor = new Color(1f, 1f, 1f, 0.85f * bk);
-                    GUI.Label(new Rect(46, h - barH * 0.5f - 12, 300, 24), Spaced("WATCH"), tTag);
+                    GUI.Label(new Rect(v.l + 46, h - barH * 0.5f - 12, 300, 24), Spaced("WATCH"), tTag);
                 }
             }
 
-            // ---------------------------------------------------------------- top: the name, the reps
-            var head = new Rect(w * 0.5f - 230, 12 - (1f - slide) * 30f, 460, 50);
-            GUI.color = new Color(1f, 1f, 1f, slide);
-            Fill(head, new Color(0f, 0f, 0f, 0.6f));
-            Fill(new Rect(head.x, head.y, 4, head.height), new Color(0.8f, 0.06f, 0.07f, 0.95f));
-            tTag.normal.textColor = new Color(1f, 1f, 1f, 0.5f);
-            GUI.Label(new Rect(head.x + 14, head.y, 60, head.height), (li + 1) + "/" + lessons.Length, tTag);
-            tTitle.normal.textColor = Color.white;
-            GUI.Label(head, Spaced(L.title), tTitle);
-            if (!demo)
+            // ---------------------------------------------------------------- top centre: the name (kicker over the spaced
+            // title, sized to fit between the pause and ? on the left and the buttons on the right)
+            var T = TrainingLayout.LessonTitle(v, measure, L.title, li, lessons.Length);
+            float drop = (1f - slide) * 30f;
+            var panel = new Rect(T.panel.x, T.panel.y - drop, T.panel.width, T.panel.height);
+            Fill(panel, new Color(0f, 0f, 0f, 0.6f * slide));
+            Fill(new Rect(panel.x, panel.y, 4, panel.height), new Color(red.r, red.g, red.b, red.a * slide));
+            tKick.normal.textColor = new Color(1f, 1f, 1f, 0.55f * slide);
+            GUI.Label(new Rect(T.kicker.x, T.kicker.y - drop, T.kicker.width, T.kicker.height), T.kickerText, tKick);
+            tTitle.fontSize = T.nameSize;
+            tTitle.normal.textColor = new Color(1f, 1f, 1f, slide);
+            GUI.Label(new Rect(T.name.x, T.name.y - drop, T.name.width, T.name.height), T.nameText, tTitle);
+            tTitle.fontSize = 34;
+            if (show.dots)
             {
+                var D = TrainingLayout.Dots(v, L.reps);
                 for (int i = 0; i < L.reps; i++)
                 {
                     bool lit = i < lreps;
                     float pop = lit && i == lreps - 1 ? 1f + 0.6f * Mathf.Clamp01(1f - (now - repAt) / 0.3f) : 1f;
-                    float s = 14f * pop;
+                    float s = 10f * pop;
                     GUI.color = lit ? Color.white : new Color(1f, 1f, 1f, 0.3f);
-                    GUI.DrawTexture(new Rect(w * 0.5f - L.reps * 11 + i * 22 + 4 - (s - 14f) * 0.5f, head.yMax + 8 - (s - 14f) * 0.5f, s, s), circle);
+                    GUI.DrawTexture(new Rect(D.x + i * 18f + 5f - s * 0.5f, D.center.y - s * 0.5f, s, s), circle);
                 }
                 GUI.color = o;
-                if (!guided && lessonDoneAt < 0f)
-                {
-                    tCap.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
-                    GUI.Label(new Rect(w * 0.5f - 200, head.yMax + 26, 400, 24), "again  ·  on your own", tCap);
-                }
             }
-            GUI.color = o;
+            if (show.status)
+            {
+                const string again = "again  ·  on your own";
+                var S0 = TrainingLayout.Status(v, measure, again);
+                tKick.fontSize = TrainingLayout.StatusSize;
+                tKick.normal.textColor = new Color(1f, 1f, 1f, 0.7f);
+                GUI.Label(S0, again, tKick);
+                tKick.fontSize = TrainingLayout.KickerSize;
+            }
 
             // ---------------------------------------------------------------- YOUR TURN: always-on corner brackets, and the handover
+            float tk = now - turnAt;
             if (!demo)
             {
-                float ba = 0.75f;
-                var red = new Color(0.85f, 0.08f, 0.08f, ba);
-                float L0 = 46f, T0 = 4f, inset = 10f;
-                Fill(new Rect(inset, inset, L0, T0), red); Fill(new Rect(inset, inset, T0, L0), red);
-                Fill(new Rect(w - inset - L0, inset, L0, T0), red); Fill(new Rect(w - inset - T0, inset, T0, L0), red);
-                Fill(new Rect(inset, h - inset - T0, L0, T0), red); Fill(new Rect(inset, h - inset - L0, T0, L0), red);
-                Fill(new Rect(w - inset - L0, h - inset - T0, L0, T0), red); Fill(new Rect(w - inset - T0, h - inset - L0, T0, L0), red);
-                float tk = now - turnAt;
+                var bracket = new Color(0.85f, 0.08f, 0.08f, 0.75f);
+                var br = new List<Rect>();
+                TrainingLayout.Brackets(v, br);
+                foreach (var r in br) Fill(r, bracket);
                 if (tk < 1.1f)
                 {
                     float fa = 1f - Mathf.Clamp01(tk / 0.5f);
                     float e = 14f * fa;
                     var fl = new Color(0.85f, 0.08f, 0.08f, 0.8f * fa);
                     Fill(new Rect(0, 0, w, e), fl); Fill(new Rect(0, h - e, w, e), fl); Fill(new Rect(0, 0, e, h), fl); Fill(new Rect(w - e, 0, e, h), fl);
-                    float sa = Mathf.Clamp01(tk / 0.12f) * (1f - Ease(0.75f, 1.1f, tk));
-                    float sc = Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(tk / 0.15f));
-                    var m = GUI.matrix;
-                    var c = new Vector2(w * 0.5f, h * 0.42f);
-                    GUIUtility.ScaleAroundPivot(new Vector2(sc, sc), c);
-                    tBig.normal.textColor = new Color(1f, 1f, 1f, sa);
-                    GUI.Label(new Rect(0, c.y - 45, w, 90), Spaced("YOUR TURN"), tBig);
-                    GUI.matrix = m;
                 }
             }
 
-            // ---------------------------------------------------------------- the buttons, top right
-            float bx = w - 182, by = 12 + h * 0.1f * watchK;
-            if (!demo && TrainButton(new Rect(bx, by, 170, 40), "▶  " + Spaced("WATCH AGAIN"), false, now - lastMoveAt > 8f ? 1f : 0f)) { demoTries = 0; restageAt = -1f; StartDemo(); return; }
-            if (demo && TrainButton(new Rect(bx, by, 170, 40), Spaced("TRY IT NOW"), true)) { StopDemo(); BeginTry(); return; }
-            if (li > 0 && TrainButton(new Rect(bx, by + 48, 82, 40), "‹ PREV")) { StopDemo(); ClearFreeze(); lessonDoneAt = -9f; StartLesson(li - 1); return; }
-            if (TrainButton(new Rect(bx + 88, by + 48, 82, 40), "NEXT ›")) { StopDemo(); ClearFreeze(); lessonDoneAt = -9f; if (li + 1 < lessons.Length) StartLesson(li + 1); else EnterFreePlay(false); return; }
-            if (TrainButton(new Rect(bx, by + 96, 170, 40), Spaced("FREE PLAY"))) { EnterFreePlay(false); return; }
+            // ---------------------------------------------------------------- the buttons, top right (the same place in every state)
+            var B = TrainingLayout.LessonButtons(v);
+            if (!demo && TrainButton(B.main, "▶  " + Spaced("WATCH AGAIN"), false, now - lastMoveAt > 8f ? 1f : 0f)) { demoTries = 0; restageAt = -1f; StartDemo(); return; }
+            if (demo && TrainButton(B.main, Spaced("TRY IT NOW"), true)) { StopDemo(); BeginTry(); return; }
+            if (li > 0 && TrainButton(B.prev, "‹ PREV")) { StopDemo(); ClearFreeze(); lessonDoneAt = -9f; StartLesson(li - 1); return; }
+            if (TrainButton(B.next, "NEXT ›")) { StopDemo(); ClearFreeze(); lessonDoneAt = -9f; if (li + 1 < lessons.Length) StartLesson(li + 1); else EnterFreePlay(false); return; }
+            if (TrainButton(B.free, Spaced("FREE PLAY"))) { EnterFreePlay(false); return; }
 
-            // ---------------------------------------------------------------- the steps along the bottom (above WATCH's bar)
-            int lit0 = demo ? demoStep : tryStep;
+            // ---------------------------------------------------------------- the steps, under the name (clear of the man
+            // and his ring at the bottom); each step's words in a column of its own
             int n = L.steps.Length;
-            float iw = 96f, ih = 58f, gap = 22f;
-            float rowW = n * iw + (n - 1) * gap;
-            float x0 = w * 0.5f - rowW * 0.5f, y0 = h - ih - 60f - h * 0.1f * watchK;
+            var SB = TrainingLayout.Strip(v, measure, info);
+            tStep.fontSize = SB.capSize;
             for (int i = 0; i < n; i++)
             {
-                var r = new Rect(x0 + i * (iw + gap), y0, iw, ih);
+                var r = SB.icons[i];
                 bool lit = lit0 == i || n == 1;
-                bool done = !demo && i < tryStep;
-                StepIcon(r, L.steps[i].g, slide * (done ? 0.45f : 1f), lit);
-                if (done) Fill(new Rect(r.xMax - 18, r.y + 4, 14, 14), new Color(0.85f, 0.1f, 0.1f, 0.95f));
-                tCap.normal.textColor = new Color(1f, 1f, 1f, (lit ? 1f : 0.55f) * slide);
-                GUI.Label(new Rect(r.x - 30, r.yMax + 4, r.width + 60, 44), L.steps[i].say, tCap);
-                if (i < n - 1) Arrow(new Vector2(r.xMax + 4, r.center.y), new Vector2(r.xMax + gap - 4, r.center.y), 2f, new Color(1f, 1f, 1f, 0.4f * slide));
+                bool doneI = !demo && i < tryStep;
+                StepIcon(r, L.steps[i], i > 0 ? L.steps[i - 1] : null, slide * (doneI ? 0.45f : 1f), lit);
+                if (doneI) Fill(new Rect(r.xMax - 15, r.y + 3, 11, 11), new Color(0.85f, 0.1f, 0.1f, 0.95f));
+                tStep.normal.textColor = new Color(1f, 1f, 1f, (lit ? 1f : 0.55f) * slide);
+                GUI.Label(SB.caps[i], L.steps[i].say, tStep);
+                if (i < n - 1 && SB.icons[i + 1].x - r.xMax > 12f)
+                    Arrow(new Vector2(r.xMax + 4, r.center.y), new Vector2(SB.icons[i + 1].x - 4, r.center.y), 2f, new Color(1f, 1f, 1f, 0.4f * slide));
             }
 
             // ---------------------------------------------------------------- the freeze: the world held, the next control
@@ -1580,46 +1591,55 @@ namespace ProjectInk
             if (fz > 0f)
             {
                 Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.42f * fz));
-                Fill(new Rect(6, 6, w - 12, 2), new Color(1f, 1f, 1f, 0.3f * fz)); Fill(new Rect(6, h - 8, w - 12, 2), new Color(1f, 1f, 1f, 0.3f * fz));
-                Fill(new Rect(6, 6, 2, h - 12), new Color(1f, 1f, 1f, 0.3f * fz)); Fill(new Rect(w - 8, 6, 2, h - 12), new Color(1f, 1f, 1f, 0.3f * fz));
+                var fr = new Color(1f, 1f, 1f, 0.3f * fz);
+                float x0 = v.l + 6, y0 = v.t + 6, x1 = v.Right - 6, y1 = v.Bottom - 6;
+                Fill(new Rect(x0, y0, x1 - x0, 2), fr); Fill(new Rect(x0, y1 - 2, x1 - x0, 2), fr);
+                Fill(new Rect(x0, y0, 2, y1 - y0), fr); Fill(new Rect(x1 - 2, y0, 2, y1 - y0), fr);
             }
 
             // ---------------------------------------------------------------- the control to make: big, where it's made
-            if (dipDone && lessonDoneAt < 0f)
+            float shake = now - tWrongAt < 0.35f ? Mathf.Sin(now * 70f) * 10f * (1f - (now - tWrongAt) / 0.35f) : 0f;
+            var shift = new Vector2(shake, 0f);
+            float ga = waiting ? 0.45f : 1f;
+            var occupied = new List<Rect> { TrainingLayout.PauseRect(v), TrainingLayout.HelpRect(v), T.panel, SB.area, trainBand, B.main, B.prev, B.next, B.free };
+            if (show.dots) occupied.Add(TrainingLayout.Dots(v, L.reps));
+            if (show.status) occupied.Add(TrainingLayout.Status(v, measure, "again  ·  on your own"));
+            if (!demo) TrainingLayout.Brackets(v, occupied);
+            // the pads: the man's side, the other side, or both (two thumbs at once; the other thumb while the run is held)
+            bool padsLit = show.step >= 0;
+            if (show.near != Pad.None) { PadSide(v, side, show.near, padsLit, slide); TrainingLayout.PadRects(v, side, padsLit ? show.near : Pad.None, occupied); }
+            if (show.far != Pad.None) { PadSide(v, -side, show.far, padsLit, slide); TrainingLayout.PadRects(v, -side, padsLit ? show.far : Pad.None, occupied); }
+            if (show.keepHolding)
             {
-                int cur = lit0;
-                var st = StepOf(cur);
-                bool tapLesson = Array.Exists(L.steps, x => x.g == Gest.TapHigh || x.g == Gest.TapLow);
-                if (tapLesson)
+                Ctl(lit0 - 1, out var ha, out var hb);
+                HoldGuide(ha, hb, 0.4f * ga, "KEEP HOLDING", 0f);
+                occupied.Add(TrainingLayout.Square(ha, TrainingLayout.HoldR(v) * 1.05f));
+            }
+            if (cur != null && (show.guide || show.pill))
+            {
+                Ctl(lit0, out var ca, out var cb);
+                if (show.guide)
                 {
-                    Gest g = st != null ? st.g : Gest.Hold;
-                    Pads(w, h, g == Gest.TapHigh, g == Gest.TapLow, slide);
+                    Guide(lit0, cur, ga, shift);
+                    TrainingLayout.Footprint(v, cur.g, ca, cb, occupied, null);
                 }
-                if (st != null)
+                // its words, by it (big while frozen), wherever nothing else is
+                if (show.pill)
                 {
-                    // waiting for its moment (his swing): shown, but quiet
-                    bool waiting = !demo && guided && st.timing && !frozen;
-                    float ga = waiting ? 0.45f : 1f;
-                    float shake = now - tWrongAt < 0.35f ? Mathf.Sin(now * 70f) * 10f * (1f - (now - tWrongAt) / 0.35f) : 0f;
-                    var m = GUI.matrix;
-                    if (shake != 0f) GUIUtility.ScaleAroundPivot(Vector2.one, Vector2.zero);
-                    var shift = new Vector2(shake, 0f);
-                    Guide(cur, st, ga, shift);
-                    GUI.matrix = m;
-                    // its words, by it (big while frozen)
-                    if (!demo || frozen)
-                    {
-                        var at = Gui(st.g == Gest.TapHigh || st.g == Gest.TapLow || st.g == Gest.TapMan ? From(cur) : Vector2.Lerp(From(cur), To(cur), 0.5f));
-                        float yOff = st.g == Gest.TapLow ? -H * 0.085f / scale - 40f : H * 0.085f / scale + 10f;
-                        int fs0 = tPill.fontSize;
-                        tPill.fontSize = frozen ? 26 : 19;
-                        var size = tPill.CalcSize(new GUIContent(waiting ? "WAIT FOR IT..." : st.say));
-                        var box = new Rect(Mathf.Clamp(at.x - size.x * 0.5f - 12, 8, w - size.x - 32) + shift.x, Mathf.Clamp(at.y + yOff, 8, h - 50), size.x + 24, size.y + 10);
-                        Fill(box, new Color(0f, 0f, 0f, 0.7f * ga));
-                        tPill.normal.textColor = frozen ? new Color(1f, 0.85f, 0.85f) : new Color(1f, 1f, 1f, ga);
-                        GUI.Label(box, waiting ? "WAIT FOR IT..." : st.say, tPill);
-                        tPill.fontSize = fs0;
-                    }
+                    string say = waiting ? "WAIT FOR IT..." : cur.say;
+                    int size = frozen ? TrainingLayout.PillFrozen : TrainingLayout.PillSize;
+                    var size2 = TrainingLayout.PillBox(v, measure, say, size, out bool wrapped);
+                    var anchor = TrainingLayout.PillAnchor(v, cur.Info, show, side, ca, cb, out bool above);
+                    var box = TrainingLayout.Place(v, anchor, size2, above, occupied);
+                    box.x += shift.x;
+                    Fill(box, new Color(0f, 0f, 0f, 0.7f * ga));
+                    int fs0 = tPill.fontSize;
+                    tPill.fontSize = size;
+                    tPill.wordWrap = wrapped;
+                    tPill.normal.textColor = frozen ? new Color(1f, 0.85f, 0.85f) : new Color(1f, 1f, 1f, ga);
+                    GUI.Label(wrapped ? new Rect(box.x + 12, box.y + 6, box.width - 24, box.height - 12) : box, say, tPill);
+                    tPill.fontSize = fs0;
+                    tPill.wordWrap = false;
                 }
             }
 
@@ -1628,15 +1648,16 @@ namespace ProjectInk
             float ok = (now - tOkAt) / 0.45f;
             if (okSwipe && ok >= 0f && ok < 1f) SwipeFlare(okFrom, okTo, ok);
 
-            // ---------------------------------------------------------------- the demo's finger (only ever when the game is playing)
+            // ---------------------------------------------------------------- the demo's fingers (only ever when the game is playing)
             if (demo)
             {
                 for (int i = 0; i < 2; i++) if (fDown[i]) Streak(fTrail[i], 1f);
                 for (int i = 0; i < 2; i++) DrawFinger(fPos[i], fDown[i], fShowNow[i], null, 1f);
-                float rk = (now - rippleAt) / 0.4f;
-                if (rk >= 0f && rk < 1f)
+                for (int i = 0; i < 2; i++)
                 {
-                    var p = Gui(rippleAtPos);
+                    float rk = (now - rippleAt[i]) / 0.4f;
+                    if (rk < 0f || rk >= 1f) continue;
+                    var p = Gui(rippleAtPos[i]);
                     float rr = 20f + 50f * rk;
                     GUI.color = new Color(1f, 1f, 1f, 0.8f * (1f - rk));
                     GUI.DrawTexture(new Rect(p.x - rr, p.y - rr, rr * 2f, rr * 2f), ring);
@@ -1644,60 +1665,75 @@ namespace ProjectInk
                 }
             }
 
-            // ---------------------------------------------------------------- done
+            // ---------------------------------------------------------------- the stamps, in the band under the steps
+            var band = trainBand;
+            if (!demo && tk < 1.1f)
+            {
+                float sa = Mathf.Clamp01(tk / 0.12f) * (1f - Ease(0.75f, 1.1f, tk));
+                float sc = Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(tk / 0.15f));
+                string word = Spaced("YOUR TURN");
+                var m = GUI.matrix;
+                ScaleAbout(sc, band.center);
+                tBig.fontSize = TrainingLayout.Fit(measure, word, true, band.width, 64, 30);
+                tBig.normal.textColor = new Color(1f, 1f, 1f, sa);
+                GUI.Label(band, word, tBig);
+                GUI.matrix = m;
+            }
             if (lessonDoneAt > 0f)
             {
                 float dk = now - lessonDoneAt;
                 float k = Mathf.Clamp01(dk / 0.18f);
-                float s = Mathf.Lerp(1.6f, 1f, k);
+                string word = Spaced("GOT IT");
                 var m = GUI.matrix;
-                var c = new Vector2(w * 0.5f, h * 0.3f);
-                GUIUtility.ScaleAroundPivot(new Vector2(s, s), c);
+                ScaleAbout(Mathf.Lerp(1.6f, 1f, k), band.center);
+                tBig.fontSize = TrainingLayout.Fit(measure, word, true, band.width, 64, 30);
                 tBig.normal.textColor = new Color(0.9f, 0.1f, 0.1f, k * (1f - Ease(1.1f, 1.5f, dk)));
-                GUI.Label(new Rect(0, c.y - 45, w, 90), Spaced("GOT IT"), tBig);
+                GUI.Label(band, word, tBig);
                 GUI.matrix = m;
             }
+            tBig.fontSize = 64;
         }
 
         // ---------------------------------------------------------------- the big guides
 
-        /// <summary>The control a step wants, drawn big where it is made (taps are the pads).</summary>
+        /// <summary>The control a step wants, drawn big where it is made (taps are the pads), from Ctl (fitted to the
+        /// action zone, so a swipe up never reaches the steps and a swipe down never runs off the bottom).</summary>
         void Guide(int i, Step st, float a, Vector2 shift)
         {
+            Ctl(i, out var p0, out var p1);
+            p0 += shift; p1 += shift;
+            var v = TView;
             switch (st.g)
             {
                 case Gest.SwipeAt: case Gest.SwipeAway: case Gest.SwipeUp: case Gest.SwipeUpAt: case Gest.SwipeDown:
-                    SwipeGuide(Gui(From(i)) + shift, Gui(To(i)) + shift, a, false);
+                case Gest.CutAt: case Gest.CutAway: case Gest.CutDown: case Gest.CutUp: case Gest.CutAtDown: case Gest.CutLow: case Gest.CutLine: case Gest.DrawOut:
+                    SwipeGuide(p0, p1, a, false);
+                    break;
+                case Gest.CrouchHold:
+                    SwipeGuide(p0, p1, a, true);
                     break;
                 case Gest.HoldMan:
                     {
                         var m = st.who >= 0 ? Man(st.who) : Focus();
                         if (m == null) break;
-                        var c = Gui(ManPx(m)) + shift;
-                        Reticle(c, a);
-                        HoldGuide(c, c + new Vector2(0f, -40f), a * 0.9f, "HOLD");
+                        Reticle(p0, a);
+                        HoldGuide(p0, p0, a * 0.9f, "HOLD", 0f);
                         break;
                     }
-                case Gest.CrouchHold:
-                    SwipeGuide(Gui(From(i)) + shift, Gui(To(i)) + shift, a, true);
-                    break;
                 case Gest.Creep:
-                    HoldGuide(Gui(From(i)) + shift, Gui(To(i)) + shift, a, "KEEP HOLDING");
+                    HoldGuide(p0, p1, a, "KEEP HOLDING", TrainingLayout.ChevronReach(v, p0, p1));
                     break;
                 case Gest.Hold:
-                    HoldGuide(Gui(From(i)) + shift, Gui(To(i)) + shift, a, st.say.StartsWith("TAP") ? "TAP, THEN HOLD" : "HOLD");
+                    HoldGuide(p0, p1, a, st.say.StartsWith("TAP") ? "TAP, THEN HOLD" : "HOLD", TrainingLayout.ChevronReach(v, p0, p1));
                     break;
                 case Gest.TapMan:
                     {
                         var m = st.who >= 0 ? Man(st.who) : Focus();
-                        if (m != null) Reticle(Gui(ManPx(m)) + shift, a);
+                        if (m != null) Reticle(p0, a);
                         break;
                     }
-                case Gest.CutAt: case Gest.CutAway: case Gest.CutDown: case Gest.CutUp: case Gest.CutAtDown: case Gest.CutLow: case Gest.CutLine: case Gest.DrawOut:
-                    SwipeGuide(Gui(From(i)) + shift, Gui(To(i)) + shift, a, false);
-                    break;
                 case Gest.HoldSelf:
-                    HoldGuide(Gui(From(i)) + shift, Gui(From(i)) + shift + new Vector2(0f, -40f), a, "HOLD ON YOURSELF");
+                    HoldGuide(p0, p0, a, "HOLD ON YOURSELF", 0f);
                     break;
             }
         }
@@ -1780,25 +1816,26 @@ namespace ProjectInk
             GUI.color = o;
         }
 
-        /// <summary>A hold, big: a disc with HOLD on it and a ring that keeps filling, chevrons streaming the way he goes.</summary>
-        void HoldGuide(Vector2 p, Vector2 toward, float alpha, string label)
+        /// <summary>A hold, big: a disc with its word on it and a ring that keeps filling; for a hold with a way to go
+        /// (the run, the creep), chevrons streaming that way out to `reach` disc radii (0: none).</summary>
+        void HoldGuide(Vector2 p, Vector2 toward, float alpha, string label, float reach)
         {
             var o = GUI.color;
             float now = Time.unscaledTime;
-            float R = H * 0.09f / scale;
+            float R = H * 0.09f / UiScale;
             var d = toward - p;
             var u = d.sqrMagnitude > 1f ? d.normalized : Vector2.right;
             var n = new Vector2(-u.y, u.x);
-            // chevrons streaming out the way he goes
-            for (int k = 0; k < 4; k++)
-            {
-                float f = Mathf.Repeat(now * 1.2f + k * 0.25f, 1f);
-                var c = p + u * (R * 1.25f + f * R * 2.2f);
-                var col = new Color(1f, 1f, 1f, alpha * 0.7f * Mathf.Sin(f * Mathf.PI));
-                float sz = R * 0.35f;
-                Line(c - u * sz + n * sz, c, 6f, col);
-                Line(c - u * sz - n * sz, c, 6f, col);
-            }
+            if (reach > 1.25f)
+                for (int k = 0; k < 4; k++)
+                {
+                    float f = Mathf.Repeat(now * 1.2f + k * 0.25f, 1f);
+                    var c = p + u * R * (1.25f + f * (reach - 1.25f));
+                    var col = new Color(1f, 1f, 1f, alpha * 0.7f * Mathf.Sin(f * Mathf.PI));
+                    float sz = R * 0.35f;
+                    Line(c - u * sz + n * sz, c, 6f, col);
+                    Line(c - u * sz - n * sz, c, 6f, col);
+                }
             GUI.color = new Color(0f, 0f, 0f, 0.5f * alpha);
             GUI.DrawTexture(new Rect(p.x - R, p.y - R, R * 2f, R * 2f), disc);
             GUI.color = new Color(1f, 1f, 1f, 0.95f * alpha);
@@ -1865,34 +1902,33 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- the tap pads
 
-        int padSide = 1;
-        readonly float[] padFlashAt = { -9f, -9f };     // high, low
+        readonly float[] padFlashAt = { -9f, -9f, -9f, -9f };     // [left high, left low, right high, right low]
 
-        void OnPadTap(Vector2 at, bool low, int side)
-        {
-            if (side == padSide) padFlashAt[low ? 1 : 0] = Time.unscaledTime;
-        }
+        void OnPadTap(Vector2 at, bool low, int side) { padFlashAt[(side > 0 ? 2 : 0) + (low ? 1 : 0)] = Time.unscaledTime; }
 
-        /// <summary>Both pads on the man's side: the one this step wants lit (a pulsing ring round it, its
-        /// quarter of the screen faintly lit: the whole quarter works, the pad is where the thumb sits best),
-        /// the other quieter. A tap in either makes it pop.</summary>
-        void Pads(float w, float h, bool litHigh, bool litLow, float a)
+        /// <summary>One half's pads (HIGH and LOW): the one the step wants lit (a pulsing core, rings breathing out, its
+        /// quarter of the screen faintly lit: the whole quarter works, the pad is where the thumb sits best), the other
+        /// quieter; the high/low line marked by the pads at the edge. A tap on that half makes the pad pop.</summary>
+        void PadSide(TrainingLayout.View v, int s, Pad want, bool lit, float a)
         {
-            var f = Focus();
-            padSide = f != null ? (f.transform.position.x >= hero.transform.position.x ? 1 : -1) : hero.Facing;
             var gi = GestureInput.Instance;
+            float w = v.w, h = v.h;
             float lineY = h * (gi != null ? 1f - gi.kickLine : 0.55f);
-            float x0 = padSide > 0 ? w * 0.5f : 0f;
+            float x0 = s > 0 ? w * 0.5f : 0f;
+            bool litHigh = lit && want == Pad.High, litLow = lit && want == Pad.Low;
             if (litHigh) Fill(new Rect(x0, 0f, w * 0.5f, lineY), new Color(1f, 1f, 1f, 0.045f * a));
             if (litLow) Fill(new Rect(x0, lineY, w * 0.5f, h - lineY), new Color(1f, 1f, 1f, 0.045f * a));
-            // the line between high and low, on that half: dashes
-            for (float x = x0 + 8f; x < x0 + w * 0.5f - 8f; x += 22f) Fill(new Rect(x, lineY, 12f, 2f), new Color(1f, 1f, 1f, 0.22f * a));
-            float R = H * 0.085f / scale;
-            Pad(Gui(PadPos(padSide, true)), R, litHigh, padFlashAt[0], "HIGH", a);
-            Pad(Gui(PadPos(padSide, false)), R, litLow, padFlashAt[1], "LOW", a);
+            float R = TrainingLayout.PadR(v);
+            // the line between high and low: dashes along the pads' column at that edge
+            float span = h * 0.32f + R * TrainingLayout.PadHard + 24f;
+            float dx0 = s > 0 ? v.Right - span : v.l + 6f, dx1 = s > 0 ? v.Right - 6f : v.l + span;
+            for (float x = dx0; x < dx1 - 4f; x += 22f) Fill(new Rect(x, lineY, Mathf.Min(12f, dx1 - x), 2f), new Color(1f, 1f, 1f, 0.22f * a));
+            int f = s > 0 ? 2 : 0;
+            DrawPad(TrainingLayout.PadAt(v, s, true), R, litHigh, padFlashAt[f], "HIGH", a);
+            DrawPad(TrainingLayout.PadAt(v, s, false), R, litLow, padFlashAt[f + 1], "LOW", a);
         }
 
-        void Pad(Vector2 c, float R, bool lit, float flashAt, string label, float a)
+        void DrawPad(Vector2 c, float R, bool lit, float flashAt, string label, float a)
         {
             var o = GUI.color;
             float now = Time.unscaledTime;
@@ -1904,7 +1940,7 @@ namespace ProjectInk
                 for (int i = 0; i < 2; i++)
                 {
                     float k = Mathf.Repeat(now / 1.2f + i * 0.5f, 1f);
-                    float rr = R * (1.1f + 0.7f * k);
+                    float rr = R * (1.1f + 0.35f * k);
                     GUI.color = new Color(1f, 1f, 1f, 0.6f * (1f - k) * a);
                     GUI.DrawTexture(new Rect(c.x - rr, c.y - rr, rr * 2f, rr * 2f), ring);
                 }
@@ -1954,6 +1990,7 @@ namespace ProjectInk
             }
             // what's in his hands: FISTS · PIPE · SWORD (TrainingWeapons)
             WeaponChips(w * 0.5f, by + 52f);
+            trainBand = new Rect(head.x, by + 52f + 38f + 10f, head.width, TrainingLayout.BandH);   // the HUD's banners: under the chips
 
             // the checklist: lit when landed; a row tapped plays its lesson (watch, then your turn)
             int rows = 0;

@@ -76,6 +76,7 @@ namespace ProjectInk
             var tut = TutorialDirector.Instance;
             bool training = tut != null && (tut.Active || tut.Holding);
             if (training) return;          // the training reel teaches one move at a time: no chalk marks over it
+            if (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson) return;   // nor over the story's lessons (DODGE as he swings in ARM BREAKER)
 
             all.Clear();
             var p = hero.transform.position;

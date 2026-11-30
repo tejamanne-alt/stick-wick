@@ -2584,3 +2584,45 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
     with no blend: a blend would show the old last frame at the new root, a jump of the shift and then a slide back.
   - **Elena** (chapter 3) holds prone's first frame: prone breathes now, and she is dead.
   - **Not yet seen in play:** compiles; numbers from the clips' own data (the agent's report).
+
+## Training ground: the screen laid out, both thumbs' pads (first pass)
+From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
+- **The white bars under the title** were the HOLD guide's chevrons (and a step icon's arrowhead), drawn far from where
+  they belong. The training's `Line()` gave `GUIUtility.RotateAroundPivot` its pivot in GUI units; Unity wants screen
+  pixels. Under the story's GUI scale (2.0 on a 1080p phone), every bar that wasn't flat and pointing right was rotated
+  about the wrong point: one arm of each chevron landed under the title's "AK", the other off the top of the screen.
+  The pivot now goes through `GUI.matrix` (as everywhere else in the game); the YOUR TURN and GOT IT pops had the same
+  slip with `ScaleAroundPivot`. Every swipe track, arrowhead, streak and chevron in the training is in place again.
+- **The pause button on the title:** in the training ground the HUD's pause and ? go top left (where the story's scenes
+  keep their pause; `TopLayer` redraws the ? too). The sparring health, the weapon line, the style rank and the
+  PUNCH/KICK edge guides step aside there: they sat where the pause goes, or on the buttons.
+- **The lesson's name** is a small kicker line (number and group: `12 / 46 · CROSSFIRE`) over the spaced name, which steps
+  down from 34 to fit between the pause and ? and the buttons (the longest, SWORD · CROSSFIRE: THE KNEELING CIRCLE, ran
+  off both sides before).
+- **THE CLINCH card over PREV / NEXT / FREE PLAY:** ContactHints never shows in the training ground (its lessons teach
+  these moves). In fights the card is as wide as its longest row (its rows ran off the screen) and stays inside the safe
+  area, the type stepping down if it must. During a lesson the read cue over the man and the chalk marks step aside too
+  (the chalk said DODGE as he swung in ARM BREAKER).
+- **The doubled caption and the steps on the man's ring:** the steps (little phone screens) moved from the bottom, where
+  the camera puts the fighters in the shed, to under the name; each step's words get a column of their own (they were
+  156 wide on 118 apart, so neighbours ran together), at most two lines. The words by the control are placed clear of
+  everything else: below or above it, else the nearest free spot.
+- **The layout** (`Assets/Scripts/UI/TrainingLayout.cs`, pure geometry): a top bar (pause and ?, the name, the buttons,
+  which no longer drop under WATCH's bar onto the pads), a fixed-height stack (dots, steps, status), a band for YOUR TURN
+  / GOT IT and the HUD's banners and callouts (sized to it, waiting while a stamp is up), and the action zone; the big
+  guides are fitted inside it (a swipe up no longer reaches the steps, a swipe down no longer runs off the bottom). All
+  of it keeps to `Screen.safeArea`.
+- **HIGH and LOW on the left:** a tap is high or low by one line and goes the way of its half of the screen
+  (`GestureInput.Classify`); while the run is held, a tap on either half is the running attack (`HeroFarV4.FarStrike`
+  goes by his speed, not the tap's side). So each tap step now says which pad each half lights: the CROSSFIRE lessons
+  (bare hands, pipe, sword) show both halves, each thumb's pad lit (the demo's two fingers tap exactly those); FLYING
+  KNEE and SLIDE TACKLE show the pads on the other half (KEEP RUNNING: TAP HIGH / LOW), the run's hold faintly still on
+  its side (KEEP HOLDING), and the demo's second thumb taps there. One-man lessons keep the pads on his side only (a tap
+  on the other half turns him away). The step icons show a dot on each half a thumb taps, and the held thumb; each
+  demo finger has its own ripple. Pads only show while the step is a tap (no pads under THROW HIM's swipes).
+- **PICK YOUR MAN:** the ring was on the man 4 m behind; it's on the man the demo taps.
+- **Checked:** `tools/ui_audit/run.sh` compiles TrainingLayout.cs against Unity's CoreModule and lays out all 46
+  lessons, every lit step, WATCH / guided / frozen / on your own, at 16:9, 20:9 and 4:3, phone and desktop scale, with no
+  notch or one either side, the fighters at three spots (24,840 screens): no overlaps, nothing outside the safe area,
+  every title, step and stamp fits (text measured with the fonts' own advance widths). Compiles; not yet seen on a device.
+- **Next pass:** the full audit (every aspect, free play, the band's dialogue, the arcade's training reel).

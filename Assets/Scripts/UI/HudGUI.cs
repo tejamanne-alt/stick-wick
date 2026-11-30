@@ -95,9 +95,14 @@ namespace ProjectInk
                 DrawButton(pauseBtn, "", 26);
                 Fill(new Rect(pauseBtn.center.x - 10, pauseBtn.y + 12, 7, 24), new Color(1f, 1f, 1f, 0.92f));
                 Fill(new Rect(pauseBtn.center.x + 3, pauseBtn.y + 12, 7, 24), new Color(1f, 1f, 1f, 0.92f));
+                if (helpBtn.width > 1f) DrawButton(helpBtn, "?", 32);            // (and the ?, which the story's bars covered too)
             }
             GUI.matrix = Matrix4x4.identity;
         }
+
+        /// <summary>The story's training ground is up: it lays out its own screen (TrainingLayout); the HUD keeps to
+        /// the corners it leaves (pause and ? top left) and puts its banners in the training's band.</summary>
+        static bool StoryTraining => StoryIntro.Instance != null && StoryIntro.Instance.InTraining;
 
         void OnGUI()
         {
@@ -169,8 +174,10 @@ namespace ProjectInk
 
             RampageFrame(w, h);
             DrawStick();
-            PunchKickZones(w, h);
-            if (hero != null) HeroPanel(w);
+            // (in the training ground the sparring health, the weapon line and the PUNCH/KICK guides would sit where its
+            // pause and ? go, and say what its pads and steps already say)
+            if (!StoryTraining) PunchKickZones(w, h);
+            if (hero != null && !StoryTraining) HeroPanel(w);
             TargetMarks();
             if (director != null) DirectorPanel(w, h);
             if (bd != null) BossBar(bd, w);
@@ -688,16 +695,48 @@ namespace ProjectInk
                       new GUIStyle(small) { alignment = TextAnchor.UpperRight, fontSize = 18 });
             }
 
-            StyleRank(w);
+            if (!StoryTraining) StyleRank(w);       // (the rank means nothing while sparring, and sat on the training's buttons)
 
-            if (Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner))
-                Label(new Rect(0, h * 0.2f, w, 90), Spaced(director.Banner), new GUIStyle(big) { fontSize = 72 });
-            if (Time.unscaledTime < director.StyleUntil && !string.IsNullOrEmpty(director.StyleText))
+            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner);
+            bool callout = Time.unscaledTime < director.StyleUntil && !string.IsNullOrEmpty(director.StyleText);
+            if (StoryTraining)
             {
-                float k = Mathf.Clamp01((director.StyleUntil - Time.unscaledTime) / 0.3f);
-                var st = new GUIStyle(mid) { font = Brush != null ? Brush : Display, fontSize = Brush != null ? 30 : 34 };
-                st.normal.textColor = new Color(1f, 1f, 1f, k);
-                Label(new Rect(0, h * 0.32f, w, 50), Brush != null ? director.StyleText : Spaced(director.StyleText), st);
+                // the training ground: in its band (under the lesson's steps), sized to it, one under the other; not while
+                // the band holds YOUR TURN, GOT IT or a line of dialogue
+                var s = StoryIntro.Instance;
+                var band = s.TrainingBand;
+                if (!s.TrainingQuiet && band.width > 1f)
+                {
+                    float y = band.y;
+                    if (banner)
+                    {
+                        string text = Spaced(director.Banner);
+                        var bs = new GUIStyle(big) { fontSize = FitSize(big, text, band.width, 44, 18) };
+                        if (bs.fontSize <= 18) { text = director.Banner; bs.fontSize = FitSize(big, text, band.width, 44, 14); }
+                        Label(new Rect(band.x, y, band.width, callout ? 40 : band.height), text, bs);
+                        y += 40;
+                    }
+                    if (callout)
+                    {
+                        float k = Mathf.Clamp01((director.StyleUntil - Time.unscaledTime) / 0.3f);
+                        string text = Brush != null ? director.StyleText : Spaced(director.StyleText);
+                        var st = new GUIStyle(mid) { font = Brush != null ? Brush : Display };
+                        st.fontSize = FitSize(st, text, band.width, banner ? 24 : 30, 14);
+                        st.normal.textColor = new Color(1f, 1f, 1f, k);
+                        Label(new Rect(band.x, y, band.width, banner ? band.yMax - y : band.height), text, st);
+                    }
+                }
+            }
+            else
+            {
+                if (banner) Label(new Rect(0, h * 0.2f, w, 90), Spaced(director.Banner), new GUIStyle(big) { fontSize = 72 });
+                if (callout)
+                {
+                    float k = Mathf.Clamp01((director.StyleUntil - Time.unscaledTime) / 0.3f);
+                    var st = new GUIStyle(mid) { font = Brush != null ? Brush : Display, fontSize = Brush != null ? 30 : 34 };
+                    st.normal.textColor = new Color(1f, 1f, 1f, k);
+                    Label(new Rect(0, h * 0.32f, w, 50), Brush != null ? director.StyleText : Spaced(director.StyleText), st);
+                }
             }
 
             // anyone the shot could not hold: an arrow in their colour on the screen edge, pointing at them
@@ -967,9 +1006,16 @@ namespace ProjectInk
             if (training) TrainingCard(tut, w, h);
             if (StoryIntro.Instance == null) RampageButton(w, h, repaint);      // no rampage in the story
 
-            // the pause and ? buttons (top centre), and SKIP during training
+            // the pause and ? buttons (top centre; top left in the story's training ground, whose lesson name is top
+            // centre), and SKIP during training
             pauseBtn = new Rect(w * 0.5f - 70, 8, 62, 48);
             helpBtn = new Rect(w * 0.5f + 8, 8, 62, 48);
+            if (StoryTraining)
+            {
+                var tv = TrainingLayout.View.Of(Screen.width, Screen.height, Screen.safeArea, scale);
+                pauseBtn = TrainingLayout.PauseRect(tv);
+                helpBtn = TrainingLayout.HelpRect(tv);
+            }
             DrawButton(pauseBtn, "", 26);
             Fill(new Rect(pauseBtn.center.x - 10, pauseBtn.y + 12, 7, 24), new Color(1f, 1f, 1f, 0.92f));    // the II icon
             Fill(new Rect(pauseBtn.center.x + 3, pauseBtn.y + 12, 7, 24), new Color(1f, 1f, 1f, 0.92f));
@@ -1084,6 +1130,16 @@ namespace ProjectInk
                 GestureInput.Blocked.Add(ToScreen(rampageBtn));
                 if (Pressed(rampageBtn)) hero.TriggerRampage();
             }
+        }
+
+        /// <summary>The biggest size (max down to min) at which one line of the text fits the width.</summary>
+        static int FitSize(GUIStyle st, string text, float width, int max, int min)
+        {
+            var t = new GUIStyle(st);
+            var c = new GUIContent(text);
+            int s = max;
+            for (; s > min; s--) { t.fontSize = s; if (t.CalcSize(c).x <= width) break; }
+            return s;
         }
 
         void DrawButton(Rect r, string text, int size)
