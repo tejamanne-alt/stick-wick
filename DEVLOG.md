@@ -2818,3 +2818,49 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     - Only the story FBX and the JSON changed: two new clips, every other clip identical. `check_v4_fbx` passes.
   - **Preview:** `docs/previews/v4/fin_foreman.png`, both together, side view, every 2nd frame.
   - **Not yet in the game:** the code side (placing him, playing the pair, the launch) is separate.
+- **The Driver's finisher, THE LAST FARE** (`fin_driver` for the hero, `fin_driver_v` for him, and `fin_driver_hold`;
+  the story FBX; the user's design).
+  - **The move:**
+    - His last desperate overhand right misses over the ducking hero (A, f12) and spins him round, his back to the
+      hero. Both men's trunks stay at depth 0, so stepping round behind him would go through him; the miss turns
+      him instead.
+    - The hero takes the rear waist lock (B, f22).
+    - The release German suplex: the hero's hips pop under his, the arch, and he lets go at the top. The Driver
+      lands back over the hero's head, on his neck on the asphalt (C, f39, the big beat). The hero holds the
+      bridge.
+    - The hero rolls on through backwards and comes up spinning past the camera. He drops onto one knee on the
+      Driver's thigh as the Driver props himself on his elbows, and closes a fist in his collar, the other fist
+      cocked (D, f62).
+  - **Holds:** A f12-13, B f22-24, C f39-42, D f62-76 (the fist riding his chest as he heaves).
+  - **The clips:**
+    - Both pair clips are 76 frames. His root starts 1.2 m in front of the hero's, at 1.12 scale.
+    - JSON hitFrame: 39 for the hero.
+    - endShift: -0.645 for the hero, +1.889 for the Driver (in his own units; 2.11 m at his size).
+    - The Driver ends exactly on lie_up's first frame and the hero on fin_driver_hold's, both turned round from
+      their roots. The hand-over moves each root by its endShift and turns each to face the way the body does (the
+      Driver +1, the hero -1). Checked: no joint moves at the cut (0.00 mm).
+    - The hero's root then stands 0.27 m on the Driver's +x side. This mirrors DriverFinale's old layout: there,
+      kneel_hold's fist was 0.57 m short of lie_up's collar and 0.3 m too high, wherever he knelt.
+  - **fin_driver_hold:** an 80-frame loop of the end pose.
+    - It breathes, and the cocked fist trembles slightly.
+    - The gripping fist follows lie_up's heave (one every 16 frames), so the two loops stay in step when they
+      start together.
+  - **The module:** `v4_finishers` gains these shared helpers:
+    - `turn180` and `unwrapped`: the same pose turned half round; angles that take the short way round
+    - `shrug_kept`: an arm unwrapped past 100 degrees still gets the right collarbone lift
+    - `Pair` options for the preview's framing and for the loops after the pair (`hold`, checked frame by frame)
+  - **Checked:**
+    - The miss clears the hero's head by 6 cm.
+    - The lock's hands sit 1.5 cm into his waist (the grip).
+    - His prying hands grip the hero's forearms, his fingers 1.6 cm round them at most.
+    - The knee rests on his thigh (-0.2 cm).
+    - The fist is on his shirt (+0.3 cm) through the pair and the whole hold loop.
+    - No other overlap is worse than 0.4 cm.
+    - The floor:
+      - nothing of either body is under it
+      - his upper back lands on it at the slam (+3 mm)
+      - the feet are at the rig's usual 3-10 mm (the slam's recoil dips the bridged hero's shins 1 cm)
+    - Only the story FBX and the JSON changed: three new clips, every other clip identical. `check_v4_fbx` passes.
+  - **Preview:** `docs/previews/v4/fin_driver.png`.
+  - **Not yet in the game:** DriverFinale is to be mirrored and to play fin_driver_hold in place of kneel_hold
+    (code, separate).
