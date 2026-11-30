@@ -3452,3 +3452,22 @@ head. Fixes are in the render scripts; road_shots.py and the C# are unchanged.
 - **Re-renders:** each still matched its committed image before the change (walkout only when rendered after
   street/roof/edge, which share its dice; elena_2 only from a full `render_maya.py` run). Only the five stills
   above were replaced. Before/after: `docs/previews/walkie_stills.png`. Compile check OK.
+
+## 2026-11-30: Chapter 6, tap-then-hold runs on every level
+
+Each of the eleven Kessel Hill levels was traced for what can stop the run.
+- **The walks between levels only walked.** Each level ends with a "HOLD TO GO ..." walk (`PlayerWalk`). Its
+  `ScriptedPace` capped a hold at the walk, so tap-then-hold only walked too. On the switchback road (about 40 m
+  to the great stair), the wall walk, the courtyard and the great hall, that meant up to half a minute at 1 m/s.
+  On Kessel Hill a tap-then-hold now runs these walks, armed or not (`ScriptedRunOK`, set only while a Kessel level
+  runs). A plain hold still walks at the scene's pace, and every other chapter's story walk is unchanged.
+- **A tap on a thing didn't count as the run's tap.** A tap near a lying weapon, a stone, the chain or a set piece
+  becomes an interact, and only strikes armed the run, so the hold after it only walked. On these levels that
+  means the telescope (always usable, mid-room on the observatory), the bell rope and hay hoist, the handbrake,
+  the photograph, and every swordsman's dropped katana (20 s). Those include katanas the hero, already armed,
+  can't take: the tap walked him to one and nothing happened. An interact tap now arms the run like a strike.
+  A plain step no longer uses a thing tapped earlier and then walked away from, a stale target that this change
+  would have made easier to hit.
+- **Armed, a press over the hero took the iai.** With the katana, a press on the hero is the iai stance, even
+  when it was a run's hold straight after a tap. A press that follows a tap on its half is now the run's.
+- Compile check OK. Not run in Unity here.

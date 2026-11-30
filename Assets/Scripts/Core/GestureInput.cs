@@ -522,7 +522,8 @@ namespace ProjectInk
             // taps are a punch string), it's a RUN that way
             int half = pos.x < Screen.width * 0.5f ? -1 : 1;
             if (Classic && !consumed.Contains(id) && now - lastTapAt < RunGap && half == lastTapHalf) { runMaybe.Add(id); lastTapAt = -9f; }
-            if (Grammar == WeaponGrammar.Katana && iaiId == int.MinValue && OnHero(pos)) { iaiId = id; iaiFrom = pos; }
+            // (a press that follows a tap on its half is the run's: tap, then hold runs even with the thumb over him)
+            if (Grammar == WeaponGrammar.Katana && iaiId == int.MinValue && !runMaybe.Contains(id) && OnHero(pos)) { iaiId = id; iaiFrom = pos; }
         }
 
 #if ENABLE_INPUT_SYSTEM
@@ -673,8 +674,9 @@ namespace ProjectInk
             {
                 var c = Classify(s, pos);
                 if (!TryPair(id, c)) Push(c);
-                // a tap: held again on the same side straight after, it's a run
-                if (c == Command.StrikeLeft || c == Command.StrikeRight || c == Command.KickLeft || c == Command.KickRight || c == Command.StrikeForward || c == Command.KickForward)
+                // a tap: held again on the same side straight after, it's a run (a tap that landed on a thing too: a
+                // lying weapon, a stone, the telescope, a bell rope, swallowed the run's tap and the hold only walked)
+                if (c == Command.Interact || c == Command.StrikeLeft || c == Command.StrikeRight || c == Command.KickLeft || c == Command.KickRight || c == Command.StrikeForward || c == Command.KickForward)
                 { lastTapAt = UnityEngine.Time.unscaledTime; lastTapHalf = s.x < Screen.width * 0.5f ? -1 : 1; }
             }
             touchStart.Remove(id);

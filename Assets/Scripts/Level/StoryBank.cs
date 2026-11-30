@@ -901,6 +901,7 @@ namespace ProjectInk
             barsPx = 0f;
             hero.runSpeed = pace;
             hero.ScriptedPace = pace;                  // a hold moves at the scene's pace (walking, or running if it's that fast)
+            hero.ScriptedRunOK = kLevel >= 0;          // Kessel Hill: the walk on to the next level (up to 40 m) runs like any floor
             hero.SetFacing(dir);
             hero.CineRelease();
             walkTitle = prompt;
@@ -917,6 +918,7 @@ namespace ProjectInk
             walkAlpha = 0f;
             walkTitle = null;
             hero.ScriptedPace = 0f;
+            hero.ScriptedRunOK = false;
             hero.runSpeed = runSpeed;
             hero.CineLock();
             barsPx = 92f;
