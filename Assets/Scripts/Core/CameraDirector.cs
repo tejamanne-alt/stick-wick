@@ -153,6 +153,23 @@ namespace ProjectInk
             boundsSlack = on ? 3f : 0f;
         }
 
+        // DUEL framing (the last roof): the hero and one opponent are the shot, centred, big: it comes in to duelMin and
+        // pulls back no further than duelMax (at 32 deg a body is a third of the screen's height at 7 m), whoever else is
+        // alive in the scene (the story's puppets count as men: a child at the door pulled it wide, the men tiny at its
+        // edge). Further duelists are onlookers: framed only when they fit (see Frame)
+        readonly List<Transform> duelists = new List<Transform>();
+        float duelMin = 7f, duelMax = 11f;
+        /// <summary>Frame a duel: `opponent` always with the hero, `onlookers` when they fit. Null opponent: off.</summary>
+        public void DuelFraming(Transform opponent, float min = 7f, float max = 11f, params Transform[] onlookers)
+        {
+            duelists.Clear();
+            if (opponent == null) return;
+            duelists.Add(opponent);
+            if (onlookers != null) foreach (var t in onlookers) if (t != null) duelists.Add(t);
+            duelMin = min;
+            duelMax = Mathf.Max(min, max);
+        }
+
         /// <summary>The building is the frame: the shot never shows past the side walls, below the
         /// floor or above the roof, which also caps how far it can pull back (so fighters never
         /// get tiny). Inside that limit it holds the hero, always, plus as many enemies as fit,
@@ -173,14 +190,20 @@ namespace ProjectInk
             if (laneSlackHi > 0f && !float.IsNaN(boundMaxX)) wallHi = Mathf.Max(wallHi, boundMaxX + laneSlackHi + backZ * tanH);
             float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (wallHi - wallLo) * 0.5f / tanH) - backZ;
             dMax = Mathf.Min(Mathf.Max(dMax, 4f), maxDistance2);
-            float dMin = Mathf.Min(minDistance, dMax);
+            bool duel = duelists.Count > 0 && duelists[0] != null;
+            if (duel) dMax = Mathf.Min(dMax, duelMax);
+            float dMin = Mathf.Min(duel ? duelMin : minDistance, dMax);
             float sx = tanH * SafeX, sy = tanV * SafeY;
 
             var h = hero.position;
             float loX = h.x, hiX = h.x, loY = h.y, hiY = h.y + BodyHeight;
             candidates.Clear();
-            foreach (var t in extras) if (t != null && Mathf.Abs(t.position.x - h.x) <= frameRadius) candidates.Add(t);
-            candidates.Sort((a, b) => Score(a.position, h).CompareTo(Score(b.position, h)));
+            if (duel) candidates.Add(duelists[0]);                 // a duel: his opponent, and nobody else moves the shot
+            else
+            {
+                foreach (var t in extras) if (t != null && Mathf.Abs(t.position.x - h.x) <= frameRadius) candidates.Add(t);
+                candidates.Sort((a, b) => Score(a.position, h).CompareTo(Score(b.position, h)));
+            }
             foreach (var t in candidates)
             {
                 var p = t.position;
@@ -202,6 +225,17 @@ namespace ProjectInk
             float hx = dist * tanH * SafeX - PadX, hyTop = dist * tanV * 0.70f, hyBot = dist * tanV * 0.86f;
             cx = Mathf.Clamp(cx, h.x - hx, h.x + hx);
             cy = Mathf.Clamp(cy, h.y + BodyHeight - hyTop, h.y + hyBot);
+            // a duel's onlookers (a child in the doorway behind them): in the shot when they can be, without moving its
+            // centre off the two men; it may pull back a little for them (1.5 m), never past duelMax. Measured at their
+            // own depth (behind the lane the view is wider)
+            if (duel)
+                for (int i = 1; i < duelists.Count; i++)
+                {
+                    var t = duelists[i];
+                    if (t == null || !t.gameObject.activeInHierarchy) continue;
+                    float need = (Mathf.Abs(t.position.x - cx) + PadX) / sx - Mathf.Max(0f, t.position.z);
+                    if (need <= Mathf.Min(dMax, dist + 1.5f)) dist = Mathf.Max(dist, need);
+                }
             // ... and never look past the building (its extent at the back wall, where the view is widest)
             float halfW = (dist + backZ) * tanH, halfH = (dist + backZ) * tanV;
             cx = halfW < (wallHi - wallLo) * 0.5f ? Mathf.Clamp(cx, wallLo + halfW, wallHi - halfW) : (wallLo + wallHi) * 0.5f;

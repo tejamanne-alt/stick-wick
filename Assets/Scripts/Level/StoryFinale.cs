@@ -69,8 +69,8 @@ namespace ProjectInk
                 RoofCast();
                 rainAmount = 1f;
                 if (voss != null) { voss.PuppetPose(Roof(FortressPlan.EdgeX - 2.6f, 0f)); voss.PuppetPlay("idle", 0f); }
-                // where the duel left her: by the door, down on a knee (not held up in the air by nobody)
-                if (maya != null) { maya.PuppetPose(Roof(FortressPlan.RoofDoorX + 1.6f, 3.4f)); maya.PuppetPlay(Pick(maya.body, "kneel_hurt", "idle_loose"), 0f); }
+                // where the duel left her: hidden in the stair door (not held up in the air by nobody)
+                MayaHide(true);
                 hero.CinePose(Roof(FortressPlan.EdgeX - 4.2f));
                 yield return FadeIn(0.4f);
             }
@@ -218,18 +218,31 @@ namespace ProjectInk
             yield return DragTo("SLIDE THE BOOK TO HIM", Vector2.right, p => { if (bookProp != null) bookProp.position = Vector3.Lerp(b0, b1, p); }, b0);
             Sound.Play(Sfx.Cloth, 0.6f, b1);
             yield return Cut(1.2f, u => Static(b1 + new Vector3(-0.6f, 0.4f, -0.8f), b1, 30f), 0.01f);
-            // he lets her go: she runs to the door
+            // he lets her go
             Say("VOSS", "Run along, little one.", 2.0f, vh);
-            // he sets her down where he stands and she runs, away from him, past the book, to the door
+            // he sets her down where he stands (on her feet, looking to her father)
             if (voss != null) voss.PuppetPlay(Pick(voss.body, "kneel_hold", "idle_loose"), 0.2f);
+            if (maya != null)
+            {
+                maya.PuppetPose(new Vector3(maya.transform.position.x, FortressPlan.RoofY, maya.transform.position.z));
+                maya.SetFacing(-1);
+                maya.PuppetPlay(Pick(maya.body, "idle_loose"), 0.2f);
+            }
+            yield return Cut(2.0f, u => Static(Roof(FortressPlan.EdgeX - 3.0f, -5.2f) + Vector3.up * 0.6f, Roof(FortressPlan.EdgeX - 0.8f, -2.2f) + Vector3.up * 0.9f, 36f), 0.02f);
+            // he tells her where to go before Voss can draw: the stair door, out of the fight, and not to watch
+            Say("YOU", "Maya. The door. Close your eyes.", 2.4f);
+            yield return Cut(2.4f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.5f, -0.05f, 1f), u, 1.9f, 1.3f, 30f), 0.01f);
+            // she runs, away from him, past the book, to the stair door
             if (maya != null) maya.PuppetPose(new Vector3(maya.transform.position.x, FortressPlan.RoofY, maya.transform.position.z));
             var m0 = maya != null ? maya.transform.position : Vector3.zero;
-            var m1 = Roof(FortressPlan.RoofDoorX + 1.6f, 3.4f);
+            var m1 = MayaPeekSpot;
             // a child's run (the run covers 4.8 m/s, at her 0.58 that's 2.8), at the pace she crosses it: no sliding feet
-            if (maya != null) maya.PuppetPlay(Pick(maya.body, "run", "walk"), 0.1f, Vector3.Distance(m0, m1) / 2.6f / (4.8f * 0.58f));
-            yield return Cut(2.6f, u => Static(Roof(155.5f, -5.5f) + Vector3.up * 1.4f, Roof(155.5f, 0.5f) + Vector3.up * 0.8f, 44f), 0.02f,
+            if (maya != null) maya.PuppetPlay(Pick(maya.body, "run", "walk"), 0.1f, Vector3.Distance(m0, m1) / 3.0f / (4.8f * 0.58f));
+            yield return Cut(3.0f, u => Static(Roof(155.5f, -5.5f) + Vector3.up * 1.4f, Roof(155.0f, 0.8f) + Vector3.up * 0.8f, 44f), 0.02f,
                 u => { if (maya != null) { maya.PuppetPose(Vector3.Lerp(m0, m1, u)); maya.LookAtXZ(m1); } });       // the way she runs (into the depth too)
-            if (maya != null) { maya.PuppetPose(m1); maya.SetFacing(1); maya.PuppetPlay(Pick(maya.body, "kneel_hurt", "idle_loose"), 0.2f); }
+            // in the doorway she gets down, small, her walkie held to her chest, and looks out at them
+            MayaHide(true);
+            yield return Cut(1.8f, u => { var mp = MayaPeekSpot; return Static(mp + new Vector3(1.5f, 0.45f, -2.3f), mp + new Vector3(0.1f, 0.3f, 0f), 34f); }, 0.01f);
             // he weighs the book, lets it fall, and draws the blade from his cane
             if (bookProp != null) bookProp.position = Roof(FortressPlan.EdgeX - 1.6f, -1.6f) + Vector3.up * 0.04f;     // before his feet, not under his knee
             if (voss != null) voss.PuppetPlay(Pick(voss.body, "idle_loose"), 0.2f);
@@ -332,7 +345,8 @@ namespace ProjectInk
         {
             if (voss == null) RoofCast();
             if (voss == null) { vossStage = 5; yield break; }
-            if (maya != null) { maya.PuppetPose(Roof(FortressPlan.RoofDoorX + 1.6f, 3.4f)); maya.PuppetPlay(Pick(maya.body, "kneel_hurt", "idle"), 0f); }
+            MayaHide(true);                                                    // (from the checkpoint too: in the doorway, not held up by nobody)
+            HeroController.ChapterCombo = null;                                 // the Warden's TIMBER is not this fight's (no ★ on Voss)
             voss.PuppetPose(Roof(157.5f));
             voss.SetFacing(-1);
             hero.CinePose(Roof(152.5f));
@@ -355,6 +369,14 @@ namespace ProjectInk
             Say("VOSS", "Show me what's left of my best student.", 2.6f, HeadOf(voss));
             yield return Cut(2.6f, u => KLowArc(FortressPlan.RoofY, new Vector3(155f, FortressPlan.RoofY + 1.2f, 0f), u, 5.0f, -70f, -110f, 40f), 0.02f);
             SetArena(138f, FortressPlan.RoofX1);
+            // the duel's shot: the two of them, centred and big, at every phone's width (16:9 to 21:9); the child in the
+            // doorway when she fits. Open air at both ends of the terrace (the broken end is the drop, the storm): the
+            // building's-walls limit held the frame back from the fight there and left the men tiny at its edge
+            if (cam != null)
+            {
+                cam.SetBounds(FortressPlan.RoofX0 - 4f, FortressPlan.EdgeX + 8f);
+                cam.DuelFraming(voss.transform, 7f, 11f, maya != null ? maya.transform : null);
+            }
             FortressCheckpoint = 7;
             CineOff();
             barsPx = 0f;
@@ -388,6 +410,7 @@ namespace ProjectInk
             foreach (var cut in new[] { "kesa", "gyaku", "yoko" })
             {
                 voss.ShowKataLine(cut);
+                MayaFlinch(0.8f);                                         // (blade on blade: she ducks back)
                 Sound.Play(Sfx.SwordSwing, 0.5f, voss.Chest, 1.5f);
                 float t = 0f;
                 while (t < 1.1f && voss.KataLine && voss.KataParries < 4)
@@ -446,8 +469,107 @@ namespace ProjectInk
             kataDone = true;
         }
 
+        // ================================================================ her, in the doorway
+        // Through the duel she is out of the fight lane, in the stair door's dark opening at the back of the terrace (the
+        // door is 1.4 m wide, its face at z 4.65: tools/blender/build_fortress_set.py), crouched small on the side towards
+        // the fight, her walkie held to her chest in both hands, looking out at them; at the big moments (a heavy blow
+        // either way, the gun up, a shot, the thunder) she ducks back into the doorway, head down, and looks out again.
+
+        bool mayaHiding;
+        Transform mayaWalkie;
+        PuppetRig mayaRig;
+        float mayaDuck, mayaFlinchUntil, mayaVossHp = -1f, mayaHeroHp = -1f;
+
+        /// <summary>Crouched at the doorway's edge on the fight's side, looking out.</summary>
+        static Vector3 MayaPeekSpot => Roof(FortressPlan.RoofDoorX + 0.5f, FortressPlan.RoofDoorZ - 0.08f);
+        /// <summary>Pulled back into the middle of the doorway.</summary>
+        static Vector3 MayaHideSpot => Roof(FortressPlan.RoofDoorX + 0.15f, FortressPlan.RoofDoorZ - 0.04f);
+
+        void MayaHide(bool on)
+        {
+            if (maya == null || maya.body == null) { mayaHiding = false; return; }
+            if (on)
+            {
+                mayaRig = PuppetRig.On(maya.body);
+                maya.PuppetPose(MayaPeekSpot);
+                maya.LookAtXZ(Roof(157f, 0f));                                     // three-quarters out: to the fight, and to us
+                maya.PuppetPlay(Pick(maya.body, "crouch_idle", "duck", "idle_loose"), mayaHiding ? 0f : 0.25f);
+                if (mayaWalkie == null)
+                {
+                    var hand = maya.body.Bone("hand.R");
+                    if (hand != null)
+                    {
+                        mayaWalkie = MakeWalkie("RoofMayaWalkie");
+                        WalkieInHand(mayaWalkie, maya.body, hand, maya.transform.localScale.y, true);
+                        WalkiePip(mayaWalkie, 0.011f);
+                    }
+                }
+                // both hands at her chest round the walkie, elbows down and in
+                if (mayaRig != null)
+                {
+                    mayaRig.R.To(() => MayaChest(0.11f, -0.1f, -0.02f), () => Vector3.down + MayaSide() * 0.5f, 5f);
+                    mayaRig.L.To(() => MayaChest(0.1f, -0.16f, 0.03f), () => Vector3.down - MayaSide() * 0.5f, 5f);
+                    mayaRig.headRate = 5f;
+                }
+                mayaDuck = 0f;
+                mayaVossHp = mayaHeroHp = -1f;
+                mayaHiding = true;
+            }
+            else
+            {
+                mayaHiding = false;
+                if (mayaRig != null) { mayaRig.L.Off(); mayaRig.R.Off(); mayaRig.nod = mayaRig.turn = mayaRig.chestNod = 0f; mayaRig.headRate = 3f; }
+                if (mayaWalkie != null) { Destroy(mayaWalkie.gameObject); mayaWalkie = null; }
+            }
+        }
+
+        /// <summary>Her right (the body's right on the ground).</summary>
+        Vector3 MayaFwd() => mayaRig != null ? mayaRig.Forward : maya != null ? maya.transform.right : Vector3.right;
+        Vector3 MayaSide() => Vector3.Cross(Vector3.up, MayaFwd());
+
+        /// <summary>A point before her chest, in her own frame (forward, up, to her right), at her scale.</summary>
+        Vector3 MayaChest(float fwd, float up, float right)
+        {
+            float s = maya.transform.localScale.y;
+            var c = maya.body.Bone("chest");
+            var at = c != null ? c.position : maya.transform.position + Vector3.up * 0.6f * s;
+            return at + (MayaFwd() * fwd + Vector3.up * up + MayaSide() * right) * s;
+        }
+
+        /// <summary>She ducks back into the doorway for a moment.</summary>
+        void MayaFlinch(float secs) { if (mayaHiding) mayaFlinchUntil = Mathf.Max(mayaFlinchUntil, Time.unscaledTime + secs); }
+
+        void UpdateMayaHide()
+        {
+            if (!mayaHiding) return;
+            if (maya == null || maya.body == null) { mayaHiding = false; return; }
+            float dt = StoryDt;
+            // a big blow, either way
+            if (voss != null && voss.Alive)
+            {
+                float vh = voss.HealthFraction;
+                if (mayaVossHp >= 0f && mayaVossHp - vh > 0.035f) MayaFlinch(0.9f);
+                mayaVossHp = vh;
+            }
+            float hh = hero.maxHealth > 0f ? hero.Health / hero.maxHealth : 1f;
+            if (mayaHeroHp >= 0f && mayaHeroHp - hh > 0.06f) MayaFlinch(1.1f);
+            mayaHeroHp = hh;
+            bool duck = Time.unscaledTime < mayaFlinchUntil || aiming || disarming;
+            mayaDuck = Mathf.MoveTowards(mayaDuck, duck ? 1f : 0f, dt * (duck ? 5f : 1.4f));
+            float d = Mathf.SmoothStep(0f, 1f, mayaDuck);
+            maya.PuppetPose(Vector3.Lerp(MayaPeekSpot, MayaHideSpot, d));
+            if (mayaRig == null) return;
+            // looking out at the two of them; ducked, her head down over the walkie
+            var mid = voss != null && voss.gameObject.activeInHierarchy ? (hero.transform.position + voss.transform.position) * 0.5f : hero.transform.position;
+            mayaRig.LookTowards(mid, 60f);
+            mayaRig.turn *= 1f - d;
+            mayaRig.nod = Mathf.Lerp(-8f, 40f, d);
+            mayaRig.chestNod = Mathf.Lerp(0f, 22f, d);
+        }
+
         void UpdateVoss()
         {
+            UpdateMayaHide();
             if (!mayaHere) return;
             if (vossStage >= 5) { UpdateDawn(); return; }
             if (finOn) return;                              // THE STUDENT playing: nothing else happens on the roof
@@ -653,6 +775,7 @@ namespace ProjectInk
             Sound.Tension(false);
             AimLine(false);
             vossStage = 5;
+            if (cam != null) cam.DuelFraming(null);                         // the cutscenes from here
             if (voss == null) yield break;
             voss.Puppet();
             yield return RealWait(0.4f);
@@ -740,8 +863,10 @@ namespace ProjectInk
             hero.SetFacing(-1);
             hero.body.Play(Pick(hero.body, "idle_loose"), 0.3f);           // it's over: standing, not in his guard
             if (maya == null) yield break;
-            // she runs to him across the wet stones
-            var m0 = Roof(FortressPlan.RoofDoorX + 1.6f, 1.0f);
+            // she comes out of the doorway and runs to him across the wet stones (her walkie back in her pocket: the walk-out
+            // gives it to her again)
+            var m0 = MayaPeekSpot;
+            MayaHide(false);
             var m1 = Roof(FortressPlan.EdgeX - 3.0f, 0f);
             maya.PuppetPose(m0);
             maya.SetFacing(1);

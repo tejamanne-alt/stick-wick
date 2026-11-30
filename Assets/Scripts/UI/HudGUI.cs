@@ -729,13 +729,15 @@ namespace ProjectInk
             }
             else
             {
-                if (banner) Label(new Rect(0, h * 0.2f, w, 90), Spaced(director.Banner), new GUIStyle(big) { fontSize = 72 });
+                if (banner) BannerLine(director.Banner, w, h);
                 if (callout)
                 {
                     float k = Mathf.Clamp01((director.StyleUntil - Time.unscaledTime) / 0.3f);
-                    var st = new GUIStyle(mid) { font = Brush != null ? Brush : Display, fontSize = Brush != null ? 30 : 34 };
+                    var st = new GUIStyle(mid) { font = Brush != null ? Brush : Display };
+                    string text = Brush != null ? director.StyleText : Spaced(director.StyleText);
+                    st.fontSize = FitSize(st, text, Mathf.Max(120f, w - 96f), Brush != null ? 30 : 34, 16);     // (never off the screen's sides)
                     st.normal.textColor = new Color(1f, 1f, 1f, k);
-                    Label(new Rect(0, h * 0.32f, w, 50), Brush != null ? director.StyleText : Spaced(director.StyleText), st);
+                    Label(new Rect(0, h * 0.32f, w, 50), text, st);
                 }
             }
 
@@ -1133,6 +1135,24 @@ namespace ProjectInk
         }
 
         /// <summary>The biggest size (max down to min) at which one line of the text fits the width.</summary>
+        /// <summary>The big banner, always inside the screen (a long one ran off both edges at 72 pt): spaced out and
+        /// shrunk to the width (72 down to 36 pt); longer than that, the letters close up and it shrinks to 26; longer
+        /// still, it wraps onto as many lines as it needs at 26, centred on the same spot.</summary>
+        void BannerLine(string banner, float w, float h)
+        {
+            float bw = Mathf.Max(120f, w - 96f), x = (w - bw) * 0.5f;      // clear of the screen's sides (a notch, the corners)
+            string text = Spaced(banner);
+            var bs = new GUIStyle(big) { fontSize = FitSize(big, text, bw, 72, 36) };
+            if (bs.CalcSize(new GUIContent(text)).x > bw)
+            {
+                text = banner;
+                bs.fontSize = FitSize(big, text, bw, 48, 26);
+                if (bs.CalcSize(new GUIContent(text)).x > bw) bs.wordWrap = true;
+            }
+            float bh = Mathf.Max(90f, bs.CalcHeight(new GUIContent(text), bw) + 8f);
+            Label(new Rect(x, h * 0.2f + 45f - bh * 0.5f, bw, bh), text, bs);
+        }
+
         static int FitSize(GUIStyle st, string text, float width, int max, int min)
         {
             var t = new GUIStyle(st);

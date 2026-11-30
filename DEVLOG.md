@@ -3497,3 +3497,31 @@ foot were cut off at the left edge, a swordsman stood inside the hero going "BLO
 - **Wall splats on the air.** A man knocked down a flight against that open limit took 18 damage and left a splash and
   a wall stain hanging in mid-air at the foot. On Kessel Hill he now stops there (`Enemy.OpenLimit`).
 - Compile check OK. Not run in Unity here.
+
+## 2026-11-30: Chapter 6, the roof duel with Voss: Maya at the door, the duel's camera, the combo banner
+
+From a phone video (20:9) of the start of the duel: Maya on one knee by the door, the hero and Voss tiny at the
+right edge of a wide shot full of rain, and "LOW (HIS LEG GOES), THEN HIGH:" in huge letters across and off the
+screen.
+- **Maya hides in the stair door.** After "Run along, little one." the hero tells her **YOU:** "Maya. The door.
+  Close your eyes." before Voss draws. She runs to the stair door at the back of the terrace and gets down in its
+  doorway (`crouch_idle`), on the side towards the fight, with her walkie (`MakeWalkie`, `WalkieInHand`, its red pip)
+  held to her chest in both hands (PuppetRig arm IK). She looks out at the two of them. At the big moments she ducks
+  back into the doorway, head down over the walkie, then looks out again: a heavy blow either way, the gun raised, the
+  disarm, each Kata line, the thunder. She is never in a hurt pose. The duel's checkpoint and the fall's test start put
+  her there too, and the reunion's run starts from the doorway (her walkie put away there; the walk-out gives her one
+  again).
+- **The duel's camera.** The gameplay framing counted every live `Enemy`. The story's puppets (Maya at the door)
+  count, so it could pull wide. Its minimum distance is 10.5 m, and the zone's limit was applied as a building wall
+  at the broken end, which held the frame back from the fight there. `CameraDirector.DuelFraming` now frames the hero
+  and Voss only, centred, between 7 and 11 m (a body about a third of the screen's height). Maya is added only when she
+  fits at her depth without moving the centre (up to 1.5 m further back). The camera's limits on the roof are open air
+  past both ends. This holds at every aspect, 16:9 to 21:9. It is cleared when the fall's cutscene starts.
+- **The combo banner.** `HeroFarV4.FarTick` showed the chapter's combo at the first fight in the scene, and
+  Story_Fortress is the Warden's scene and Voss's. Started from the duel, the roof got "TIMBER! · LOW, LOW (HIS LEG
+  GOES), THEN HIGH: THE WARDEN FALLS LIKE A TREE". It is no longer shown on the last roof (`StoryIntro.NoChapterCombo`).
+  The duel clears `ChapterCombo`, so TIMBER gets no bonus on Voss. Every chapter's tip is shorter ("TIMBER! · LOW,
+  LOW, THEN HIGH"). The HUD's big banner now always fits (`HudGUI.BannerLine`). It is spaced and shrunk to the screen's
+  width less 48 px a side. If it still does not fit, the letters close up, and longer text wraps. The style callout
+  shrinks to fit too.
+- Compile check OK. Not run in Unity here.
