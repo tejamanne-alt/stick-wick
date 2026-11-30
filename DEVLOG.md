@@ -2690,3 +2690,19 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - The MOVES help has a RUNNING row, and the design doc is updated.
   - **Still to do:** the training ground's FLYING KNEE / SLIDE TACKLE lessons still teach the tap; they move to the
     slide, and a SUPERMAN PUNCH lesson follows.
+- **The training ground teaches the running finger's slide** (`StoryTraining`, `TrainingLayout`).
+  - **FLYING KNEE, SUPERMAN PUNCH (new, after the knee), SLIDE TACKLE:** TAP, HOLD: RUN AT HIM, then NOW: SLIDE UP /
+    ACROSS / DOWN, DON'T LIFT, frozen at the distance each shot needs (under 2.3 m, 2.8 m and 2.2 m: inside RunShot's
+    1.05-2.6, 1.0-3.2 and 0.9+). They count `far_knee`, `far_superman` and `far_slide`. The other-thumb pads and the
+    KEEP RUNNING: TAP HIGH / LOW words are gone. 47 lessons.
+  - **The demo:** the virtual finger taps, holds (he runs), and at the distance slides its way still pressed (its length,
+    at least 9% of the height, in 0.12 s: well over RunSlide's 7% in 0.25 s), then lifts. It goes through the same
+    gesture code, so what it shows is what moves him.
+  - **On screen:** new gestures SlideUp / SlideAcross / SlideDown. The run's hold is placed for the slide that follows
+    (low for up, mid for across, high for down), so the slide's track starts under the held thumb (marked with a faint
+    hold disc) and fits between the band and the bottom. Step icons show the held thumb with an arrow up, across or
+    down from it. The guided freeze takes RunUp / RunAcross / RunDown.
+  - **Saved progress:** the lessons after the new one moved along; v6 progress is carried into the new v7 slots once.
+  - **Checked:** `tools/ui_audit/run.sh "16:9,18:9,19.5:9,20:9,21:9,16:10,4:3"`: 59,472 screens, no overlaps, nothing
+    off the safe area, every title, step and stamp fits; every slide starts at the held finger, is long enough for
+    RunSlide and reads at its angle. Compiles; not yet played.

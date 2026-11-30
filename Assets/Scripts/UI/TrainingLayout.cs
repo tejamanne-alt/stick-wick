@@ -35,7 +35,10 @@ namespace ProjectInk
         /// <summary>Where on the screen a step is made (drawn as a little phone screen).</summary>
         public enum Gest { TapHigh, TapLow, TapMan, SwipeAt, SwipeAway, SwipeUp, SwipeUpAt, Hold, CrouchHold, Creep, HoldMan, SwipeDown,
                            // with a pipe or a sword in hand (the swipe is the line: TrainingWeapons)
-                           CutAt, CutAway, CutDown, CutUp, CutAtDown, CutLow, CutLine, HoldSelf, DrawOut }
+                           CutAt, CutAway, CutDown, CutUp, CutAtDown, CutLow, CutLine, HoldSelf, DrawOut,
+                           // the finger holding the run slides, never lifted: up the flying knee, across the superman punch,
+                           // down the slide tackle (GestureInput.RunSlide)
+                           SlideUp, SlideAcross, SlideDown }
 
         /// <summary>The pad a thumb taps on one half of the screen (none: that half isn't used).</summary>
         public enum Pad { None, High, Low }
@@ -55,7 +58,9 @@ namespace ProjectInk
 
         public static bool IsTrack(Gest g) => g == Gest.SwipeAt || g == Gest.SwipeAway || g == Gest.SwipeUp || g == Gest.SwipeUpAt || g == Gest.SwipeDown ||
                                               g == Gest.CutAt || g == Gest.CutAway || g == Gest.CutDown || g == Gest.CutUp || g == Gest.CutAtDown ||
-                                              g == Gest.CutLow || g == Gest.CutLine || g == Gest.DrawOut || g == Gest.CrouchHold;
+                                              g == Gest.CutLow || g == Gest.CutLine || g == Gest.DrawOut || g == Gest.CrouchHold || IsSlide(g);
+        /// <summary>The running finger's slide (it starts where the run is held, and is never lifted).</summary>
+        public static bool IsSlide(Gest g) => g == Gest.SlideUp || g == Gest.SlideAcross || g == Gest.SlideDown;
         /// <summary>A hold with a way to go (the run, the creep): a disc with chevrons streaming that way.</summary>
         public static bool IsWayHold(Gest g) => g == Gest.Hold || g == Gest.Creep;
 
@@ -274,9 +279,14 @@ namespace ProjectInk
         public static float ReticleR(View v) => v.h * 0.11f;
         public const float ReticleTick = 16f;
 
+        /// <summary>The run's hold, placed for the slide that follows it (the same finger): low for a slide up, mid for
+        /// one across, high for one down, so the slide's track fits under the band and above the bottom.</summary>
+        static float RunHoldY(Gest next) => next == Gest.SlideUp ? 0.8f : next == Gest.SlideAcross ? 0.7f : next == Gest.SlideDown ? 0.62f : 0.6f;
+
         /// <summary>Where a step's control starts and ends (GUI units) before it's fitted: `c` the hero's chest,
-        /// `man` the man's chest, `line` the fencer's cut (y down; zero: none), `side` the man's side.</summary>
-        public static void Raw(View v, Gest g, int side, Vector2 c, Vector2 man, Vector2 line, out Vector2 a, out Vector2 b)
+        /// `man` the man's chest, `line` the fencer's cut (y down; zero: none), `side` the man's side; `next` the step
+        /// after it (a run's hold is placed for the slide that follows).</summary>
+        public static void Raw(View v, Gest g, int side, Vector2 c, Vector2 man, Vector2 line, out Vector2 a, out Vector2 b, Gest next = Gest.Hold)
         {
             float w = v.w, h = v.h;
             switch (g)
@@ -288,7 +298,16 @@ namespace ProjectInk
                 case Gest.SwipeAway: a = c + new Vector2(-side * w * 0.05f, 0f); b = a + new Vector2(-side * w * 0.24f, 0f); return;
                 case Gest.SwipeUp: a = c + new Vector2(0f, h * 0.05f); b = a + new Vector2(0f, -h * 0.3f); return;
                 case Gest.SwipeUpAt: a = c + new Vector2(side * w * 0.04f, h * 0.05f); b = a + new Vector2(side * w * 0.15f, -h * 0.27f); return;
-                case Gest.Hold: a = new Vector2(side > 0 ? w * 0.78f : w * 0.22f, h * 0.6f); b = a + new Vector2(side * w * 0.12f, 0f); return;
+                case Gest.Hold: a = new Vector2(side > 0 ? w * 0.78f : w * 0.22f, h * RunHoldY(next)); b = a + new Vector2(side * w * 0.12f, 0f); return;
+                case Gest.SlideUp: case Gest.SlideAcross: case Gest.SlideDown:
+                    {
+                        // from where the run is held (the same finger), a short quick slide its way
+                        Raw(v, Gest.Hold, side, c, man, line, out var ha, out var hb, g);
+                        Fit(v, Gest.Hold, ref ha, ref hb);
+                        a = ha;
+                        b = a + (g == Gest.SlideUp ? new Vector2(0f, -h * 0.16f) : g == Gest.SlideDown ? new Vector2(0f, h * 0.16f) : new Vector2(side * h * 0.18f, 0f));
+                        return;
+                    }
                 case Gest.CrouchHold: a = new Vector2(side > 0 ? w * 0.7f : w * 0.3f, h * 0.38f); b = a + new Vector2(0f, h * 0.16f); return;
                 case Gest.Creep:
                     {
@@ -324,7 +343,7 @@ namespace ProjectInk
             if (IsTrack(g))
             {
                 var d = b - a;                                                // (its way and length kept as the start moves in)
-                if (g != Gest.DrawOut) a = ClampIn(a, Z, T * 0.55f);
+                if (g != Gest.DrawOut && !IsSlide(g)) a = ClampIn(a, Z, T * 0.55f);   // (a slide starts under the held finger)
                 float L = d.magnitude;
                 if (L < 1f) { b = a; return; }
                 var u = d / L;
@@ -337,7 +356,7 @@ namespace ProjectInk
                     tMax = Mathf.Min(tMax, Reach(a, u, n * T * 0.85f, Z, 2f));
                     tMax = Mathf.Min(tMax, Reach(a, u, -n * T * 0.85f, Z, 2f));
                 }
-                float minLen = Mathf.Min(L, v.h * 0.12f);
+                float minLen = Mathf.Min(L, v.h * (IsSlide(g) ? 0.09f : 0.12f));      // (a slide needs 7% of the height)
                 b = a + u * Mathf.Max(tMax, minLen);
                 return;
             }
@@ -374,9 +393,9 @@ namespace ProjectInk
         }
 
         /// <summary>A step's control, fitted (GUI units).</summary>
-        public static void Control(View v, Gest g, int side, Vector2 c, Vector2 man, Vector2 line, out Vector2 a, out Vector2 b)
+        public static void Control(View v, Gest g, int side, Vector2 c, Vector2 man, Vector2 line, out Vector2 a, out Vector2 b, Gest next = Gest.Hold)
         {
-            Raw(v, g, side, c, man, line, out a, out b);
+            Raw(v, g, side, c, man, line, out a, out b, next);
             Fit(v, g, ref a, ref b);
         }
 
@@ -404,6 +423,7 @@ namespace ProjectInk
                 int k = Mathf.Max(1, Mathf.CeilToInt(L / (T * 0.5f)));
                 for (int i = 0; i <= k; i++) hard.Add(Square(a + d * (i / (float)k), T * 0.5f));
                 if (g == Gest.CrouchHold) hard.Add(Square(b, T * 0.8f));
+                if (IsSlide(g)) hard.Add(Square(a, HoldR(v) * 1.05f));          // the held thumb, marked where the slide starts
                 else
                 {
                     var tip = b + u * T * 0.95f;

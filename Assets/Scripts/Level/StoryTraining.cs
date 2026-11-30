@@ -112,7 +112,9 @@ namespace ProjectInk
         float stepAt, frozenAt = -9f, tWrongAt = -9f, stepDoneAt = -9f, seqDoneAt = -1f, turnAt = -9f, watchK;
         Vector2 okFrom, okTo; float tOkAt = -9f; bool okSwipe;
 
-        const string PrefMask = "training_mask_v6", PrefMask2 = "training_mask_v6b", PrefSeen = "training_seen";
+        const string PrefMask = "training_mask_v7", PrefMask2 = "training_mask_v7b", PrefSeen = "training_seen";
+        /// <summary>The v6 slots (before SUPERMAN PUNCH went in after FLYING KNEE): read once, every later lesson one on.</summary>
+        const string PrefMaskV6 = "training_mask_v6", PrefMaskV6b = "training_mask_v6b";
 
         // ================================================================ start and end
 
@@ -149,6 +151,18 @@ namespace ProjectInk
             int mask = PlayerPrefs.GetInt(PrefMask, 0);
             int mask2 = PlayerPrefs.GetInt(PrefMask2, 0);
             for (int i = 0; i < lessons.Length && i < 62; i++) learned[i] = i < 31 ? (mask & (1 << i)) != 0 : (mask2 & (1 << (i - 31))) != 0;
+            if (!PlayerPrefs.HasKey(PrefMask) && PlayerPrefs.HasKey(PrefMaskV6))
+            {
+                // progress saved before SUPERMAN PUNCH: the lessons after it are one further on now
+                int o1 = PlayerPrefs.GetInt(PrefMaskV6, 0), o2 = PlayerPrefs.GetInt(PrefMaskV6b, 0);
+                int at = Array.FindIndex(lessons, x => x.title == "SUPERMAN PUNCH");
+                for (int i = 0; i < 62; i++)
+                {
+                    bool was = i < 31 ? (o1 & (1 << i)) != 0 : (o2 & (1 << (i - 31))) != 0;
+                    int ni = at >= 0 && i >= at ? i + 1 : i;
+                    if (was && ni < learned.Length) MarkLearned(ni);
+                }
+            }
             lastTapAt = GestureInput.TappedAt;
             GestureInput.Tapped += OnPadTap;
             GestureInput.Pushed += OnPushed;
@@ -399,15 +413,23 @@ namespace ProjectInk
                     stage = () => { HeroAt(-3f); Mark(0, 2.6f, true, false); }, restage = true,
                     demo = () => DemoRush(),
                     match = (k, a, l, low) => k == 'd' && a == "far_rush" },
+                // the running attacks: the finger holding the run slides, never lifted, its angle the height of the shot
+                // (GestureInput.RunSlide), at the right distance (HeroFarV4.RunShot: the knee 1.05-2.6 m, the superman
+                // punch 1.0-3.2, the slide from 0.9)
                 new Lesson { title = "FLYING KNEE", reps = 2,
-                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Thumbs(Timed(S(Gest.TapHigh, "KEEP RUNNING: TAP HIGH"), _ => Gap(Man(0)) < 2.3f), Pad.None, Pad.High) },
+                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Timed(S(Gest.SlideUp, "NOW: SLIDE UP, DON'T LIFT"), _ => Gap(Man(0)) < 2.3f) },
                     stage = () => { HeroAt(-3.5f); Mark(0, 3.5f, true, false); }, restage = true,
-                    demo = () => DemoRunning(true),
+                    demo = () => DemoRunning(2.3f),
                     match = (k, a, l, low) => k == 'd' && (a == "far_knee" || a == "far_barge") },
-                new Lesson { title = "SLIDE TACKLE",
-                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Thumbs(Timed(S(Gest.TapLow, "KEEP RUNNING: TAP LOW"), _ => Gap(Man(0)) < 2.2f), Pad.None, Pad.Low) },
+                new Lesson { title = "SUPERMAN PUNCH", reps = 2,
+                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Timed(S(Gest.SlideAcross, "NOW: SLIDE ACROSS, DON'T LIFT"), _ => Gap(Man(0)) < 2.8f) },
                     stage = () => { HeroAt(-3.5f); Mark(0, 3.5f, true, false); }, restage = true,
-                    demo = () => DemoRunning(false),
+                    demo = () => DemoRunning(2.8f),
+                    match = (k, a, l, low) => k == 'd' && a == "far_superman" },
+                new Lesson { title = "SLIDE TACKLE",
+                    steps = new[] { S(Gest.Hold, "TAP, HOLD: RUN AT HIM"), Timed(S(Gest.SlideDown, "NOW: SLIDE DOWN, DON'T LIFT"), _ => Gap(Man(0)) < 2.2f) },
+                    stage = () => { HeroAt(-3.5f); Mark(0, 3.5f, true, false); }, restage = true,
+                    demo = () => DemoRunning(2.2f),
                     match = (k, a, l, low) => k == 'd' && a == "far_slide" },
                 new Lesson { title = "SIDESTEP THE BULL",
                     steps = new[] { Timed(S(Gest.SwipeAway, "HE CHARGES: SWIPE"), _ => { var b = Man(0); return b != null && b.Charging && Gap(b) < 4.3f; }) },
@@ -498,7 +520,8 @@ namespace ProjectInk
             }
             var m = st.who >= 0 ? Man(st.who) : Focus();
             var man = m != null ? Gui(ScreenPx(m.Chest)) : new Vector2(v.w * 0.75f, v.h * 0.45f);
-            TrainingLayout.Control(v, st.g, side, Gui(ScreenPx(hero.Chest)), man, FencerLineGui(), out a, out b);
+            var next = StepOf(i + 1);
+            TrainingLayout.Control(v, st.g, side, Gui(ScreenPx(hero.Chest)), man, FencerLineGui(), out a, out b, next != null ? next.g : Gest.Hold);
         }
 
         /// <summary>Where a step starts (pixels, y up: where the demo's finger goes down).</summary>
@@ -720,34 +743,39 @@ namespace ProjectInk
             yield return WaitU(1.4f);
         }
 
-        IEnumerator DemoRunning(bool high)
+        /// <summary>The running attacks: a tap, then the press held (he runs at him); at the distance the finger slides
+        /// its way, still pressed (fast: 7% of the height well inside a quarter of a second, GestureInput.RunSlide),
+        /// then lifts.</summary>
+        IEnumerator DemoRunning(float within)
         {
             var a = Man(0);
             var hp = From(0);
             demoStep = 0;
-            // the run: a tap, then the press held
             yield return Tap(hp, 0, 0, 0.14f);
-            // finger one holds (he runs); finger two (the other thumb, on the other half: a tap there while the run is
-            // held is the running attack, HeroFarV4) comes to hover over its pad, and taps at the moment
-            fShow[1] = 1f;
-            var tp = From(1);
-            fPos[1] = tp + new Vector2((tp.x < W * 0.5f ? -1f : 1f) * W * 0.05f, -H * 0.1f);
-            fTrail[1].Clear();
-            float t = 0f, thr = high ? 2.3f : 2.2f;
-            while (t < 3f && (t < 0.5f || Gap(a) > thr))
+            float t = 0f;
+            while (t < 3f && (t < 0.5f || Gap(a) > within))
             {
                 SetF(0, hp, true);
-                SetF(1, Vector2.Lerp(fPos[1], tp, UDt * 8f), false);
                 t += UDt;
                 yield return null;
             }
             demoStep = 1;
-            SetF(1, tp, true);
-            yield return WaitU(0.08f);
-            SetF(1, tp, false);
-            Ripple(1, tp);
-            yield return WaitU(0.25f);
+            var from = From(1);
+            var to = To(1);
+            fTrail[0].Clear();
+            fTrail[0].Add(from);
+            for (float k = 0f; k < 1f; k += UDt / 0.12f)
+            {
+                float e = 1f - (1f - k) * (1f - k);
+                SetF(0, Vector2.Lerp(from, to, e), true);
+                fTrail[0].Add(fPos[0]);
+                yield return null;
+            }
+            SetF(0, to, true);
+            fTrail[0].Add(to);
+            yield return WaitU(0.2f);
             Lift(0);
+            Ripple(0, to);
             yield return WaitU(1.0f);
         }
 
@@ -903,6 +931,9 @@ namespace ProjectInk
                 case Gest.SwipeUp: return c == Command.JumpKick;
                 case Gest.SwipeUpAt: return c == (side > 0 ? Command.JumpRight : Command.JumpLeft);
                 case Gest.HoldMan: return c == Command.HoldOn;
+                case Gest.SlideUp: return c == Command.RunUp;                  // the running finger slid (GestureInput.RunSlide)
+                case Gest.SlideAcross: return c == Command.RunAcross;
+                case Gest.SlideDown: return c == Command.RunDown;
                 case Gest.SwipeDown: return c == Command.ThrowWeapon || c == Command.DropDown;
                 default: return WeaponMatches(st, c, side);
             }
@@ -920,7 +951,7 @@ namespace ProjectInk
         void StepDone(Step st)
         {
             stepDoneAt = Time.unscaledTime;
-            okSwipe = st.g == Gest.SwipeAt || st.g == Gest.SwipeAway || st.g == Gest.SwipeUp || st.g == Gest.SwipeUpAt;
+            okSwipe = st.g == Gest.SwipeAt || st.g == Gest.SwipeAway || st.g == Gest.SwipeUp || st.g == Gest.SwipeUpAt || TrainingLayout.IsSlide(st.g);
             if (okSwipe) { okFrom = From(tryStep); okTo = To(tryStep); tOkAt = Time.unscaledTime; }
             tryStep++;
             stepAt = Time.unscaledTime;
@@ -1354,6 +1385,15 @@ namespace ProjectInk
                     Fill(new Rect(rx - 2, r.y + r.height * 0.3f, 4, r.height * 0.45f), new Color(0.9f, 0.3f, 0.3f, 0.7f * a));
                     HoldMark(new Vector2(rx, r.y + r.height * 0.42f), a, red); break;
                 case Gest.SwipeDown: Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - m8), 3f, ink); break;
+                case Gest.SlideUp: case Gest.SlideAcross: case Gest.SlideDown:
+                    {
+                        // the held thumb, and the way it slides without lifting
+                        var p = new Vector2(s.g == Gest.SlideAcross ? X(0.62f) : rx, s.g == Gest.SlideUp ? r.yMax - 12 * k : s.g == Gest.SlideDown ? r.y + 12 * k : midY);
+                        var to = s.g == Gest.SlideUp ? new Vector2(p.x, r.y + m8) : s.g == Gest.SlideDown ? new Vector2(p.x, r.yMax - m8) : new Vector2(X(0.93f), midY);
+                        Arrow(p, to, 3f, ink);
+                        HoldMark(p, a, red);
+                        break;
+                    }
                 case Gest.CutAt: Arrow(new Vector2(X(0.56f), midY - 6 * k), new Vector2(X(0.9f), midY - 6 * k), 3f, ink); break;
                 case Gest.CutAway: Arrow(new Vector2(X(0.9f), midY - 6 * k), new Vector2(X(0.44f), midY - 6 * k), 3f, ink); break;
                 case Gest.CutDown: Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - m8), 3f, ink); break;
@@ -1711,6 +1751,11 @@ namespace ProjectInk
                     break;
                 case Gest.CrouchHold:
                     SwipeGuide(p0, p1, a, true);
+                    break;
+                case Gest.SlideUp: case Gest.SlideAcross: case Gest.SlideDown:
+                    // from under the held finger: a short track its way, the held thumb marked at its start
+                    HoldGuide(p0, p0, 0.45f * a, "", 0f);
+                    SwipeGuide(p0, p1, a, false);
                     break;
                 case Gest.HoldMan:
                     {

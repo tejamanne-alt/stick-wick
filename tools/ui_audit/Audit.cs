@@ -85,6 +85,26 @@ static class Audit
                 var band = L.Band(v);
                 foreach (var word in new[] { "YOUR TURN", "GOT IT" })
                 { checks++; if (m.Width(L.Spaced(word), true, L.Fit(m, L.Spaced(word), true, band.width, 64, 30)) > band.width) Fail("stamp wider than the band", $"{at} · {word}"); }
+                // the running finger's slides: from exactly where the run is held, long enough for GestureInput.RunSlide (7% of
+                // the height) and at the angle that reads as the right shot (over 25 degrees up or down, else across)
+                for (int i = 1; i < steps.Length; i++)
+                {
+                    if (!L.IsSlide(steps[i].g)) continue;
+                    foreach (var (hx2, cy2) in new[] { (0.45f, 0.80f), (0.35f, 0.72f) })
+                    {
+                        var hero2 = new Vector2(w * hx2, hh * cy2);
+                        L.Control(v, steps[i - 1].g, 1, hero2, hero2, Vector2.zero, out var ha, out _, steps[i].g);
+                        L.Control(v, steps[i].g, 1, hero2, hero2, Vector2.zero, out var sa0, out var sb0);
+                        var d = sb0 - sa0;
+                        float ang = Mathf.Atan2(-d.y, Mathf.Abs(d.x)) * Mathf.Rad2Deg;          // (screen y is up)
+                        var want = steps[i].g == L.Gest.SlideUp ? "up" : steps[i].g == L.Gest.SlideDown ? "down" : "across";
+                        var reads = ang > 25f ? "up" : ang < -25f ? "down" : "across";
+                        checks += 3;
+                        if (steps[i - 1].g != L.Gest.Hold || (ha - sa0).magnitude > 0.5f) Fail("slide not from the held finger", $"{at} · {title}");
+                        if (d.magnitude < hh * 0.07f * 1.15f) Fail("slide too short for RunSlide", $"{at} · {title} · {d.magnitude:F0} < {hh * 0.07f:F0}");
+                        if (reads != want) Fail("slide reads at the wrong angle", $"{at} · {title} · {ang:F0} degrees");
+                    }
+                }
                 var B = L.LessonButtons(v);
                 foreach (var (hx, cy) in new[] { (0.45f, 0.80f), (0.35f, 0.72f), (0.55f, 0.84f) })
                 for (int step = -1; step < steps.Length; step++)
@@ -127,7 +147,7 @@ static class Audit
                     {
                         var si = steps[step];
                         if (si.Taps) { bool far = si.near == L.Pad.None; a = b = L.PadAt(v, far ? -side : side, (far ? si.far : si.near) == L.Pad.High); }
-                        else L.Control(v, si.g, side, hero, man, Vector2.zero, out a, out b);
+                        else L.Control(v, si.g, side, hero, man, Vector2.zero, out a, out b, step + 1 < steps.Length ? steps[step + 1].g : L.Gest.Hold);
                         if (show.guide)
                         {
                             var hard = new List<Rect>(); var soft = new List<Rect>();
@@ -171,7 +191,7 @@ static class Audit
                 }
             }
         }
-        Console.WriteLine($"{scenarios} screens laid out, {checks} checks, aspects {string.Join(" ", aspects)} × phone/desktop × notch none/left/right × 3 fighter spots × 46 lessons × every lit step × WATCH/guided/frozen/alone");
+        Console.WriteLine($"{scenarios} screens laid out, {checks} checks, aspects {string.Join(" ", aspects)} × phone/desktop × notch none/left/right × 3 fighter spots × {lessons.Count} lessons × every lit step × WATCH/guided/frozen/alone");
         if (failures.Count == 0) { Console.WriteLine("no overlaps, nothing off the safe area, every title, step and stamp fits"); return 0; }
         foreach (var kv in failures.OrderByDescending(k => k.Value.n)) Console.WriteLine($"FAIL {kv.Key}: {kv.Value.n}   e.g. {kv.Value.example}");
         return 1;
