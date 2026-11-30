@@ -653,7 +653,7 @@ namespace ProjectInk
             cleaner.Puppet();
             cleaner.PuppetPose(at);
             cleaner.SetFacing(-1);
-            Enemy.StoryFinale = EndIt((e, hit) => { if (cleanerStage < 5) { cleanerStage = 5; } });
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(SilasFinish(e)));          // END IT, SLEEPER (Finishers.cs), then the chair
         }
 
         IEnumerator CleanerArrives()

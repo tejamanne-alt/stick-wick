@@ -73,6 +73,13 @@ namespace ProjectInk
                                new FinHit(27, Sfx.PunchLight, 4, 0.05f, Sfx.Cloth),
                                new FinHit(35, Sfx.PunchLight, 5, 0.06f, Sfx.Cloth),
                                new FinHit(46, Sfx.CineHit, 16, 0.3f, Sfx.PunchHeavy, 0.22f, 1.2f, true) } } },
+            // SLEEPER: he dives for his knife; taken from behind as he rises, the rear naked choke, down onto the floor
+            // together; he claws and reaches for it; limp; laid face down (prone's first frame), the hero up on a knee
+            { "silas", new FinSpec { name = "SLEEPER", clip = "fin_silas", vclip = "fin_silas_v", dist = 1.3f, handOver = 156,
+                shots = new[] { 0, 0, 24, 1, 112, 2 }, vnext = "prone",
+                hits = new[] { new FinHit(30, Sfx.Cloth, 6, 0.08f, Sfx.Struggle),
+                               new FinHit(48, Sfx.Struggle, 4, 0.05f, Sfx.HeroEffort),
+                               new FinHit(100, Sfx.BodyFall, 8, 0.04f, Sfx.Heartbeat, 0.35f, 1.0f) } } },
             // THE LAST FARE: under his overhand (it spins him round), the rear waist lock, the release German suplex onto
             // the asphalt, the roll through and up onto a knee on his thigh, a fist in his collar: the interrogation's
             // own hold (fin_driver_hold), the two of them turned round from where they stood
@@ -228,6 +235,19 @@ namespace ProjectInk
         }
 
         bool wardenFinished, vossFinished, driverFinished;
+
+        /// <summary>Chapter 3: END IT, SLEEPER, then the story (the fade to black, and he wakes tied to the chair).</summary>
+        IEnumerator SilasFinish(Enemy b)
+        {
+            var s = FinFor("silas", b);
+            if (s != null)
+            {
+                foreach (var e in Enemy.All.ToArray()) if (e != null && e != b && e.Alive) e.PuppetDie();
+                yield return PlayFinisher(b, s);
+                yield return FinSettle(b, s);
+            }
+            if (cleanerStage < 5) cleanerStage = 5;
+        }
 
         /// <summary>Chapter 2: END IT, THE LAST FARE, then the interrogation from the hold it ends in (DriverFinale).</summary>
         IEnumerator DriverFinish(Enemy b)

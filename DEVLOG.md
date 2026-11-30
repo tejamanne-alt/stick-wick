@@ -2985,3 +2985,8 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     (`partner[5]`).
   - **Build note:** the build's temp .blend is shared between worktrees; build with TMPDIR set to a folder of your own.
   - **Not yet seen in play:** checked in Blender only (preview `docs/previews/v4/fin_silas.png`).
+- **SLEEPER in the game** (Silas: chapter 3's bedroom and his fight-mode round).
+  - **The finisher:** END IT; he dives for his knife and is taken from behind as he rises; the rear naked choke, down
+    onto the floor together; he claws at the arm and reaches for the blade; he goes limp (slow motion, a heartbeat); he's
+    laid face down (`prone`), and the hero comes up on a knee.
+  - **Story:** the fade to black and the chair follow as before.
