@@ -563,3 +563,9 @@ CLIPS.update(v4_armed_def.CLIPS)
 import v4_escape  # noqa: E402
 
 CLIPS.update(v4_escape.CLIPS)
+
+# the floor, in every clip: the men who end on it moved onto lie's and prone's own first frames (the hand-over
+# a cut), and every frame that went through it settled onto it (v4_floor; last, it changes clips in place)
+import v4_floor  # noqa: E402
+
+v4_floor.apply(CLIPS)

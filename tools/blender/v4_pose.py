@@ -296,7 +296,10 @@ def floor_guard(p):
 
 
 def frames(spec, fps=30):
-    """Every frame of a clip, resolved, with the detail layers on."""
+    """Every frame of a clip, resolved, with the detail layers on. (A clip settled onto the floor frame by
+    frame, v4_floor, carries its finished frames: those are the clip.)"""
+    if spec.get("baked") is not None:
+        return [dict(p) for p in spec["baked"]]
     keys = [(f, solve(p), e) for f, p, e in spec["keys"]]
     n = spec["frames"]
     hit = spec.get("hit")

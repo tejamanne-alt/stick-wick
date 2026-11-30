@@ -29,9 +29,10 @@ import v4_rig as r4  # noqa: E402
 
 try:
     import v4_clips as c4  # noqa: E402
+    import v4_floor  # noqa: E402
     V4_CLIPS = c4.CLIPS
 except ImportError:
-    c4 = None
+    c4 = v4_floor = None
     V4_CLIPS = {}
 
 ROOT = bs.ROOT
@@ -89,6 +90,9 @@ def transfer(src, dst, name, frames, fist):
                 rel = rel.slerp(lagged[n], k) if f > 0 else rel
             lagged[n] = rel
             qw[n] = qw[par] @ rel
+        # the mocap made on the first body lies, kneels and pushes off the floor: on this body, onto it (v4_floor)
+        if v4_floor is not None and name in v4_floor.GUARDED:
+            qw, hips = v4_floor.guard_frame(qw, hips)
         loc = r4.to_local(qw, d_rest)
         for n in r4.ORDER:
             pb = dst.pose.bones[n]
