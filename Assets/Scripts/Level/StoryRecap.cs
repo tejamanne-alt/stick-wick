@@ -921,11 +921,11 @@ namespace ProjectInk
             return best;
         }
 
-        /// <summary>The bar along the bottom: the three acts, a dot for each card (the one on screen red), the threads woven
-        /// so far in their colours, when each part happened, and from a backstory card, an arc to the chapter he learned it in.</summary>
         /// <summary>How much of the timeline is on screen: none on the title, fading in on WHO'S WHO's second second.</summary>
         float RcBandAlpha(int seg, float t0) => seg < 1 || seg > SegChain ? 0f : seg == 1 ? Mathf.Clamp01((t0 - 1f) / 1f) : 1f;
 
+        /// <summary>The bar along the bottom: the three acts, a dot for each card (the one on screen red), the threads woven
+        /// so far in their colours, when each part happened, and from a backstory card, an arc to the chapter he learned it in.</summary>
         void RcBandGUI(float w, float h, TrainingLayout.View v, int seg, float t0)
         {
             int n = Recap.Length;
