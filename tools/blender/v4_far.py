@@ -7,6 +7,8 @@
   rush_strike     the blitz lands: a cross with the whole run behind it
   flying_knee     running, tap high: off one foot, the knee driven up into his face, hands pulling
                   his head down onto it
+  superman_punch  running, slide across: the knee feints, the rear leg kicks back, he flies flat and the rear
+                  hand goes straight through his chin; lands on guard
   slide_tackle    running, tap low: a baseball slide, the lead leg through his ankles
   shoulder_barge  running flat out into him: dip, drive the lead shoulder through his chest
   throw_object    tap a man with a bottle / wrench / brick in the hand: an overhand throw from
@@ -583,6 +585,61 @@ CLIPS["flying_knee"] = clip(24, [
     (18, P(GUARD, hx=0.82, hz=0.6, fL=(GL[0] + 0.86, 0), fR=(GR[0] + 0.86, 0.05, 20)), "out"),
     (24, at(GUARD, 0.86), "smooth"),
 ], shift=True, hit=8, reach=1.15, striker="R", react="hit_chin", note="the flying knee off the run: plant, leap, his head pulled onto the knee, land on guard")
+
+# THE SUPERMAN PUNCH off the run (a running slide across): out of the same run frame as the flying knee (run frame
+# 4: the left foot leaving the floor behind, the right knee driving through), at the run's own speed. The left foot
+# skips through and plants under him as the right knee comes up (the feint of a knee); the right leg kicks back hard
+# as he springs off the left foot; he flies leaning in, almost flat, the whole line of him from the kicking foot to
+# the fist aimed at the man's chin; the right hand drives straight through at full extension, the left arm and the
+# kicking leg flung back to balance it; down onto the left foot, the right after it, into the guard.
+SP_N, SP_HIT, SP_END = 26, 10, 1.5
+CLIPS["superman_punch"] = clip(SP_N, [
+    (0, RUN0, "lin"),
+    (2, P(LOOSE, hx=0.26, hz=0.66, spine=168, chest=164, neck=162, head=172, tw_hips=6, tw_chest=-6,
+          fL=(0.3, 0.14, -6), thR=62, shR=-12, fpR=30, uaL=40, faL=120, uaR=20, faR=150, fiL=150, fiR=165), "lin"),     # the left foot swings through
+    (4, P(LOOSE, hx=0.52, hz=0.61, hips=174, spine=164, chest=158, neck=156, head=168, tw_hips=-10, tw_chest=-16,
+          fL=(0.62, 0), thR=80, shR=-10, fpR=30, uaL=60, faL=136, uaR=16, faR=164, haR=170, fiL=165, fiR=165,
+          clL=(14, 8), clR=(0, 8)), "lin"),                                                                       # it plants; the right knee comes up: the feint
+    (5, P(LOOSE, hx=0.64, hz=0.63, hips=168, spine=158, spine_mid=152, chest=148, neck=150, head=164, tw_hips=-16, tw_chest=-24,
+          fL=(0.62, 20), thR=30, shR=-108, fpR=40, uaL=74, faL=118, uaR=20, faR=166, haR=172,
+          clL=(22, 9), clR=(-4, 9)), "lin"),                                                                      # the knee drops back, the heel up behind him
+    (6, P(LOOSE, hx=0.76, hz=0.7, hips=160, spine=150, spine_mid=144, chest=138, neck=144, head=160, tw_hips=-18, tw_chest=-26,
+          fL=(0.62, 50), thR=-30, shR=-72, fpR=50, uaL=82, faL=104, uaR=26, faR=166, haR=172, twR=30,
+          clL=(26, 10), clR=(-6, 10)), "lin"),                                                                    # the leg kicks back, he springs off the left
+    (8, P(LOOSE, hx=0.98, hz=0.82, hips=146, spine=136, spine_mid=130, chest=126, neck=132, head=152, tw_hips=8, tw_chest=12,
+          fL=(0.82, 0.2, 60), thR=-58, shR=-64, fpR=60, uaL=40, faL=40, uaR=50, faR=126, haR=126, twR=60,
+          clL=(4, 6), clR=(16, 10)), "lin"),                                                                      # flying, low and flat: the right hand on its way
+    (9, P(LOOSE, hx=1.09, hz=0.85, hips=141, spine=131, spine_mid=126, chest=122, neck=129, head=149, tw_hips=18, tw_chest=28,
+          fL=(0.92, 0.3, 64), thR=-63, shR=-67, fpR=62, uaL=10, faL=-5, haL=-8, uaR=72, faR=106, haR=106, twR=80,
+          clL=(-6, 4), clR=(36, 13)), "lin"),
+    (SP_HIT, P(LOOSE, hx=1.2, hz=0.86, hips=138, spine=128, spine_mid=123, chest=119, neck=127, head=147, tw_hips=24, tw_chest=36,
+               fL=(1.0, 0.36, 60), thR=-67, shR=-70, fpR=64, uaL=-20, faL=-30, haL=-30, uaR=99, faR=97, haR=97, twR=92,
+               clL=(-12, 2), clR=(56, 16)), "lin"),                                                               # HIT: the arm straight through his chin, the rest flung back
+    (12, P(LOOSE, hx=1.37, hz=0.83, hips=150, spine=142, spine_mid=138, chest=134, neck=138, head=154, tw_hips=16, tw_chest=24,
+           fL=(1.45, 0.28, 20), thR=-46, shR=-84, fpR=50, uaL=10, faL=40, uaR=70, faR=128, haR=130, twR=70,
+           clL=(0, 4), clR=(36, 12)), "lin"),                                                                    # past him, the left leg reaching for the floor
+    (14, P(LOOSE, hx=1.46, hz=0.7, hips=166, spine=158, spine_mid=154, chest=150, neck=150, head=162, tw_hips=4, tw_chest=0,
+           fL=(GL[0] + SP_END, 0), fR=(1.22, 0.32, 40), uaL=44, faL=110, uaR=40, faR=140, twR=40, clL=(8, 6), clR=(10, 8)), "lin"),   # down on the left foot
+    (16, P(LOOSE, hx=1.49, hz=0.6, hips=174, spine=168, spine_mid=164, chest=160, neck=156, head=166,
+           fL=(GL[0] + SP_END, 0), fR=(1.3, 0.16, 25), uaL=58, faL=140, uaR=26, faR=158, twR=24), "lin"),      # soaking it up, the right foot coming down behind
+    (19, P(GUARD, hx=SP_END, hz=0.62, fL=(GL[0] + SP_END, 0), fR=(GR[0] + SP_END, 30)), "out"),               # on it: the guard
+    (SP_N, at(GUARD, SP_END), "smooth"),
+], shift=True, hit=SP_HIT, striker="R", react="hit_chin",
+    note="the superman punch off the run: the knee feints, the leg kicks back, he flies flat and the rear hand goes straight through his chin")
+
+
+def _punch_reach():
+    """The distance between the two men's roots at which the fist, at the hit, is on the chin of a man standing in
+    GUARD facing him (the fist's front 7 cm from its centre, as v4_lab's report takes it)."""
+    p = vp.frames(CLIPS["superman_punch"])[SP_HIT]
+    fist = vp.fk(p)["fistR"]
+    hc = vp.fk(vp.solve(GUARD))["head"]
+    chin = (hc.x + (max(0.0, 0.21 ** 2 - (hc.z - 1.07) ** 2)) ** 0.5)       # the chin's front, in his own frame
+    return round(fist.x + 0.07 + chin, 3)
+
+
+CLIPS["superman_punch"]["reach"] = _punch_reach()
+CLIPS["superman_punch"]["view"] = (1.3, 0.8, 3.9)          # v4_lab --preview: the framing, the floor drawn
 
 CLIPS["slide_tackle"] = clip(30, [
     (0, RUN0, "lin"),
