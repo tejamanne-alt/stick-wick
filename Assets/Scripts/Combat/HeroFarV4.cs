@@ -38,11 +38,13 @@ namespace ProjectInk
 
         // reach at the impact (metres from where the clip starts), from the clips (tools/blender/v4_far.py)
         const float KneeReach = 1.15f, SlideReach = 2.1f, BargeReach = 0.95f, LashReach = 2.6f;
-        /// <summary>The superman punch: root to root at the hit (its clip's own reach when it has one), and how far off he
-        /// can be when it starts (the root slides up to 1.4 m on the way in).</summary>
+        /// <summary>The superman punch: root to root at the hit (its clip's own reach: 2.36, the clip carries him 1.2 m in
+        /// the air), and the range it flies from (it looks right from 2.15 to 2.65 m; the root slides the rest). Closer than
+        /// SupermanMin there's no room to fly: the short rushing punch (rush_strike) instead.</summary>
         float SupermanReach => body != null && body.moves != null && body.moves.Get(SupermanClip) is MoveSet.Entry se && se.reach > 0.05f ? se.reach : 1.02f;
         string SupermanClip => body != null && body.Has("superman_punch") ? "superman_punch" : "rush_strike";
-        const float SupermanMin = 1.0f, SupermanMax = 3.2f;
+        const float SupermanMin = 1.9f, SupermanMax = 3.2f, RushStrikeReach = 1.02f;
+        float farReach;                         // the reach the far move in hand was started with (its blow lands there)
 
         // ------------------------------------------------------------------ every idle frame
         OpeningCue cue;
@@ -212,7 +214,8 @@ namespace ProjectInk
             if (!bare || !Grounded) return;
             SetFacing(dir);
             if (height < 0) { BeginFar("slide_tackle", t != null && d >= 0.9f ? t : null, "slide", SlideReach); return; }
-            BeginFar(SupermanClip, t != null && d >= SupermanMin && d <= SupermanMax ? t : null, "superman", SupermanReach);
+            if (t != null && d < SupermanMin && body.Has("rush_strike")) { BeginFar("rush_strike", t, "superman", RushStrikeReach); return; }
+            BeginFar(SupermanClip, t != null && d <= SupermanMax ? t : null, "superman", SupermanReach);
         }
 
         // ------------------------------------------------------------------ props
@@ -286,6 +289,7 @@ namespace ProjectInk
         void BeginFar(string clip, Enemy foe, string move, float reach)
         {
             farFoe = foe;
+            farReach = reach;
             int dir = foe != null ? (foe.transform.position.x >= transform.position.x ? 1 : -1) : Facing;
             SetFacing(dir);
             BeginFarClip(clip, move);
@@ -394,7 +398,7 @@ namespace ProjectInk
                         Land(e, 24f, true, 3.5f, "hit_chin", "FLYING KNEE!", 180, 0.4f);
                     break;
                 case "superman":
-                    if (Connects(e, SupermanReach - 0.05f, 0.65f))
+                    if (Connects(e, farReach - 0.05f, 0.65f))
                     {
                         Land(e, 20f, false, 4.5f, "stumble_back", "SUPERMAN PUNCH!", 170, 0.3f);
                         if (CameraDirector.Instance != null) CameraDirector.Instance.ZoomPunch(3f, 0.12f);

@@ -2720,3 +2720,8 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **The floor:** nothing goes under it. Planted feet sit at the rig's usual 3-8 mm; the flight is clear.
   - **Preview:** `docs/previews/v4/superman_punch.png`, beside a man in guard at the reach.
   - **Not yet seen in play:** checked in Blender only.
+- **The superman punch, on its own clip** (`superman_punch`, far FBX: 26 frames, hit on frame 10, reach 2.36,
+  endShift 1.5).
+  - **Range:** he flies at a man 1.9 to 3.2 m away; the clip looks right from 2.15 to 2.65 m, and the root slides the
+    rest. Closer than 1.9 m there's no room to fly, so the same slide makes the short rushing punch (`rush_strike`).
+  - The blow is measured from the reach the move started with (`farReach`).
