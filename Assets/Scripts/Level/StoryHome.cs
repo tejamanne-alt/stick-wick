@@ -117,7 +117,7 @@ namespace ProjectInk
                     elenaBody.SetBaseColor(new Color(0.84f, 0.84f, 0.83f));
                     elenaBody.PuppetPose(new Vector3(HomePlan.ElenaX - 0.6f, 0f, 0.7f));
                     elenaBody.SetFacing(1);
-                    elenaBody.PuppetPlay("prone", 0f);
+                    elenaBody.PuppetPlay("prone", 0f, 0f);                // still: prone breathes (its first frame, held)
                     elenaBody.transform.localScale = Vector3.one * 0.94f;
                 }
             }

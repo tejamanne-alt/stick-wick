@@ -2537,3 +2537,50 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
   - **The prologue's THROW beat** ("SWIPE DOWN: throw the knife") expects `ThrowWeapon`. With the knife's lines a
     swipe down used to come as a cut, so now it reads as asked.
   - **Not yet seen in play:** compiles only.
+- **The floor clips, written for the V4 body: nothing goes through the floor any more** (reported: chapter 1's escape, the
+  fall into the puddle and the crawl put his head into the floor; premium game).
+  - **Why:** the escape's clips (trip, prone, crawl, reach_grab, prone_knife, rise_knife) and the other floor clips
+    (lie, lie_up, lie_gun, getup, allfours, rise, kneel_hurt) were made for the first body with hand-tuned hip drops
+    and carried onto the V4 body frame by frame. The V4 body is thicker (the belly ball 0.165 deep, the head 0.21 round
+    on a longer neck, the arms 25% longer), so lying down it sank. Measured on the carried-over clips (lowest point of
+    each part, z = 0 the floor): prone head -0.14, shoulders -0.25, forearms -0.25, belly -0.10; trip head -0.14,
+    shoulders -0.24; crawl forearms -0.18, knees -0.12; reach_grab -0.22; lie head -0.17; getup head -0.14; lie_up /
+    lie_gun hands -0.33; allfours hands -0.12; rise knees -0.13; kneel_hurt knee -0.01.
+  - **Now:** `tools/blender/v4_escape.py` writes them for the V4 body (same names, lengths, loop flags; they replace the
+    carried-over ones and go in StickmanV4_story.fbx). Each frame's contacts are solved against the body's real shapes:
+    the trunk lowered onto the floor, forearms and palms laid flat on it, knees set on it, the head rested on it.
+    Every lying or kneeling contact sits 2-6 mm above the floor on every frame; the only values under it are planted
+    standing feet, the same 3-10 mm every standing V4 clip has (the rig's ankle and toe balls). `python3
+    tools/blender/v4_escape.py --every=1` prints the per-frame table.
+    - trip: the reaching right toe hooks the chain and is dragged 0.22 m with it; the hips keep the run's speed until the
+      hands land, then brake to a stop exactly where StoryEscape's root slide stops, so chest and face hit the water at
+      the impact frame (12, TripFall x TripSlow); the hands skid, the legs slap down, the head bounces onto its cheek.
+    - crawl: each forearm stays planted in the world through the root's surge (measured slide 3.6-4.6 mm, for a crawl of
+      0.98 m: 0.25 m a pull); the chest heaves over the pulling elbow; the head is up.
+    - New: prone_katana, rise_katana (ends exactly on katana_guard's first frame), disarm_kick (a spinning hook kick, hit
+      10, reach 1.295, endShift 0.36), disarmed (hit 1, endShift -0.35, ends on idle's first frame). The katana as the
+      game mounts it never goes under the floor (its tip rests on it) or into his own body.
+  - **Not changed:** the mocap clips (knockdown, fall_face, getup_face, getup_back) still sink 8-16 cm; the native
+    throw-victim clips in the other FBX files end on v4_clinch's PRONE / LIE, which sit 9 cm under (their arms 24 cm).
+  - **Not yet seen in play:** checked in Blender only (per-frame numbers, previews in docs/previews/v4).
+- **The escape, fitted to its new clips** (StoryEscape; chapter 1, the katana and the disarm).
+  - **The trip lands on the chain:** the trip starts with his root 0.44 m past the chain (TripToe: the reaching toe is
+    on it), and the run's stride is timed into it (eased up to a quarter quicker or slower over the last strides) so the
+    right foot is reaching forward as the toe meets the chain, which is trip's first frame (run frame 7). The run is
+    stopped on the mark rather than a frame past it, because the crawl's length depends on where he lands.
+  - **The katana is placed for the crawl:** its hilt lies where his right hand closes at the grip, from where the trip
+    puts him down (the chain, plus TripToe, less TripSlide), the crawl's length on (0.25 m a pull, as the clip's forearms
+    are planted: 0.98 m), then 0.795 m ahead of his root and 0.2 m to his right. The crawl's surge now ends exactly on
+    the mark (it overshot by 1.8%).
+  - **The grip:** over reach_grab's four frames before the grip, the hilt comes up off the floor into the closing fist,
+    to where the sword sits in his hand, so swapping in his own sword doesn't show. The grip clip then plays out (its
+    last frame is prone_katana's first) instead of being cut short by a 0.3 s blend. `HeroController.CineArm` puts the
+    weapon in his hands (or takes it out) without the equip clip or the style call-out.
+  - **The disarm:** the man walks in to kicking distance (the clip's reach, root to root, with a bigger man's leg
+    reaching further) and kicks from there; the clip carries him in, so he no longer slides. The hero's `disarmed` starts
+    one frame before the heel lands, so its hit frame is on the kick's. The katana flies from exactly where it was in
+    his hands (the held blade's middle, its line). Each man's clip plays out, then he's moved by its end shift and cut
+    straight to idle, whose first frame both clips end on. `ClipPlayer.Play(..., cut: true)` makes that change
+    with no blend: a blend would show the old last frame at the new root, a jump of the shift and then a slide back.
+  - **Elena** (chapter 3) holds prone's first frame: prone breathes now, and she is dead.
+  - **Not yet seen in play:** compiles; numbers from the clips' own data (the agent's report).

@@ -934,7 +934,20 @@ namespace ProjectInk
         /// <summary>Put a weapon in his hands (the training reel's throw lesson).</summary>
         public void GiveWeapon(FightStyle s, int uses) { if (Style == FightStyle.Fists) Equip(s, uses); }
 
+        /// <summary>A cutscene puts a weapon in his hands, or knocks it out of them (Fists): the style, its uses and the
+        /// model, nothing more. No equip clip (the clip that is playing plays on) and no call-out.</summary>
+        public void CineArm(FightStyle s, int uses = 0) => ArmWith(s, uses);
+
         void Equip(FightStyle s, int uses)
+        {
+            ArmWith(s, uses);
+            if (state == State.Idle) body.Play(IdleClip, 0.15f);
+            if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(0, s == FightStyle.Fists ? "FISTS" : s.ToString().ToUpper() + "!");
+        }
+
+        public void SetStyle(FightStyle s) => Equip(s, s == FightStyle.Sword ? 10 : s == FightStyle.Gun ? 8 : s == FightStyle.Pipe ? 14 : s == FightStyle.Knife ? 4 : 0); // debug keys
+
+        void ArmWith(FightStyle s, int uses)
         {
             Style = s;
             comboStep = 0;
@@ -947,11 +960,7 @@ namespace ProjectInk
                 case FightStyle.Knife: Knives = Mathf.Min(6, uses); break;
             }
             ApplyStyleVisuals();
-            if (state == State.Idle) body.Play(IdleClip, 0.15f);
-            if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(0, s == FightStyle.Fists ? "FISTS" : s.ToString().ToUpper() + "!");
         }
-
-        public void SetStyle(FightStyle s) => Equip(s, s == FightStyle.Sword ? 10 : s == FightStyle.Gun ? 8 : s == FightStyle.Pipe ? 14 : s == FightStyle.Knife ? 4 : 0); // debug keys
 
         void ApplyStyleVisuals()
         {

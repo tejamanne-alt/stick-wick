@@ -555,3 +555,11 @@ CLIPS.update(v4_cf_armed.CLIPS)
 import v4_armed_def  # noqa: E402
 
 CLIPS.update(v4_armed_def.CLIPS)
+
+# the floor: chapter 1's escape (the trip, the crawl, the katana on the floor, getting up with it, the kick that
+# takes it) and every clip lying on the floor or getting up off it, written for this body (they replace the
+# ones carried over from the first body, which sank into the floor). Last: it uses the run, GUARD and the
+# katana's guard.
+import v4_escape  # noqa: E402
+
+CLIPS.update(v4_escape.CLIPS)

@@ -137,14 +137,6 @@
       "file": "StickmanV4_story.fbx"
     },
     {
-      "name": "getup",
-      "frames": 20,
-      "fps": 30,
-      "loop": false,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
       "name": "taunt",
       "frames": 32,
       "fps": 30,
@@ -225,30 +217,6 @@
       "file": "StickmanV4_story.fbx"
     },
     {
-      "name": "lie",
-      "frames": 48,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "allfours",
-      "frames": 36,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "rise",
-      "frames": 54,
-      "fps": 30,
-      "loop": false,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
       "name": "idle_loose",
       "frames": 90,
       "fps": 30,
@@ -273,54 +241,6 @@
       "file": "StickmanV4_story.fbx"
     },
     {
-      "name": "trip",
-      "frames": 22,
-      "fps": 30,
-      "loop": false,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "prone",
-      "frames": 48,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "crawl",
-      "frames": 32,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "reach_grab",
-      "frames": 26,
-      "fps": 30,
-      "loop": false,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "prone_knife",
-      "frames": 40,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "rise_knife",
-      "frames": 44,
-      "fps": 30,
-      "loop": false,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
       "name": "kneel_hold",
       "frames": 90,
       "fps": 30,
@@ -333,22 +253,6 @@
       "frames": 8,
       "fps": 30,
       "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "lie_up",
-      "frames": 48,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "lie_gun",
-      "frames": 12,
-      "fps": 30,
-      "loop": false,
       "hitFrame": -1,
       "file": "StickmanV4_story.fbx"
     },
@@ -383,14 +287,6 @@
       "loop": false,
       "hitFrame": 6,
       "endShift": -0.3684,
-      "file": "StickmanV4_story.fbx"
-    },
-    {
-      "name": "kneel_hurt",
-      "frames": 90,
-      "fps": 30,
-      "loop": true,
-      "hitFrame": -1,
       "file": "StickmanV4_story.fbx"
     },
     {
@@ -4046,6 +3942,210 @@
       "endShift": 0.0,
       "v4": true,
       "file": "StickmanV4_weapons.fbx"
+    },
+    {
+      "name": "prone",
+      "frames": 48,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "trip",
+      "frames": 22,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "crawl",
+      "frames": 32,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "prone_katana",
+      "frames": 40,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "prone_knife",
+      "frames": 40,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "reach_grab",
+      "frames": 26,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "rise_katana",
+      "frames": 48,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "rise_knife",
+      "frames": 44,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "disarm_kick",
+      "frames": 24,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 10,
+      "loadFrame": -1,
+      "reach": 1.295,
+      "endShift": 0.36,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "disarmed",
+      "frames": 34,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": -0.35,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "lie",
+      "frames": 48,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "lie_up",
+      "frames": 48,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "lie_gun",
+      "frames": 12,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "allfours",
+      "frames": 36,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "getup",
+      "frames": 20,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "rise",
+      "frames": 54,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "kneel_hurt",
+      "frames": 90,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.0,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
     }
   ]
 }

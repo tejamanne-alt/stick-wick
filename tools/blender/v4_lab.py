@@ -52,9 +52,38 @@ def report(only):
         print(line)
 
 
+# the weapons as the game mounts them (FighterFactory.Mount / Model: on the right hand bone from the wrist, along the
+# hand, scaled 0.8): (part, centre along the hand, (thickness, length, width)); for clips that say `prop`
+MOUNTED = {"sword": (("hilt", -0.04, (0.035, 0.2, 0.035)), ("guard", 0.07, (0.05, 0.025, 0.13)), ("blade", 0.55, (0.022, 0.95, 0.05))),
+           "knife": (("hilt", -0.02, (0.03, 0.11, 0.03)), ("blade", 0.13, (0.015, 0.22, 0.04)))}
+
+
+def mount_props(arm, name):
+    mat = bpy.data.objects[name + "Body"].data.materials[0]
+    for kind, parts in MOUNTED.items():
+        for part, c, (t, l, w) in parts:
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            o = bpy.context.active_object
+            o.name = f"{name}_{kind}_{part}"
+            o.scale = (t * 0.8, l * 0.8, w * 0.8)
+            o.parent = arm
+            o.parent_type = "BONE"
+            o.parent_bone = "hand.R"
+            o.location = (0, c * 0.8 - r4.HAND, 0)            # bone children sit at the tail: back to the wrist
+            o.data.materials.append(mat)
+            o.hide_render = True
+
+
+def show_prop(name, kind):
+    for k in MOUNTED:
+        for part, _c, _s in MOUNTED[k]:
+            bpy.data.objects[f"{name}_{k}_{part}"].hide_render = k != kind
+
+
 def man(name, near, far, x=0.0, facing=1, blade=False):
     arm = r4.build_armature(name)
     r4.build_mesh(arm, near, far, name=name + "Body")
+    mount_props(arm, name)
     if blade:
         # the katana, as the game mounts it: along the right hand bone (FighterFactory.Mount)
         bpy.ops.mesh.primitive_cube_add(size=1)
@@ -108,6 +137,22 @@ def preview(only, every):
         wide = max(tgt.location.x, D or 0.0) > 1.6 or spec.get("shift")
         cam.data.ortho_scale = 4.0 if wide else 2.3
         cam.location = (1.3 if wide else 0.5, -8, 1.0 if wide else 0.8)
+        # clips that say how to be seen (the floor clips: v4_escape): their own framing, the floor drawn in, the
+        # weapon as the game mounts it, and the other man of the exchange playing his own clip
+        view, prop, partner = spec.get("view"), spec.get("prop"), spec.get("partner")
+        if view:
+            cam.location = (view[0], -8, view[1])
+            cam.data.ortho_scale = view[2]
+        if prop:
+            bpy.data.objects["HeroBlade"].hide_render = True
+        pfr = None
+        if partner:
+            pname, px, pface, poff, pprop = partner
+            pfr = vp.frames(c4.CLIPS[pname])
+            for o in (tgt, bpy.data.objects["TargetBody"]):
+                o.hide_render = False
+            tgt.location.x = px
+            tgt.rotation_euler = (0, 0, 0 if pface > 0 else math.pi)
         react = c4.CLIPS.get(spec.get("react") or "")
         rfr = vp.frames(react) if react else None
         if name.endswith("_v") and name[:-2] in c4.CLIPS:
@@ -115,7 +160,14 @@ def preview(only, every):
         tiles = []
         for f in show:
             vp.apply(hero, fr[f])
-            if vfr:
+            show_prop("Hero", prop[0] if prop and prop[1] <= f <= prop[2] else None)
+            show_prop("Target", None)
+            if pfr:
+                pf = max(0, min(len(pfr) - 1, f + partner[3]))
+                vp.apply(tgt, pfr[pf])
+                pp = partner[4]
+                show_prop("Target", pp[0] if pp and pp[1] <= pf <= pp[2] else None)
+            elif vfr:
                 vp.apply(tgt, vfr[min(len(vfr) - 1, f)])
             elif rfr and spec.get("hit") is not None and f >= spec["hit"]:
                 vp.apply(tgt, rfr[min(len(rfr) - 1, f - spec["hit"])])
@@ -125,6 +177,12 @@ def preview(only, every):
             sc.render.filepath = tmp
             bpy.ops.render.render(write_still=True)
             img = Image.open(tmp).convert("RGB").copy()
+            if view:                                   # the floor (z = 0) and what's under it
+                ppm = max(W, H) / cam.data.ortho_scale
+                y0 = H / 2 + cam.location.z * ppm
+                d = ImageDraw.Draw(img, "RGBA")
+                d.rectangle((0, y0, W, H), fill=(60, 110, 200, 70))
+                d.line((0, y0, W, y0), fill=(20, 60, 160, 255), width=1)
             hit = f == spec.get("hit")
             ImageDraw.Draw(img).text((5, 3), f"f{f}" + ("  IMPACT" if hit else ""), fill=(200, 20, 20) if hit else (40, 40, 40), font=f1)
             tiles.append(img)

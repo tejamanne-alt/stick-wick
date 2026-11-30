@@ -120,9 +120,10 @@ FILES = {
 
 def clip_files():
     """Clip name -> which file it goes in (the module that makes it; carried-over clips: the story file)."""
-    import v4_far, v4_near, v4_katana, v4_rod, v4_cf_armed, v4_armed_def
+    import v4_far, v4_near, v4_katana, v4_rod, v4_cf_armed, v4_armed_def, v4_escape
     where = {}
-    for g, mods in (("far", (v4_far, v4_near)), ("weapons", (v4_katana, v4_rod, v4_cf_armed, v4_armed_def))):
+    for g, mods in (("far", (v4_far, v4_near)), ("weapons", (v4_katana, v4_rod, v4_cf_armed, v4_armed_def)),
+                    ("story", (v4_escape,))):
         for m in mods:
             for n in m.CLIPS:
                 where[n] = g

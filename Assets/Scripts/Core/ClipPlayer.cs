@@ -171,8 +171,10 @@ namespace ProjectInk
             standIns[asked] = (clip, rate);
         }
 
-        /// <summary>Play a clip by name, blending from whatever is playing now.</summary>
-        public MoveSet.Entry Play(string clipName, float crossfade = 0.1f, bool restart = true, float speed = 1f)
+        /// <summary>Play a clip by name, blending from whatever is playing now. `cut`: no blend at all, for a clip whose
+        /// first frame is exactly where the last one left the body (its end shift just moved the root: a blend would
+        /// show the old clip's last frame at the new root, a jump of the shift and a slide back).</summary>
+        public MoveSet.Entry Play(string clipName, float crossfade = 0.1f, bool restart = true, float speed = 1f, bool cut = false)
         {
             float rate = 1f;
             if (standIns != null && standIns.TryGetValue(clipName, out var stand)) { clipName = stand.clip; rate = stand.rate; speed *= rate; }
@@ -221,7 +223,7 @@ namespace ProjectInk
             fadeTime = Mathf.Max(0.04f, crossfade * 1.25f);
             bool anythingPlaying = false;
             for (int i = 0; i < Slots; i++) if (i != s && weight[i] > 0.001f) anythingPlaying = true;
-            fade = anythingPlaying ? 0f : 1f;
+            fade = anythingPlaying && !cut ? 0f : 1f;
             ApplyWeights();
             return entry;
         }
