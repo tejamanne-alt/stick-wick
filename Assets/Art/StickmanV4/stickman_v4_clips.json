@@ -4182,6 +4182,54 @@
       "endShift": -0.2381,
       "v4": true,
       "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_handler",
+      "frames": 128,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 10,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.04,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_handler_v",
+      "frames": 128,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 10,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 1.728,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_handler_hold",
+      "frames": 72,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 0.04,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
+    },
+    {
+      "name": "fin_handler_hold_v",
+      "frames": 72,
+      "fps": 30,
+      "loop": true,
+      "hitFrame": -1,
+      "loadFrame": -1,
+      "reach": 0.0,
+      "endShift": 1.728,
+      "v4": true,
+      "file": "StickmanV4_story.fbx"
     }
   ]
 }

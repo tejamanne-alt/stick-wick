@@ -568,6 +568,9 @@ CLIPS.update(v4_escape.CLIPS)
 import v4_fin_silas  # noqa: E402
 
 CLIPS.update(v4_fin_silas.CLIPS)
+import v4_fin_handler  # noqa: E402
+
+CLIPS.update(v4_fin_handler.CLIPS)
 
 # the floor, in every clip: the men who end on it moved onto lie's and prone's own first frames (the hand-over
 # a cut), and every frame that went through it settled onto it (v4_floor; last, it changes clips in place)

@@ -2831,3 +2831,45 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     (`partner[5]`).
   - **Build note:** the build's temp .blend is shared between worktrees; build with TMPDIR set to a folder of your own.
   - **Not yet seen in play:** checked in Blender only (preview `docs/previews/v4/fin_silas.png`).
+- **BROKEN GRIP: the Handler's finisher** (chapter 4; `tools/blender/v4_fin_handler.py`, StickmanV4_story.fbx).
+  - **The clips:**
+    - `fin_handler` (the hero) and `fin_handler_v` (the Handler, on his body scaled 1.25), 128 frames each.
+    - `fin_handler_hold` and `fin_handler_hold_v`: the interrogation's loops, 72 frames each. Start both together.
+      Frame 0 of each is exactly its pair clip's last frame, and the loops close exactly.
+    - At frame 0 his root is 1.3 m in front of the hero's, facing him, on hit_front's frame 4; the hero is on idle's
+      frame 0.
+  - **What happens:**
+    - He lunges and locks his arms round the hero's hips, lifting him off the floor; the hero is arched back, his feet
+      kicking.
+    - The hero's headbutt, then both palms clapped onto his ears. The grip breaks.
+    - The hero turns in, hip under his belt, and throws him over his back. He turns over in front of the hero and lands
+      flat on his back.
+    - He rolls over, onto hands and knees, up onto his knees facing the hero. The hero pulls his head down onto the
+      rising knee.
+    - He sags onto one knee, passing through kneel_hurt's own first frame. As he looks up, the hero drops to his
+      right knee, takes him by the collar with his left fist and cocks the right.
+  - **Beats (hit-stops):** HUG f10 (the JSON's hitFrame), HEADBUTT f24, PALMS f30, SLAM f54, KNEE f90, GRAB f114.
+  - **The ending is turned round:**
+    - A hip throw lands the thrown man on the far side of the thrower, and both bodies move in one plane. So to end
+      face to face, both have turned half round: the Handler (hips at x -0.86) faces +x, and the hero (hips at
+      x +0.04) faces -x.
+    - Keep both roots where the finisher left them (the hero at his, the Handler 1.3 m in front of it facing -1) and
+      play the two holds. Hips to hips they are 0.90 m apart.
+  - **Not kneel_hurt at the end:**
+    - A real grab can't be made on kneel_hurt's first frame: his 0.52 m head hangs over his collar.
+    - Measured at 0.9-1.2 m spacings: from in front, a kneeling hero's arm goes 6-10 cm through that head, or the
+      two heads meet.
+    - So he ends held up by the collar in a kneel of his own: kneel_hurt's legs, the trunk pulled up, the head lolling.
+  - **Checked** (every frame; `python3 tools/blender/v4_fin_handler.py [--every]`, his scale counted):
+    - The headbutt is -0.4 cm. Both palms are 0.0 cm on his ears. The knee is 1.4 cm from his face.
+    - The collar fist is -0.2 to +0.8 cm through the holds. His hands at the small of the hero's back are 0-7 cm.
+    - The deepest any part goes into the other body:
+      - 7.3 cm, as his forearms close round the hero (f10-12);
+      - 6 cm, his forearm against the hero's thigh while lifted (f25, f31-32);
+      - 4.8 cm, the hero's forearm on his head pulling it onto the knee (f90);
+      - 4.7 cm, the hero's hand on his arm at the load (f46);
+      - under 3.4 cm everywhere else.
+    - The floor: lying and kneeling contacts are 1.5-3 mm above it; standing feet are -3 to -7.5 mm. The hero's toes
+      go 2 cm under on landing (f34).
+  - **Not yet seen in play:** checked in Blender only (previews `docs/previews/v4/fin_handler.png`,
+    `fin_handler_hold.png`).
