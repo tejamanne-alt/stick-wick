@@ -2725,3 +2725,10 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Range:** he flies at a man 1.9 to 3.2 m away; the clip looks right from 2.15 to 2.65 m, and the root slides the
     rest. Closer than 1.9 m there's no room to fly, so the same slide makes the short rushing punch (`rush_strike`).
   - The blow is measured from the reach the move started with (`farReach`).
+- **Running into a man takes nothing: he runs on past** (reported: running into a man grabbed him, as a swipe does).
+  - **Gone:** `WalkIntoClinch` (walking or running into a man took hold, in three places) and the automatic shoulder
+    barge from a full-speed run (`TryBarge`).
+  - **The grab** is only a swipe at a man close by, as the GRAB HIM lesson teaches.
+  - **The guard's step-in** towards a man now stops at arm's length (0.75 m), on guard, instead of grabbing him.
+  - **The shoulder barge** isn't lost: the running finger's slide across at a man too close to fly at (under 1.9 m)
+    is the barge, in place of the short rushing punch.

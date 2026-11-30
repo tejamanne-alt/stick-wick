@@ -259,7 +259,15 @@ namespace ProjectInk
                 {
                     int face = man != null ? (man.transform.position.x > transform.position.x ? 1 : -1) : dir;
                     SetFacing(face);
-                    if (dir == face && WalkIntoClinch(dir)) return;               // stepping into him: take hold
+                    // stepping in on him: he stops at arm's length, on guard (a grab is a swipe at him, never a bump)
+                    if (dir == face && ManAhead(dir, ArmsLength))
+                    {
+                        velocity.x = 0f;
+                        if (body.CurrentName != IdleClip) body.Play(IdleClip, 0.15f);
+                        walkLastX = transform.position.x;
+                        running = false;
+                        return;
+                    }
                     bool fwd = dir == face;
                     float stepSpeed = rodSteps ? (fwd ? RodStepSpeed : RodBackSpeed) : swordSteps ? (fwd ? SwordStepSpeed : SwordBackSpeed)
                                     : stalk ? (fwd ? StalkSpeed : GiveSpeed) : GuardStepSpeed;
@@ -277,8 +285,8 @@ namespace ProjectInk
                     return;
                 }
                 SetFacing(dir);
-                if (TryBarge(dir)) return;                              // flat out into him: the shoulder barge
-                if (Contact && WalkIntoClinch(dir)) return;
+                // walking or running into a man takes nothing: he goes on past (the grab is a swipe at him; the barge,
+                // the running finger's slide across at a man too close to fly at: RunShot)
                 // hold: the walk; tap, then hold: the run, off quick and building (the barge comes with the run-up)
                 float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : WalkSpeed;
                 // a directed story walk: its own pace (a walk, or a run if it's that fast)

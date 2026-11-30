@@ -1120,7 +1120,6 @@ namespace ProjectInk
             {
                 // run: the stick sets the speed; the run cycle speeds up with it
                 SetFacing(a > 0 ? 1 : -1);
-                if (Contact && WalkIntoClinch(a > 0 ? 1 : -1)) return;           // walk into him: take hold
                 velocity.x = a * (Contact ? Mathf.Min(runSpeed, ContactRun) : runSpeed);
                 if (!running || body.CurrentName != "run") body.Play("run", 0.12f, false, Mathf.Lerp(0.8f, 1.5f, Mathf.Abs(a)));
                 else body.SetSpeed(Mathf.Lerp(0.8f, 1.5f, Mathf.Abs(a)));

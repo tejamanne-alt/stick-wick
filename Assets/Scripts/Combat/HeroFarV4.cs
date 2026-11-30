@@ -40,7 +40,7 @@ namespace ProjectInk
         const float KneeReach = 1.15f, SlideReach = 2.1f, BargeReach = 0.95f, LashReach = 2.6f;
         /// <summary>The superman punch: root to root at the hit (its clip's own reach: 2.36, the clip carries him 1.2 m in
         /// the air), and the range it flies from (it looks right from 2.15 to 2.65 m; the root slides the rest). Closer than
-        /// SupermanMin there's no room to fly: the short rushing punch (rush_strike) instead.</summary>
+        /// SupermanMin there's no room to fly: the shoulder barge instead.</summary>
         float SupermanReach => body != null && body.moves != null && body.moves.Get(SupermanClip) is MoveSet.Entry se && se.reach > 0.05f ? se.reach : 1.02f;
         string SupermanClip => body != null && body.Has("superman_punch") ? "superman_punch" : "rush_strike";
         const float SupermanMin = 1.9f, SupermanMax = 3.2f, RushStrikeReach = 1.02f;
@@ -214,7 +214,13 @@ namespace ProjectInk
             if (!bare || !Grounded) return;
             SetFacing(dir);
             if (height < 0) { BeginFar("slide_tackle", t != null && d >= 0.9f ? t : null, "slide", SlideReach); return; }
-            if (t != null && d < SupermanMin && body.Has("rush_strike")) { BeginFar("rush_strike", t, "superman", RushStrikeReach); return; }
+            // too close to fly at: the shoulder barge (or, without its clip, the short rushing punch)
+            if (t != null && d < SupermanMin)
+            {
+                if (body.Has("shoulder_barge")) BeginFar("shoulder_barge", t, "barge", BargeReach);
+                else if (body.Has("rush_strike")) BeginFar("rush_strike", t, "superman", RushStrikeReach);
+                return;
+            }
             BeginFar(SupermanClip, t != null && d <= SupermanMax ? t : null, "superman", SupermanReach);
         }
 
@@ -624,23 +630,6 @@ namespace ProjectInk
                 Sound.Play(Sfx.Cloth, 1f, transform.position);
                 Tell("sidestep");
                 return true;
-            }
-            return false;
-        }
-
-        /// <summary>Running flat out into a man: the shoulder barge (a jog into him still takes hold).</summary>
-        bool TryBarge(int dir)
-        {
-            if (!MovesV4 || !ContactBare || Mathf.Abs(velocity.x) < 4.0f || !body.Has("shoulder_barge")) return false;
-            foreach (var e in Enemy.All)
-            {
-                if (e == null || !e.Targetable) continue;
-                float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx > 0.5f && dx < 1.6f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f)
-                {
-                    BeginFar("shoulder_barge", e, "barge", BargeReach);
-                    return true;
-                }
             }
             return false;
         }

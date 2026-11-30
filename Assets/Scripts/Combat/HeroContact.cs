@@ -17,7 +17,7 @@ namespace ProjectInk
     ///           a side kick. A man bent double: the hammer fist.
     /// PARRY     tap at a bare-handed man as he throws: his punch is knocked aside and he is
     ///           out on his feet for a moment.
-    /// CLINCH    swipe at a man close by (or walk into him): hands behind his neck. Then
+    /// CLINCH    swipe at a man close by (only that: walking or running into him takes nothing): hands behind his neck. Then
     ///             tap high       knee (twice), then a headbutt
     ///             tap low        leg sweep (o-soto-gari)
     ///             swipe at him   hip throw: down in front of you
@@ -303,18 +303,20 @@ namespace ProjectInk
         float Gap(Enemy e) => Mathf.Abs(e.transform.position.x - transform.position.x);
 
         /// <summary>Running into a man: take hold of him.</summary>
-        bool WalkIntoClinch(int dir)
+        /// <summary>An able man this side of him, closer than `within` (root to root).</summary>
+        bool ManAhead(int dir, float within)
         {
-            if (!ContactBare || !Grounded) return false;
             foreach (var e in Enemy.All)
             {
-                if (e == null || !e.CanBeHeld) continue;
+                if (e == null || !e.Targetable) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx > 0.1f && dx < 0.8f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f)
-                    return TryClinch(e, dir);
+                if (dx > 0.05f && dx < within && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f) return true;
             }
             return false;
         }
+
+        /// <summary>The guard's steps stop here, short of him (root to root).</summary>
+        const float ArmsLength = 0.75f;
 
         // ------------------------------------------------------------------ the clinch
 
