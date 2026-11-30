@@ -2706,3 +2706,17 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Checked:** `tools/ui_audit/run.sh "16:9,18:9,19.5:9,20:9,21:9,16:10,4:3"`: 59,472 screens, no overlaps, nothing
     off the safe area, every title, step and stamp fits; every slide starts at the held finger, is long enough for
     RunSlide and reads at its angle. Compiles; not yet played.
+- **The SUPERMAN PUNCH, a running attack** (the running finger slides across; the code is separate).
+  - **The clip:** `superman_punch` (v4_far, StickmanV4_far.fbx), 26 frames.
+    - **Out of the run:** from the same run frame as the flying knee (run frame 4: the left foot leaving the floor
+      behind, the right knee driving through), at the run's own 0.13 m a frame.
+    - **The take-off:** the left foot skips through and plants under him. The right knee comes up (the feint),
+      folds back and kicks back hard as he springs off the left foot.
+    - **The flight and the hit:** he flies leaning in, low and flat. The rear hand goes straight through the chin of
+      a man in guard at full extension on frame 10, the left arm and the kicking leg flung back.
+    - **The landing:** long on the left foot, the right foot down behind, into the guard (GUARD at endShift 1.5).
+  - **The numbers:** hit 10, reach 2.364 (root to root at the hit, the fist on the chin of a man in GUARD, as
+    v4_lab's report measures it), endShift 1.5.
+  - **The floor:** nothing goes under it. Planted feet sit at the rig's usual 3-8 mm; the flight is clear.
+  - **Preview:** `docs/previews/v4/superman_punch.png`, beside a man in guard at the reach.
+  - **Not yet seen in play:** checked in Blender only.

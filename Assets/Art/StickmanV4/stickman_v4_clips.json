@@ -2372,6 +2372,18 @@
       "file": "StickmanV4_far.fbx"
     },
     {
+      "name": "superman_punch",
+      "frames": 26,
+      "fps": 30,
+      "loop": false,
+      "hitFrame": 10,
+      "loadFrame": -1,
+      "reach": 2.364,
+      "endShift": 1.5,
+      "v4": true,
+      "file": "StickmanV4_far.fbx"
+    },
+    {
       "name": "slide_tackle",
       "frames": 30,
       "fps": 30,
