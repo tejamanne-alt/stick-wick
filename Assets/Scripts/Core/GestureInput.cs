@@ -60,7 +60,13 @@ namespace ProjectInk
         [Tooltip("How long a queued command stays valid (input buffer), real seconds.")]
         public float bufferSeconds = 0.25f;
 
-        struct Pending { public Command cmd; public float time; }
+        struct Pending { public Command cmd; public float time, keep; }
+        /// <summary>A swipe down with a weapon in hand (the throw) waits this long, not bufferSeconds: made while he
+        /// staggers from a blow, lands, or finishes a move, it still throws the moment he can.</summary>
+        const float ArmedThrowKeep = 0.6f;
+        /// <summary>With the pipe in hand, a swipe within this many degrees of straight down is the throw (the
+        /// pipe's other swipes are its swings).</summary>
+        const float PipeThrowCone = 35f;
         readonly Queue<Pending> queue = new Queue<Pending>();
 
         // touches
@@ -160,7 +166,7 @@ namespace ProjectInk
             while (queue.Count > 0)
             {
                 var p = queue.Dequeue();
-                if (now - p.time <= bufferSeconds) return p.cmd;
+                if (now - p.time <= p.keep) return p.cmd;
             }
             return Command.None;
         }
@@ -171,7 +177,7 @@ namespace ProjectInk
         public Command Peek()
         {
             float now = UnityEngine.Time.unscaledTime;
-            while (queue.Count > 0 && now - queue.Peek().time > bufferSeconds) queue.Dequeue();
+            while (queue.Count > 0 && now - queue.Peek().time > queue.Peek().keep) queue.Dequeue();
             return queue.Count > 0 ? queue.Peek().cmd : Command.None;
         }
 
@@ -186,8 +192,7 @@ namespace ProjectInk
         public void Inject(Command c)
         {
             if (c == Command.None) return;
-            if (queue.Count >= 3) queue.Dequeue();
-            queue.Enqueue(new Pending { cmd = c, time = UnityEngine.Time.unscaledTime });
+            Enqueue(c);
         }
         /// <summary>The player's own finger path (pixels), for drawing it: the latest real touch.</summary>
         public static readonly System.Collections.Generic.List<Vector2> LivePath = new System.Collections.Generic.List<Vector2>();
@@ -266,13 +271,28 @@ namespace ProjectInk
             Push(c);
         }
 
+        void Enqueue(Command c)
+        {
+            if (queue.Count >= 3) queue.Dequeue();
+            float keep = c == Command.ThrowWeapon && HeroArmed() ? ArmedThrowKeep : bufferSeconds;
+            queue.Enqueue(new Pending { cmd = c, time = UnityEngine.Time.unscaledTime, keep = keep });
+        }
+
+        HeroController HeroCtl => hero != null ? hero.GetComponent<HeroController>() : null;
+
+        /// <summary>Something in his hands to throw: a weapon, a bottle, a brick.</summary>
+        bool HeroArmed()
+        {
+            var hc = HeroCtl;
+            return hc != null && (hc.Style != FightStyle.Fists || hc.Carried != null);
+        }
+
         void Push(Command c)
         {
             if (c == Command.None || TimeController.Paused) return;
             if (Capture) { Captured = c; return; }
             Pushed?.Invoke(c);
-            if (queue.Count >= 3) queue.Dequeue();
-            queue.Enqueue(new Pending { cmd = c, time = UnityEngine.Time.unscaledTime });
+            Enqueue(c);
         }
 
         /// <summary>Which side of the hero a screen point is on.</summary>
@@ -326,6 +346,13 @@ namespace ProjectInk
                 return side < 0 ? Command.StrikeLeft : Command.StrikeRight;
             }
             LastSwipeHigh = start.y >= Screen.height * kickLine;
+            // the pipe in hand: a swipe straight down throws it, as with anything else in his hands (its other
+            // swipes are its swings; the katana's and the knife's every line stays a cut)
+            if (Grammar == WeaponGrammar.Katana && Vector2.Angle(d, Vector2.down) <= PipeThrowCone)
+            {
+                var hc = HeroCtl;
+                if (hc != null && hc.Style == FightStyle.Pipe) return DownSwipe();
+            }
             if (Grammar == WeaponGrammar.Katana)
             {
                 // the katana: every swipe is a cut along its own line (its angle, wherever it is drawn)

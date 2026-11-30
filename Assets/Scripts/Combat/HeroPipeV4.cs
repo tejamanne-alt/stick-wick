@@ -69,6 +69,8 @@ namespace ProjectInk
         void PipeSwipe(Vector2 v, float speed, bool high)
         {
             if (state != State.Idle && state != State.Traverse) return;
+            // straight down (the input reads it as the throw already; a line from the keys may still come here)
+            if (v.sqrMagnitude > 1e-6f && Vector2.Angle(v, Vector2.down) <= 35f) { ThrowWeapon(); return; }
             lastStroke = InkStroke.Draw(GestureInput.CutStart, GestureInput.CutEnd, 0.14f, transform.position.z);
             if (TryMirrorParry(v)) return;                                    // a swordsman's line: meet it
             float ang = CutAngle(v);
@@ -84,8 +86,8 @@ namespace ProjectInk
                 return;
             }
             string clip;
-            if (!high && ang <= 22f && ang >= -60f) clip = "rod_shin";                 // drawn low: the legs
-            else if (ang < -60f) clip = "rod_overhead";
+            if (!high && ang <= 22f && ang >= -55f) clip = "rod_shin";                 // drawn low: the legs
+            else if (ang < -40f) clip = "rod_overhead";                                 // steeply down and on: the overhead (straight down throws it)
             else if (ang < -22f) clip = body.Has("rod_chop") ? "rod_chop" : "rod_overhead";
             else if (ang > 22f) clip = "rod_rising";
             else clip = "rod_swing";
@@ -228,12 +230,13 @@ namespace ProjectInk
             var gi = GestureInput.Instance;
             if (gi == null) return false;
             var c = gi.Next();
-            if (c != Command.None)
+            if (c != Command.None && pipeBuffer != Command.ThrowWeapon)       // (a throw asked for stands: nothing replaces it)
             {
                 pipeBuffer = c;
                 if (c == Command.Cut) { pbVec = GestureInput.CutVector; pbStart = GestureInput.CutStart; pbEnd = GestureInput.CutEnd; pbSpeed = GestureInput.CutSpeed; pbHigh = gi.LastSwipeHigh; }
             }
-            bool open = farHit && body.Time > farHitAt + PipeFlowOpen;
+            // the throw goes as soon as this swing has landed; another swing waits for the flow
+            bool open = farHit && (pipeBuffer == Command.ThrowWeapon || body.Time > farHitAt + PipeFlowOpen);
             if (!open || pipeBuffer == Command.None) return false;
             var cmd = pipeBuffer;
             pipeBuffer = Command.None;

@@ -24,8 +24,9 @@ Draw the line the pipe should travel, where it should land.
 |---|---|---|---|
 | → level | **Forehand**: the big swing, through everyone in its arc | 22 | knockback |
 | ← right after a swing | **Backhand**: back from where the forehand left the pipe | 20 | arc |
-| ↘ | **Chop**: short and quick, down across the collarbone | 18 | his guard arm drops (1.2 s) |
-| ↓ | **Overhead**: two hands, the whole back | 30 | he goes down. With a man on the floor and no one standing: **PUT DOWN** |
+| ↘ shallow | **Chop**: short and quick, down across the collarbone | 18 | his guard arm drops (1.2 s) |
+| ↘ steep | **Overhead**: two hands, the whole back | 30 | he goes down. With a man on the floor and no one standing: **PUT DOWN** |
+| ↓ (within 35° of straight down) | **THROW IT**, as with anything in his hands: always, in every state (mid-swing it goes as that swing lands; staggering or landing, the moment he can, up to 0.6 s) | | |
 | ↑ ↗ | **Rising**: up under the jaw | 18 | launched |
 | low → / ↘ | **Leg sweep** through his shins | 14 | he buckles (0.8 s) |
 | ← with nothing to return to | **Back-hop**: out of reach, the pipe kept cocked | — | brief invulnerability |
@@ -49,9 +50,9 @@ Draw the line the pipe should travel, where it should land.
 |---|---|---|
 | → then ← | **FIGURE EIGHT** | ×1.3 |
 | → ← → ← (third swing on) | **WINDMILL** | ×1.4–1.45 |
-| low sweep then ↓ | **SWEEP AND SMASH** (he's falling: the overhead meets him on the way down) | ×1.5 |
+| low sweep then steep ↘ | **SWEEP AND SMASH** (he's falling: the overhead meets him on the way down) | ×1.5 |
 | ↘ chop then ↑ | **UP AND UNDER** (his guard dropped: up under it) | ×1.4 |
-| tap then ↓ | **FOLD AND DROP** (he folds forward into it) | ×1.4 |
+| tap then steep ↘ | **FOLD AND DROP** (he folds forward into it) | ×1.4 |
 | back-hop then any swing within 0.6 s | **STEP AND SWING** | ×1.3 |
 
 The backhand clip starts exactly where the forehand's follow-through leaves the pipe. It ends cocked on the rear shoulder, where the forehand starts. So → ← → ← really is one unbroken figure eight on screen.
@@ -86,7 +87,7 @@ On guard (standing or stepping, facing him, not mid-swing, not running, crouched
 
 **The leap:** swipe up while running. Standing still, swipe up stays the rising swing. Both hands keep the pipe cocked on the shoulder through the leap.
 
-**FROM ABOVE:** in the air, swipe down (or tap). The pipe goes up overhead and comes down with the fall as he lands: 34 damage, always a knockdown, ringing off the floor.
+**FROM ABOVE:** in the air, tap (a swipe down throws the pipe). The pipe goes up overhead and comes down with the fall as he lands: 34 damage, always a knockdown, ringing off the floor.
 
 **Landing:** the knees take it with the pipe still in hand.
 

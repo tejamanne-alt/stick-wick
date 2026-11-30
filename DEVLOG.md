@@ -2502,3 +2502,19 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
     iai dash, ledges) sets its values when it starts. The camera's fast slide as he walks into a new zone (the start
     of the video) is the framing catching up, not a move: the set slides by the same amount.
   - **Not yet seen in play:** compiles only.
+- **The pipe: a swipe down always throws it** (reported: sometimes it didn't).
+  - **Why:** with the pipe in hand (story and fight mode) every swipe is a line, `Command.Cut`, the katana's grammar.
+    Straight down was the pipe's overhead swing, so a swipe down on the phone never threw it; only the keyboard's
+    S always did. A throw asked for mid-swing could also be replaced in the swing's buffer by a later swipe, and one
+    made while he staggered (0.35 s) ran out of the input buffer (0.25 s).
+  - **Now:**
+    - The input reads a swipe within 35° of straight down, with the pipe in hand, as the down swipe (`DownSwipe`):
+      the throw, and a second within 0.45 s drops through the floor, as with any weapon. In the air too; the air
+      smash is a tap.
+    - The pipe's swings keep the rest. The overhead moves to the steep down-forward line (to 55° below level), the
+      chop keeps the shallow one; PUT DOWN, SWEEP AND SMASH and FOLD AND DROP come with the overhead.
+    - Mid-swing, a throw asked for stands (nothing replaces it) and goes as soon as that swing has landed.
+    - An armed throw waits up to 0.6 s in the queue (`Pending.keep`), so a stagger, a landing or a dodge doesn't
+      eat it.
+    - The katana's and the knife's lines are unchanged.
+  - **Not yet seen in play:** compiles only.
