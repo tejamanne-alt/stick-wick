@@ -381,6 +381,12 @@ namespace ProjectInk
             yield return PlayFinisher(b, s);
             if (b == null) { FnAbort(); yield break; }
             if (!s.launches) yield return FinSettle(b, s);          // down already: moved on to where his clip left him
+            if (s.keepRoots)
+            {
+                // held in its own hold a moment (the grip), then let go, on the cut to the hold's shot
+                for (float t = 0f; t < 1.2f && b != null; t += Time.unscaledDeltaTime) yield return null;
+                FinRelease(b, s);
+            }
             if (b == null) { FnAbort(); yield break; }
             side = hero.Facing;
             float bossX = b.transform.position.x, landX = bossX;

@@ -47,6 +47,10 @@ namespace ProjectInk
             /// <summary>Both clips end exactly on their next clips' first frames (a cut, not a blend), and `flips`: with each
             /// body turned round from its root (set at once, never eased).</summary>
             public bool cutAtEnd, flips;
+            /// <summary>Its next clips (holds) were made in the pair's own root frame: cut into them with the roots where they
+            /// are (no end shift, no turn); FinRelease later puts each root under his body and plays vrelease / hrelease.</summary>
+            public bool keepRoots;
+            public string vrelease = "lie_up", hrelease = "idle_loose";
         }
 
         static readonly Dictionary<string, FinSpec> Fins = new Dictionary<string, FinSpec>
@@ -80,6 +84,16 @@ namespace ProjectInk
                 hits = new[] { new FinHit(30, Sfx.Cloth, 6, 0.08f, Sfx.Struggle),
                                new FinHit(48, Sfx.Struggle, 4, 0.05f, Sfx.HeroEffort),
                                new FinHit(100, Sfx.BodyFall, 8, 0.04f, Sfx.Heartbeat, 0.35f, 1.0f) } } },
+            // BROKEN GRIP: his bear hug, the headbutt, both palms on his ears, the hip throw flat onto the concrete, the knee
+            // as he comes up; on his knees, held up by the collar, the other fist cocked (the holds: the interrogation)
+            { "handler", new FinSpec { name = "BROKEN GRIP", clip = "fin_handler", vclip = "fin_handler_v", dist = 1.3f, handOver = 128,
+                shots = new[] { 0, 1, 40, 2, 84, 1 }, vnext = "fin_handler_hold_v", hnext = "fin_handler_hold", cutAtEnd = true, keepRoots = true,
+                hits = new[] { new FinHit(10, Sfx.Cloth, 2, 0.06f, Sfx.EnemyEffort),
+                               new FinHit(24, Sfx.Bone, 3, 0.12f, Sfx.PunchHeavy),
+                               new FinHit(30, Sfx.PunchHeavy, 3, 0.12f, Sfx.EnemyHurt),
+                               new FinHit(54, Sfx.BodyFall, 10, 0.34f, Sfx.CineHit, 0.3f, 0.9f, true),
+                               new FinHit(90, Sfx.Kick, 8, 0.2f, Sfx.Bone, 0.3f, 0.6f),
+                               new FinHit(114, Sfx.Cloth, 3, 0.04f, Sfx.Breath) } } },
             // THE LAST FARE: under his overhand (it spins him round), the rear waist lock, the release German suplex onto
             // the asphalt, the roll through and up onto a knee on his thigh, a fist in his collar: the interrogation's
             // own hold (fin_driver_hold), the two of them turned round from where they stood
@@ -171,6 +185,16 @@ namespace ProjectInk
             var he = hero.body.Current;
             var be = b.body.Current;
             float hs = he != null ? he.endShift : 0f, bs = be != null ? be.endShift * b.transform.localScale.x : 0f;
+            if (s.cutAtEnd && s.keepRoots)
+            {
+                // the holds were made where the pair is: straight on into them; where each body really is kept for later
+                finKept = true;
+                finHeroShift = hero.Facing * hs;
+                finBossShift = b.Facing * bs;
+                if (b.body.Has(s.vnext)) b.body.Play(s.vnext, 0f, true, 1f, true);
+                if (hero.body.Has(s.hnext)) hero.body.Play(s.hnext, 0f, true, 1f, true);
+                yield break;
+            }
             if (s.cutAtEnd)
             {
                 // both land exactly on their next clips: moved on, turned round at once if the clip turned them, a cut
@@ -234,7 +258,38 @@ namespace ProjectInk
             if (vossStage < 5) vossStage = 5;
         }
 
-        bool wardenFinished, vossFinished, driverFinished;
+        bool wardenFinished, vossFinished, driverFinished, handlerFinished;
+        bool finKept;
+        float finHeroShift, finBossShift;
+
+        /// <summary>After a keepRoots finisher's holds: each root put under his body, turned the way his body faces (the
+        /// pair turned them round), and a cut into vrelease / hrelease. A cut: play it on a change of shot.</summary>
+        void FinRelease(Enemy b, FinSpec s)
+        {
+            if (!finKept) return;
+            finKept = false;
+            hero.CinePose(hero.transform.position + Vector3.right * finHeroShift);
+            hero.SetFacingNow(-hero.Facing);
+            if (hero.body.Has(s.hrelease)) hero.body.Play(s.hrelease, 0f, true, 1f, true);
+            if (b == null) return;
+            b.PuppetPose(b.transform.position + Vector3.right * finBossShift);
+            b.SetFacingNow(-b.Facing);
+            if (b.body.Has(s.vrelease)) b.body.Play(s.vrelease, 0f, true, 1f, true);
+        }
+
+        /// <summary>Chapter 4: END IT, BROKEN GRIP, then the address (TheAddress), held by the collar.</summary>
+        IEnumerator HandlerFinish(Enemy b)
+        {
+            var s = FinFor("handler", b);
+            if (s != null)
+            {
+                foreach (var e in Enemy.All.ToArray()) if (e != null && e != b && e.Alive) e.PuppetDie();
+                yield return PlayFinisher(b, s);
+                yield return FinSettle(b, s);
+                handlerFinished = true;
+            }
+            if (handlerStage < 5) handlerStage = 5;
+        }
 
         /// <summary>Chapter 3: END IT, SLEEPER, then the story (the fade to black, and he wakes tied to the chair).</summary>
         IEnumerator SilasFinish(Enemy b)

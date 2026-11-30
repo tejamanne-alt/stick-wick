@@ -3032,3 +3032,16 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
       go 2 cm under on landing (f34).
   - **Not yet seen in play:** checked in Blender only (previews `docs/previews/v4/fin_handler.png`,
     `fin_handler_hold.png`).
+- **BROKEN GRIP in the game** (the Handler: chapter 4's car park and his fight-mode round). Every boss now has his own
+  finisher.
+  - **The finisher:** END IT; his bear hug lifts the hero off the floor; a headbutt and both palms on his ears break it;
+    a hip throw flat onto the concrete; the knee as he comes up; on his knees, held up by a fist really in his collar,
+    the other cocked.
+  - **The holds:** the pair cuts straight into the interrogation's loops (`fin_handler_hold`, `fin_handler_hold_v`),
+    with the roots kept where the pair has them (`keepRoots`).
+  - **TheAddress:** the hard cut to the van places the two in line in that layout (his body on the old spot), with
+    every shot mirrored. When the hero lets go, `FinRelease` puts each root under his body, turns it, and cuts: him to
+    `lie_up`, the hero to `idle_loose`, on the cut to the hero's close shot.
+  - **Fight mode:** the grip holds 1.2 s, then the same release before the DOWN title.
+  - **Why not `kneel_hold`:** at the old spacing its fist was 16 cm from his collar and inside his hanging head, and no
+    kneel could reach it there (the agent measured spacings of 0.9–1.2 m).

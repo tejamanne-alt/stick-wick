@@ -514,7 +514,7 @@ namespace ProjectInk
             handler.Puppet();
             handler.PuppetPose(at);
             handler.SetFacing(-1);
-            Enemy.StoryFinale = EndIt((e, hit) => { if (handlerStage < 5) handlerStage = 5; });
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(HandlerFinish(e)));        // END IT, BROKEN GRIP (Finishers.cs), then the address
         }
 
         IEnumerator HandlerArrives()
@@ -587,47 +587,66 @@ namespace ProjectInk
             hero.CinePuppet();
             barsPx = 92f;
             var at = new Vector3(ParkPlan.VanX - 3.4f, 0f, 0.6f);
-            if (handler != null)
+            // m: +1 as first laid out (the hero at his -x side); after BROKEN GRIP the two are the other way round, in
+            // line, the hero's fist really in his collar (its holds; the roots where the pair keeps them: the hero's at
+            // R facing +1, the man's 1.3 on facing -1; their bodies at R+0.04 and R-0.86), his body on `at`
+            float m = handlerFinished ? -1f : 1f;
+            if (handlerFinished && handler != null)
             {
+                float R = at.x + 0.86f;
                 handler.Puppet();
-                handler.PuppetPose(at);
-                handler.SetFacing(-1);
-                handler.PuppetPlay(handler.body.Has("kneel_hurt") ? "kneel_hurt" : "idle", 0.2f);
+                hero.CinePose(new Vector3(R, 0f, at.z));
+                hero.SetFacingNow(1);
+                handler.PuppetPose(new Vector3(R + 1.3f, 0f, at.z));
+                handler.SetFacingNow(-1);
+                handler.body.Play("fin_handler_hold_v", 0f, true, 1f, true);
+                hero.body.Play("fin_handler_hold", 0f, true, 1f, true);
             }
-            hero.CinePose(at + new Vector3(-0.95f, 0f, -0.2f));
-            hero.SetFacing(1);
-            // face to face across the 0.2 m of depth between them: his fist goes to the man's collar
-            hero.LookAtXZ(at);
-            if (handler != null) handler.LookAtXZ(hero.transform.position);
-            hero.body.Play(hero.body.Has("kneel_hold") ? "kneel_hold" : "idle", 0.2f);
+            else
+            {
+                if (handler != null)
+                {
+                    handler.Puppet();
+                    handler.PuppetPose(at);
+                    handler.SetFacing(-1);
+                    handler.PuppetPlay(handler.body.Has("kneel_hurt") ? "kneel_hurt" : "idle", 0.2f);
+                }
+                hero.CinePose(at + new Vector3(-0.95f, 0f, -0.2f));
+                hero.SetFacing(1);
+                // face to face across the 0.2 m of depth between them: his fist goes to the man's collar
+                hero.LookAtXZ(at);
+                if (handler != null) handler.LookAtXZ(hero.transform.position);
+                hero.body.Play(hero.body.Has("kneel_hold") ? "kneel_hold" : "idle", 0.2f);
+            }
             Sound.Play(Sfx.Breath, 0.8f, hero.Chest, 0.9f);
             var hh = handler != null ? HeadOf(handler) : null;
             System.Func<Vector3> hHead = () => hh != null ? hh.position : at + Vector3.up * 1.2f;
-            var two = at + new Vector3(-0.5f, 0.8f, 0f);
+            var two = at + new Vector3(-0.5f * m, 0.8f, 0f);
             // held, wide: the two of them against the van
             yield return Hold(1.4f, () => Cine(new CineCam.Shot(two + new Vector3(-0.2f, 0.4f, -3.8f), two, 34f)));
             Say("YOU", "Where's the van going?", 2.0f);
             yield return Hold(2.2f, () => Cine(new CineCam.Shot(two + new Vector3(-0.2f, 0.4f, -3.8f), two, 34f)));
             Say("THE HANDLER", "...Kessel Hill. The old fort, with the observatory.", 3.2f, hh);
-            yield return Move(3.4f, u => CineCam.DollyIn(hHead(), new Vector3(-1f, -0.15f, 0.7f), u, 2.6f, 1.4f, 32f));
+            yield return Move(3.4f, u => CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), u, 2.6f, 1.4f, 32f));
             Say("THE HANDLER", "He won't hurt her. She was bait. We kept her by the swings till you came home.", 3.2f, hh);
-            yield return Hold(3.4f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-1f, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
+            yield return Hold(3.4f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
             Say("THE HANDLER", "He pulled you off the street at nineteen. You were more his son than Silas ever was...", 4.0f, hh);
-            yield return Hold(4.2f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-1f, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
+            yield return Hold(4.2f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
             Say("THE HANDLER", "...and you just killed Silas.", 2.4f, hh);
             Sound.Play(Sfx.Heartbeat, 0.8f);
-            yield return Hold(2.6f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(1.4f, 0.1f, -1.1f), HeroHead(), 32f)));
+            yield return Hold(2.6f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(m * 1.4f, 0.1f, -1.1f), HeroHead(), 32f)));
             Say("YOU", "I'm not his son.", 2.0f);
-            yield return Hold(2.2f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(1.1f, 0.05f, -0.95f), HeroHead(), 30f)));
+            yield return Hold(2.2f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(m * 1.1f, 0.05f, -0.95f), HeroHead(), 30f)));
             Say("YOU", "I'm hers.", 2.0f);
-            yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.9f, 0.0f, -0.8f), HeroHead(), 28f)));
+            yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(m * 0.9f, 0.0f, -0.8f), HeroHead(), 28f)));
             // he lets go; the man slumps against the van
-            if (handler != null) handler.PuppetPlay(handler.body.Has("lie_up") ? "lie_up" : "lie", 0.3f);
+            if (handlerFinished) FinRelease(handler, Fins["handler"]);       // on the cut to him: each up from the hold (he slumps back)
+            else if (handler != null) handler.PuppetPlay(handler.body.Has("lie_up") ? "lie_up" : "lie", 0.3f);
             Sound.Play(Sfx.BodyFall, 0.7f, at);
             // his car keys, off the man's belt
             Sound.Play(Sfx.KnifeGrab, 0.5f, at, 1.6f);
             Say("YOU", "Your car. I'm borrowing it.", 2.2f);
-            yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(1.0f, 0.05f, -1.0f), HeroHead(), 30f)));
+            yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(m * 1.0f, 0.05f, -1.0f), HeroHead(), 30f)));
         }
 
         // ================================================================ the hill
