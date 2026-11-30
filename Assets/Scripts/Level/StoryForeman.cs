@@ -605,6 +605,7 @@ namespace ProjectInk
         /// <summary>His health across the top while he fights: name, a mark at half (the rage).</summary>
         void ForemanGUI(float w, float h)
         {
+            if (FightMode.Active) { ForemanArenaGUI(w, h); return; }      // fight mode's Foreman (ArenaBossForeman)
             if (!bossLive || foreman == null || !foreman.Alive || phase != Phase.Hall) return;
             float bw = Mathf.Min(560f, w * 0.48f), x = (w - bw) * 0.5f, y = 96f, bh = 14f;
             float hp = Mathf.Clamp01(foreman.Health / Mathf.Max(1f, foreman.maxHealth));

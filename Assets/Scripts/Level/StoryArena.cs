@@ -95,7 +95,11 @@ namespace ProjectInk
             bool boss = a == BossGround;
             arArenaName = boss ? L.bossArena : L.arenas[a % L.arenas.Length];
             foreach (var e in Enemy.All.ToArray()) if (e != null) Destroy(e.gameObject);     // the last arena's men and bodies
+            // the settled bodies too (a body that has settled is out of Enemy.All: it's only in the queue), and the ink
+            // (a long run comes back round to the same arenas)
+            foreach (var c in Enemy.Corpses) if (c != null) Destroy(c);
             Enemy.Corpses.Clear();
+            if (InkFx.Instance != null) InkFx.Instance.ClearStains();
             arMen.Clear();
             kMen.Clear();
             // the boss's ground: the chapter's own set-up of it (ArenaBoss*.cs), or else its last zone
