@@ -406,7 +406,7 @@ namespace ProjectInk
                 case "superman":
                     if (Connects(e, farReach - 0.05f, 0.65f))
                     {
-                        Land(e, 20f, false, 4.5f, "stumble_back", "SUPERMAN PUNCH!", 170, 0.3f);
+                        Land(e, 26f, true, 4.5f, "hit_chin", "SUPERMAN PUNCH!", 170, 0.3f);     // full flight onto the chin: he goes down (a brute too: 25+)
                         if (CameraDirector.Instance != null) CameraDirector.Instance.ZoomPunch(3f, 0.12f);
                     }
                     else Sound.Play(Sfx.Whoosh, 1f, transform.position);
