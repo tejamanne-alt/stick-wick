@@ -124,7 +124,21 @@ static class Audit
                     Add("band", "band", band);
                     if (show.dots) Add("dots", "dots", L.Dots(v, reps));
                     if (show.status) Add("status", "status", L.Status(v, m, "again  ·  on your own"));
-                    if (!st.demo) { var br = new List<Rect>(); L.Brackets(v, br); foreach (var r in br) Add("bracket", "brackets", r); }
+                    if (st.demo)
+                    {
+                        // WATCH: the viewfinder's corners, and in the bottom bar the film's mark and the words a touch brings up
+                        var br = new List<Rect>(); L.Brackets(v, br); foreach (var r in br) Add("bracket", "brackets", r);
+                        float barH = hh * 0.1f;
+                        Add("WATCH mark", "watch", new Rect(v.l + 24f, hh - barH * 0.5f - 7f, 14f, 14f));
+                        Add("WATCH", "watchword", new Rect(v.l + 46f, hh - barH * 0.5f - 12f, m.Width(L.Spaced("WATCH"), false, 15), 24f));
+                        const string touch = "watching  ·  your turn is next  (or TRY IT NOW)";
+                        float tw = m.Width(touch, false, 17);
+                        // (word-wrapped in the band)
+                        float tw2 = Mathf.Min(tw, band.width), th2 = m.Height(touch, false, 17, band.width);
+                        checks++; if (th2 > band.height - 8f) Fail("watching words taller than the band", $"{at}");
+                        Add("watching words", "band", new Rect(band.center.x - tw2 * 0.5f, band.y + 8f, tw2, th2));
+                        Add("WATCH bottom bar", "watchbar", new Rect(0f, hh - barH, w, barH), false);
+                    }
                     float R = L.PadR(v);
                     bool padsLit = step >= 0;
                     foreach (var (pad, s) in new[] { (show.near, side), (show.far, -side) })
@@ -168,7 +182,15 @@ static class Audit
                         {
                             var e1 = els[i]; var e2 = els[j];
                             if (e1.group == e2.group) continue;
-                            if (!e1.hard || !e2.hard)
+                            if (e1.group == "watchbar" || e2.group == "watchbar")
+                            {
+                                // WATCH's bottom bar: nothing the lesson draws goes into it but its own mark and the corners
+                                var other = e1.group == "watchbar" ? e2 : e1;
+                                if (!other.hard || other.group == "watch" || other.group == "watchword" || other.group == "brackets" || other.group.StartsWith("pad")) continue;
+                                // (what sits on a fighter, the ring on the man, a hold or a draw from the hero, overlaps the bar as his feet do)
+                                if (other.name == "guide TapMan" || other.name == "guide HoldMan" || other.name == "guide HoldSelf" || other.name == "guide DrawOut") continue;
+                            }
+                            else if (!e1.hard || !e2.hard)
                             {
                                 var other = e1.hard ? e1 : e2;
                                 if (other.group.StartsWith("pad") || other.group == "guide" || other.group == "keep" || other.group == "brackets") continue;

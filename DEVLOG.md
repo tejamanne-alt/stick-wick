@@ -2759,3 +2759,29 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   - **Renamed** in the lesson (CROSSFIRE: STEPPING STONE, the same thumbs), the MOVES help, docs/design/crossfire.md
     and the test checkpoints.
   - **Checks:** layout audit clean.
+- **Training ground: the user's latest round** (a phone screenshot of TAKE HIS BACK in WATCH).
+  - **The red corners** (the viewfinder's capture corners) now show while WATCHing and never in YOUR TURN; the handover
+    keeps its red flash round the edges.
+  - **The red arrowhead** on every swipe guide (up, down, across, the running slides, the cuts) read as two bars
+    joined: two thick lines crossed at the tip (a seam, the alpha doubled there) over a thin base line. It's now one
+    shape, a mitred chevron drawn from a texture made once per proportion (antialiased, `StoryTraining.Chevron`); the
+    guides' marching chevrons, the hold's chevrons and the step icons' arrowheads use it too, and an icon arrow's shaft
+    stops inside its head.
+  - **Pause and ? did nothing during WATCH.** The HUD reads a button press from `GestureInput.LastButtonTap`, which
+    only `TouchBegan` wrote, and while a demonstration has the hands (`GestureInput.Demo`) real touches never reach
+    it. A press on a button is now recorded during the demonstration too (anywhere else it still only pulses WATCH's
+    bars), so pause and ? (and the pause card's buttons) work in every state.
+  - **SILENT TAKEDOWN didn't work** (in the lesson and on the lookouts). The takedown (`HeroFarV4.TryTakedown`) needs
+    him crouched when the tap arrives, but the crouch ended the moment its finger lifted (`HeroMovesV4.UpdateIdleV4`),
+    and a tap counts when it lifts. So the tap made with the crouching thumb itself, the natural way with one thumb
+    and the only way with a mouse (one pointer), always found him standing: it was an ordinary strike, which makes
+    noise (`Enemy.Noise`), and the lookout turned (HEY!). Only a second finger tapping while the first stayed down
+    worked. Now he stays crouched, still, for 0.8 s after the crouch is let go (until he walks, or the moment passes;
+    game time, so the training's freeze holds him down while it waits), and the tap within it takes the man down.
+    The armed takedowns (pipe, sword) get the same grace. (Checked: the running finger's slide, the walk-into-clinch
+    removal and the arm's-length stop don't touch the crouch, the clips are present, the lookout is unchanged.)
+  - **The words a touch brings up in WATCH** ("watching · your turn is next") moved from the bottom bar, where they lay
+    on the man and the pads, into the band under the steps; the guides keep above WATCH's bottom bar (a track too short
+    for a sure swipe starts further back instead of running into it).
+  - **Checked:** `tools/ui_audit/run.sh` on 16:9, 18:9, 19.5:9, 20:9, 21:9, 16:10 and 4:3 (now with the WATCH corners,
+    mark and words): clean. Compiles; not yet played.

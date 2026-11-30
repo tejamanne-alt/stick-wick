@@ -1328,12 +1328,84 @@ namespace ProjectInk
 
         void Arrow(Vector2 a, Vector2 b, float th, Color c)
         {
-            Line(a, b, th, c);
             var d = (b - a).normalized;
-            var n = new Vector2(-d.y, d.x);
             float hs = th * 3.2f;
-            Line(b, b - d * hs + n * hs * 0.8f, th, c);
-            Line(b, b - d * hs - n * hs * 0.8f, th, c);
+            // the shaft stops inside the head, short of its inner point, so the two never lie over each other
+            Line(a, b - d * hs * 0.55f, th, c);
+            Chevron(b, d, hs, hs * 0.8f, th, c);
+        }
+
+        readonly Dictionary<int, Texture2D> chevTex = new Dictionary<int, Texture2D>();
+        readonly Dictionary<int, Rect> chevBox = new Dictionary<int, Rect>();
+
+        /// <summary>An arrowhead: one shape, its arms mitred at the point (two bars crossing at the tip showed the seam
+        /// and the doubled alpha). `tip` is its outer point, `u` the way it points, `len` from the barbs to the tip,
+        /// `half` half its width across the barbs, `th` its stroke (GUI units).</summary>
+        void Chevron(Vector2 tip, Vector2 u, float len, float half, float th, Color c)
+        {
+            if (len < 1f || u.sqrMagnitude < 1e-6f) return;
+            int kh = Mathf.Clamp(Mathf.RoundToInt(half / len * 20f), 2, 60), kt = Mathf.Clamp(Mathf.RoundToInt(th / len * 40f), 1, 40);
+            int key = kh * 100 + kt;
+            if (!chevTex.TryGetValue(key, out var tex)) { tex = ChevronTexture(kh / 20f, kt / 40f, out var box); chevTex[key] = tex; chevBox[key] = box; }
+            var bx = chevBox[key];
+            var m = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(u.y, u.x) * Mathf.Rad2Deg, (Vector2)m.MultiplyPoint3x4(tip));
+            var o = GUI.color;
+            GUI.color = c;
+            GUI.DrawTexture(new Rect(tip.x + (bx.x - 1f) * len, tip.y + bx.y * len, bx.width * len, bx.height * len), tex);
+            GUI.color = o;
+            GUI.matrix = m;
+        }
+
+        /// <summary>A white mitred chevron pointing +x, in units of its length (barbs at x 0, outer point at x 1, half width
+        /// `h`, stroke `t`), antialiased by 4x4 supersampling; `box` its extent in those units.</summary>
+        static Texture2D ChevronTexture(float h, float t, out Rect box)
+        {
+            var a = new Vector2(1f, 0f);
+            var b1 = new Vector2(0f, h); var b2 = new Vector2(0f, -h);
+            Vector2 N(Vector2 p, Vector2 q) { var d = (q - p).normalized; return new Vector2(-d.y, d.x); }
+            // the stroke centred on b1-a-b2, offset half its width each way, the offsets meeting in mitres at the point
+            var n1 = N(b1, a); var n2 = N(a, b2);
+            Vector2 Meet(Vector2 p1, Vector2 d1, Vector2 p2, Vector2 d2)
+            {
+                float den = d1.x * d2.y - d1.y * d2.x;
+                if (Mathf.Abs(den) < 1e-6f) return p1;
+                float s0 = ((p2.x - p1.x) * d2.y - (p2.y - p1.y) * d2.x) / den;
+                return p1 + d1 * s0;
+            }
+            var d1v = (a - b1).normalized; var d2v = (b2 - a).normalized;
+            var outA = Meet(b1 + n1 * t * 0.5f, d1v, a + n2 * t * 0.5f, d2v);
+            var inA = Meet(b1 - n1 * t * 0.5f, d1v, a - n2 * t * 0.5f, d2v);
+            if (outA.x < inA.x) { var sw = outA; outA = inA; inA = sw; n1 = -n1; n2 = -n2; }
+            var poly = new[] { b1 + n1 * t * 0.5f, outA, b2 + n2 * t * 0.5f, b2 - n2 * t * 0.5f, inA, b1 - n1 * t * 0.5f };
+            // its outer point on x = 1 (where the arrow's tip is)
+            float shift = 1f - outA.x;
+            for (int i = 0; i < poly.Length; i++) poly[i].x += shift;
+            float x0 = float.MaxValue, x1 = float.MinValue, y1 = 0f;
+            foreach (var p in poly) { x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, Mathf.Abs(p.y)); }
+            const float pad = 0.04f, ppu = 128f;
+            box = Rect.MinMaxRect(x0 - pad, -y1 - pad, x1 + pad, y1 + pad);
+            int W = Mathf.Max(8, Mathf.CeilToInt(box.width * ppu)), Hh = Mathf.Max(8, Mathf.CeilToInt(box.height * ppu));
+            var tex = new Texture2D(W, Hh, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[W * Hh];
+            for (int y = 0; y < Hh; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int hit = 0;
+                    for (int sy = 0; sy < 4; sy++)
+                        for (int sx = 0; sx < 4; sx++)
+                        {
+                            var q = new Vector2(box.xMin + (x + (sx + 0.5f) / 4f) / ppu, box.yMin + (y + (sy + 0.5f) / 4f) / ppu);
+                            bool inside = false;
+                            for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+                                if ((poly[i].y > q.y) != (poly[j].y > q.y) && q.x < (poly[j].x - poly[i].x) * (q.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x) inside = !inside;
+                            if (inside) hit++;
+                        }
+                    px[y * W + x] = new Color32(255, 255, 255, (byte)(hit * 255 / 16));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return tex;
         }
 
         /// <summary>A step as a little landscape phone screen: where the thumb goes, and how (mirrored when the man
@@ -1512,7 +1584,7 @@ namespace ProjectInk
                 demo = demo, frozen = frozen, guided = guided, done = lessonDoneAt > 0f, turnStamp = !demo && now - turnAt < 1.1f,
                 dipDone = dipDone, waiting = waiting, step = lit0,
             }, info);
-            trainQuiet = show.stamp;
+            trainQuiet |= show.stamp;
             int side = Side();
             var red = new Color(0.8f, 0.06f, 0.07f, 0.95f);
 
@@ -1532,8 +1604,10 @@ namespace ProjectInk
                 {
                     Fill(new Rect(0, barH - 3, w, 3), new Color(0.85f, 0.08f, 0.08f, touch));
                     Fill(new Rect(0, h - barH, w, 3), new Color(0.85f, 0.08f, 0.08f, touch));
+                    // the words in the band under the steps (in the bottom bar they lay on the man and the pads)
                     tCap.normal.textColor = new Color(1f, 1f, 1f, touch);
-                    GUI.Label(new Rect(v.l, h - barH + 8, w - v.l - v.r, 30), "watching  ·  your turn is next  (or TRY IT NOW)", tCap);
+                    GUI.Label(new Rect(trainBand.x, trainBand.y + 8f, trainBand.width, trainBand.height - 8f), "watching  ·  your turn is next  (or TRY IT NOW)", tCap);
+                    trainQuiet = true;
                 }
                 // in the bottom bar: the film's mark
                 float bl = 0.5f + 0.5f * Mathf.Sin(now * 5f);
@@ -1583,14 +1657,18 @@ namespace ProjectInk
                 tKick.fontSize = TrainingLayout.KickerSize;
             }
 
-            // ---------------------------------------------------------------- YOUR TURN: always-on corner brackets, and the handover
+            // ---------------------------------------------------------------- WATCH: the viewfinder's red corners (it's being
+            // filmed); YOUR TURN: none, only the handover's red flash round the edges
             float tk = now - turnAt;
-            if (!demo)
+            if (demo)
             {
-                var bracket = new Color(0.85f, 0.08f, 0.08f, 0.75f);
+                var bracket = new Color(0.85f, 0.08f, 0.08f, 0.75f * Mathf.SmoothStep(0f, 1f, watchK));
                 var br = new List<Rect>();
                 TrainingLayout.Brackets(v, br);
                 foreach (var r in br) Fill(r, bracket);
+            }
+            if (!demo)
+            {
                 if (tk < 1.1f)
                 {
                     float fa = 1f - Mathf.Clamp01(tk / 0.5f);
@@ -1644,7 +1722,7 @@ namespace ProjectInk
             var occupied = new List<Rect> { TrainingLayout.PauseRect(v), TrainingLayout.HelpRect(v), T.panel, SB.area, trainBand, B.main, B.prev, B.next, B.free };
             if (show.dots) occupied.Add(TrainingLayout.Dots(v, L.reps));
             if (show.status) occupied.Add(TrainingLayout.Status(v, measure, "again  ·  on your own"));
-            if (!demo) TrainingLayout.Brackets(v, occupied);
+            if (demo) TrainingLayout.Brackets(v, occupied);
             // the pads: the man's side, the other side, or both (two thumbs at once; the other thumb while the run is held)
             bool padsLit = show.step >= 0;
             if (show.near != Pad.None) { PadSide(v, side, show.near, padsLit, slide); TrainingLayout.PadRects(v, side, padsLit ? show.near : Pad.None, occupied); }
@@ -1803,12 +1881,8 @@ namespace ProjectInk
             GUI.color = new Color(1f, 1f, 1f, 0.1f * alpha);
             GUI.DrawTexture(new Rect(a.x - T * 0.5f, a.y - T * 0.5f, T, T), disc);
             GUI.color = o;
-            // the arrowhead: big, past the end
-            var tip = b + u * T * 0.95f;
-            var red = new Color(0.9f, 0.12f, 0.1f, 0.95f * alpha);
-            Line(b + n * T * 0.85f, tip, 9f, red);
-            Line(b - n * T * 0.85f, tip, 9f, red);
-            Line(b + n * T * 0.85f, b - n * T * 0.85f, 3f, new Color(0.9f, 0.12f, 0.1f, 0.5f * alpha));
+            // the arrowhead: big, past the end, one mitred chevron (two bars crossed at the tip showed a seam)
+            Chevron(b + u * T * 0.95f, u, T * 0.95f, T * 0.85f, 9f, new Color(0.9f, 0.12f, 0.1f, 0.95f * alpha));
             // chevrons marching inside the track
             float ph = Mathf.Repeat(now * 1.4f, 1f);
             int cn = Mathf.Max(2, Mathf.RoundToInt(len / (T * 0.9f)));
@@ -1817,10 +1891,8 @@ namespace ProjectInk
                 float f = (k + ph) / cn;
                 var c = a + d * f;
                 float bump = Mathf.Sin(f * Mathf.PI);
-                var col = new Color(1f, 1f, 1f, alpha * 0.45f * bump);
                 float sz = T * 0.28f;
-                Line(c - u * sz + n * sz, c, 4f, col);
-                Line(c - u * sz - n * sz, c, 4f, col);
+                Chevron(c, u, sz, sz, 4f, new Color(1f, 1f, 1f, alpha * 0.45f * bump));
             }
             // the comet: down at the start, sweeping to the end, a long fading tail
             float cyc = Mathf.Repeat(now, 1.25f) / 1.25f;
@@ -1870,16 +1942,13 @@ namespace ProjectInk
             float R = H * 0.09f / UiScale;
             var d = toward - p;
             var u = d.sqrMagnitude > 1f ? d.normalized : Vector2.right;
-            var n = new Vector2(-u.y, u.x);
             if (reach > 1.25f)
                 for (int k = 0; k < 4; k++)
                 {
                     float f = Mathf.Repeat(now * 1.2f + k * 0.25f, 1f);
                     var c = p + u * R * (1.25f + f * (reach - 1.25f));
-                    var col = new Color(1f, 1f, 1f, alpha * 0.7f * Mathf.Sin(f * Mathf.PI));
                     float sz = R * 0.35f;
-                    Line(c - u * sz + n * sz, c, 6f, col);
-                    Line(c - u * sz - n * sz, c, 6f, col);
+                    Chevron(c, u, sz, sz, 6f, new Color(1f, 1f, 1f, alpha * 0.7f * Mathf.Sin(f * Mathf.PI)));
                 }
             GUI.color = new Color(0f, 0f, 0f, 0.5f * alpha);
             GUI.DrawTexture(new Rect(p.x - R, p.y - R, R * 2f, R * 2f), disc);
