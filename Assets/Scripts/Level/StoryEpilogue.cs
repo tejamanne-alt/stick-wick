@@ -217,6 +217,12 @@ namespace ProjectInk
                 var g0 = EpiloguePlan.KneelSpot + new Vector3(-7f, 0f, -0.9f);
                 hero.CinePose(g0);
                 if (maya != null) maya.PuppetPose(g0 + new Vector3(-0.45f, 0f, -0.35f));
+                // she carries her walkie up the hill (the redesigned one, in her right hand: the camera's side as they
+                // walk in), held by HandProp: upright at her side, up before her when she lifts it
+                var stoneWalkie = MakeWalkie("StoneWalkie");
+                var mRig = maya != null && maya.body != null ? PuppetRig.On(maya.body) : null;
+                if (mRig != null) WalkieInHand(stoneWalkie, maya.body, maya.body.Bone("hand.R"), maya.transform.localScale.y, true);
+                else stoneWalkie.gameObject.SetActive(false);
                 Sound.Play(Sfx.Wind, 0.4f);
                 StartCoroutine(FadeIn(1.4f));
                 yield return Walk(maya, g0, EpiloguePlan.KneelSpot, 7.0f, u => CineCam.CraneDown(EpiloguePlan.ElenaStone, u, 9f, 2.0f, 7f, 42f));
@@ -227,16 +233,29 @@ namespace ProjectInk
                 hero.body.Play(hero.body.Has("kneel_grave") ? "kneel_grave" : "kneel_hand", 0.4f);
                 System.Action atStone = () => Cine(new CineCam.Shot(stone + new Vector3(-1.4f, 0.3f, -1.6f), stone + Vector3.down * 0.3f, 34f));
                 yield return Hold(2.4f, atStone);
-                // she puts her walkie on the stone: standing at its corner, facing it (she was kneeling side on to
-                // it in a hurt man's pose, a hand on the grass, a metre from the top she was putting it on)
-                if (maya != null)
+                // she puts her walkie on the stone: she walks up to its left corner (past his left, clear of where his
+                // hand will go), faces it, and reaches up with the walkie to its top (she is small: on her toes, her arm
+                // as high as it goes); then it lies there, upright, its screen to the path
+                var onStone = stone + new Vector3(-0.11f, 0f, 0f);                 // on the flat top (|x| < 0.19), standing on it
+                if (maya != null && mRig != null)
                 {
-                    maya.PuppetPose(stone + new Vector3(-0.34f, -stone.y + EpiloguePlan.KneelSpot.y, -0.38f));
-                    maya.LookAtXZ(stone);
-                    maya.PuppetPlay(Pick(maya.body, "idle_loose", "idle"), 0.3f);
+                    var m0 = maya.transform.position;
+                    var m1 = stone + new Vector3(-0.28f, -stone.y + EpiloguePlan.KneelSpot.y, -0.18f);
+                    maya.LookAtXZ(m1);
+                    maya.PuppetPlay(Pick(maya.body, "walk", "idle_loose"), 0.15f, 1.0f);
+                    yield return Move(Mathf.Max(0.8f, Vector3.Distance(m0, m1) / 0.6f), u => new CineCam.Shot(stone + new Vector3(-1.4f, 0.3f, -1.6f), stone + Vector3.down * 0.3f, 34f),
+                        u => maya.PuppetPose(Vector3.Lerp(m0, m1, u)));
+                    maya.LookAtXZ(onStone);
+                    maya.PuppetPlay(Pick(maya.body, "idle_loose", "idle"), 0.25f);
+                    mRig.R.To(() => onStone + new Vector3(0f, 0.07f, -0.05f), () => Vector3.down + Vector3.left * 0.4f, 2.6f);
+                    mRig.nod = -14f;
+                    yield return Hold(1.1f, atStone);
                 }
-                var w = MakeWalkie("StoneWalkie");
-                w.position = stone + Vector3.up * 0.02f;
+                var hold = stoneWalkie.GetComponent<HandProp>();
+                if (hold != null) Destroy(hold);
+                stoneWalkie.gameObject.SetActive(true);
+                stoneWalkie.SetPositionAndRotation(onStone, Quaternion.identity);
+                if (mRig != null) { mRig.R.Off(2.5f); mRig.nod = 0f; }
                 Sound.Play(Sfx.Cloth, 0.4f, stone, 1.6f);
                 Say("MAYA", "So Mama can hear us.", 2.2f, maya != null ? HeadOf(maya) : null);
                 yield return Hold(2.6f, () => Cine(new CineCam.Shot(stone + new Vector3(-0.5f, 0.15f, -0.6f), stone, 28f)));

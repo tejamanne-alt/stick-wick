@@ -6,6 +6,9 @@ reference is a famous TV scene: a man walks out of a stately house, the camera b
 front of him, explosions behind him, slow motion on the bridge at the end. We follow its camera
 work and timing. Nothing else is taken from it: no cigarette, no characters, no house.
 In its place: two stick figures hand in hand, two toy walkie-talkies, and the red ribbon.
+She walks on his right, his right hand holding her left; his walkie is in his left hand the whole way, hers
+in her right (the redesigned model, `MakeWalkie`, held by `HandProp`: at the side, before the chest, or up
+with its speaker at the mouth, by where the hand is). No sword: whatever he fought Voss with stays on the roof.
 
 ## Why it works with stick figures
 
@@ -112,7 +115,7 @@ whole of Kessel Hill is in frame behind them when it goes, as the house is in th
 | 54.4 | A last vast fireball rises slowly out of the roof. | Deep and slow. |
 | 55.6-60 | She looks up at him; he looks down; his shoulders drop. She takes his hand again and swings it; the ribbon whips red. | |
 | 62.0 | Two clicks on her dead walkie. | *click... click.* |
-| 63.2-65 | **TAP TWICE**: two clicks back to her from his coat (they come on their own if the player waits). | *click... click.* |
+| 63.2-65 | **TAP TWICE**: two clicks back to her, his walkie up before his chest (they come on their own if the player waits). | *click... click.* |
 | 66.6-69 | Fade to black. **OVER AND OUT.** | |
 
 **The blasts** (BlastFx), each built in layers:

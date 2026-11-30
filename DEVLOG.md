@@ -3258,3 +3258,30 @@ The fix:
   - `HallShots.cs`'s cameras.
 - **Not drawn in the preview:** Maya, and the head turn to the kitchen (a `PuppetRig` turn in the game).
 
+## 2026-11-30: The walk-out and the grave: no sword, the walkie in hand and seen
+
+- **The sword:** after the Voss fight his weapon style was still the sword, so the walk-out had him carrying it.
+  `CineArm(Fists)` now runs at the dawn on the roof (he picks up the book empty-handed) and again at the start of
+  the walk-out. Whatever he fought with stays on the roof.
+- **His walkie:** in his left hand the whole way, hers in her right (she walks on his right, hand in his; the arms
+  are named, not found by distance, because the bones are where the last scene left them). Before, his was hidden
+  except during HOLD to talk. It disappeared again before "Over and out." (an empty hand raised to his mouth) and
+  for the two clicks ("from his coat").
+- **`HandProp` (new):** a prop in a hand, placed after the clip and the arm IK every frame. Its grip sits in the
+  palm, and it is turned by where the hand is, not by the hand bone's twist (an arm lifted by IK keeps the clip's
+  wrist, so a prop riding the bone pointed wherever the forearm did). The walkie's three holds:
+  - **at the side:** tipped forward out of the fist, screen out (upright, it ran up inside the forearm);
+  - **before the chest:** tipped up to his face (Maya: its screen turned out);
+  - **at the mouth:** speaker to the lips, antenna up.
+
+  `StoryControls.WalkieInHand` puts any walkie in any hand this way.
+- **Talking is seen:** the old mouth point was 16 cm out from the head bone. On a head ball of 21 cm radius whose
+  centre sits forward of the bone, that point is inside the head, so a walkie raised to talk vanished into it.
+  `FighterFactory.BuildEyes` now leaves a "Mouth" marker on the measured ball's front, below the eyes
+  (`StoryControls.MouthOf`). `WalkieTalkHand` puts the hand under it, so the walkie stands in front of the face,
+  its front 1 cm off it. Checked in Blender (the walk clip, PuppetRig's reach ported, the walkie placed as
+  `HandProp` places it): visible at the side, at the chest and at the mouth, from the side and the front.
+- **The grave:** Maya carries her walkie (the redesigned model) up the hill in her right hand. She walks to the
+  stone's left corner, clear of where his hand will go, and reaches up with it (she is small: her arm as high as
+  it goes). Then it stands on the stone's flat top, on it rather than 2 cm above it.
+

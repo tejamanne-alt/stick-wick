@@ -53,6 +53,7 @@ namespace ProjectInk
             Sound.MusicStop(1.0f);
             SetRipple(0f);
             if (voss != null) voss.gameObject.SetActive(false);
+            hero.CineArm(FightStyle.Fists);                // the sword stays on the roof: he walks out with her hand and his walkie
             BlastFx.Clear();
             woBurn = 0f;
             // above the sky's backdrop (the camera tilts up at the end): the morning's own grey-blue
@@ -123,21 +124,25 @@ namespace ProjectInk
             rigH = PuppetRig.On(hero.body);
             rigM = maya != null ? PuppetRig.On(maya.body) : null;
             WoPlace();
-            hNear = rigH.Near(maya != null ? maya.transform.position : hero.transform.position + Vector3.left);
-            hFree = rigH.Other(hNear);
-            if (rigM != null) { mNear = rigM.Near(hero.transform.position); mFree = rigM.Other(mNear); }
-            // the walkies: hers in her free hand (its red pip blinking: the battery), his in his coat
+            // she walks on his right (he faces the camera, she is on the -x side): his right hand holds her left; his
+            // walkie is in his left hand, hers in her right (named, not found by distance: the bones are where the last
+            // scene left them until the clips run again)
+            hNear = rigH.R;
+            hFree = rigH.L;
+            if (rigM != null) { mNear = rigM.L; mFree = rigM.R; }
+            // the walkies, in their free hands the whole way (HandProp: placed after the arm IK every frame, turned by
+            // where the hand is): hers held up before her (its red pip blinking: the battery), his at his side; each
+            // comes up with its speaker at the mouth to talk, and his before his chest for the two clicks
             if (rigM != null && mFree.hand != null)
             {
                 mWalkie = MakeWalkie("MayaWalkie");
-                WoHold(mWalkie, mFree.hand);
+                WalkieInHand(mWalkie, maya.body, mFree.hand, maya.transform.localScale.y, true);
                 mPip = WalkiePip(mWalkie, 0.011f);        // in the status LED's bezel; big enough to read in the long take
             }
             if (hFree.hand != null)
             {
                 hWalkie = MakeWalkie("HeroWalkie");
-                WoHold(hWalkie, hFree.hand);
-                hWalkie.gameObject.SetActive(false);
+                WalkieInHand(hWalkie, hero.body, hFree.hand, 1f, false);
             }
             WoFreeRest(50f);
             // hand in hand from the first frame
@@ -238,8 +243,7 @@ namespace ProjectInk
                 if (woHeld || auto)
                 {
                     held += StoryDt;
-                    if (hWalkie != null && !hWalkie.gameObject.activeSelf) hWalkie.gameObject.SetActive(true);
-                    hFree.To(() => WoMouth(rigH, 1f), () => Vector3.down - WoSide() * 0.5f, 3.2f);
+                    hFree.To(() => WoTalk(rigH, 1f), () => Vector3.down - WoSide() * 0.5f, 3.2f);
                 }
                 else
                 {
@@ -258,8 +262,7 @@ namespace ProjectInk
             }
             ScEnd();
             for (float t0 = 0f; t0 < 2.6f; t0 += StoryDt) yield return null;
-            WoFreeRest(2.5f);
-            if (hWalkie != null) hWalkie.gameObject.SetActive(false);
+            WoFreeRest(2.5f);                                // down to his side, still in his hand
             rigH.nod = 4f; rigH.turn = 0f; rigM.nod = 0f;
         }
 
@@ -278,13 +281,13 @@ namespace ProjectInk
             Haptics.Vibrate();
             ScEnd();
             for (float t0 = 0f; t0 < 0.3f; t0 += StoryDt) yield return null;
-            hFree.To(WoCoat, () => Vector3.down - WoSide() * 0.6f, 4f);
+            WoFreeRest(4f);
         }
 
-        /// <summary>TAP TWICE: two clicks back to her, from the walkie in his coat.</summary>
+        /// <summary>TAP TWICE: two clicks back to her, the walkie up before his chest.</summary>
         IEnumerator WoTwoClicks()
         {
-            hFree.To(WoCoat, () => Vector3.down - WoSide() * 0.6f, 3f);
+            hFree.To(WoChestHold, () => Vector3.down - WoSide() * 0.6f, 3f);
             ScBegin(ScAsk.Mash, "ANSWER HER", M("TAP TWICE", "TAP  E  TWICE"));
             scHasWorld = true;
             int clicks = 0;
@@ -306,16 +309,6 @@ namespace ProjectInk
             ScEnd();
             for (float t0 = 0f; t0 < 0.8f; t0 += StoryDt) yield return null;
             WoFreeRest(2f);
-        }
-
-        /// <summary>A prop in a hand, kept at its real size whatever the body's scale.</summary>
-        static void WoHold(Transform prop, Transform hand)
-        {
-            prop.SetParent(hand, false);
-            float s = Mathf.Max(0.01f, hand.lossyScale.x);
-            prop.localScale = Vector3.one / s;
-            prop.localPosition = new Vector3(0f, 0.03f / s, 0f);
-            prop.localRotation = Quaternion.identity;
         }
 
         Vector3 WoSide() => hero != null && maya != null ? (maya.transform.position - hero.transform.position).normalized : Vector3.left;
@@ -346,17 +339,14 @@ namespace ProjectInk
             return basePos + rigM.Forward * fwd * s + Vector3.up * down * s;
         }
 
-        Vector3 WoMouth(PuppetRig r, float scale)
-        {
-            var hd = r.Head;
-            var c = hd != null ? hd.position + Vector3.up * 0.17f * scale : r.transform.position + Vector3.up * 1.2f * scale;
-            return c + r.Forward * 0.16f * scale + Vector3.down * 0.03f * scale;
-        }
+        /// <summary>Where his (or her) hand goes to talk into the walkie it holds: its speaker at the lips.</summary>
+        Vector3 WoTalk(PuppetRig r, float scale) => WalkieTalkHand(MouthOf(r.body, r.Forward, scale), r.Forward);
 
-        Vector3 WoCoat()
+        /// <summary>His walkie held up before his chest, to click it (looking down at it).</summary>
+        Vector3 WoChestHold()
         {
             var c = hero.body.Bone("chest");
-            return (c != null ? c.position : hero.transform.position + Vector3.up) + rigH.Forward * 0.14f + Vector3.up * 0.02f;
+            return (c != null ? c.position : hero.transform.position + Vector3.up) + rigH.Forward * 0.24f + Vector3.down * 0.06f - WoSide() * 0.05f;
         }
 
         /// <summary>The back of her head, for his hand.</summary>
@@ -522,10 +512,10 @@ namespace ProjectInk
             At(13.0f, () => Sound.PlayTake(Sfx.Birds, 2, 0.25f));
             // ---- 16 they slow; she raises her walkie
             At(15.9f, () => { rigH.nod = 14f; rigH.LookTowards(maya.transform.position, 25f); });
-            At(16.0f, () => { mFree.To(() => WoMouth(rigM, maya.transform.localScale.y), () => Vector3.down + WoSide() * 0.4f, 3.5f); rigM.nod = -12f; rigM.LookTowards(hero.transform.position, 35f); });
+            At(16.0f, () => { mFree.To(() => WoTalk(rigM, maya.transform.localScale.y), () => Vector3.down + WoSide() * 0.4f, 3.5f); rigM.nod = -12f; rigM.LookTowards(hero.transform.position, 35f); });
             At(16.3f, () => { Sound.PlayTake(Sfx.WalkieClick, 1, 0.35f, maya.transform.position); Walkie("Papa? ...I can see you. Over.", 2.6f); });
             At(18.9f, () => { mFree.To(() => WoChestFront(maya, 0.13f, -0.08f), () => Vector3.down + WoSide() * 0.5f, 3f); rigM.turn = 0f; });
-            // ---- his walkie from his coat
+            // ---- his walkie up to his mouth
             At(18.9f, () => StartCoroutine(WoHoldTalk()));                     // the player answers her: HOLD to talk
             // ---- 24 the stables' door bangs: the last man runs in from the right
             At(24.0f, () =>
@@ -544,14 +534,14 @@ namespace ProjectInk
             At(31.3f, () => { rigH.turn = 0f; rigH.nod = 3f; Say("YOU", "...Then burn it.", 1.9f); });
             At(32.2f, () => { rigM.turn = 0f; rigM.nod = 0f; mayaOffWant = -0.55f; });
             // ---- on the bridge: "Can we go home now?"
-            At(41.4f, () => { mFree.To(() => WoMouth(rigM, maya.transform.localScale.y), () => Vector3.down + WoSide() * 0.4f, 3.5f); rigM.nod = -8f; });
+            At(41.4f, () => { mFree.To(() => WoTalk(rigM, maya.transform.localScale.y), () => Vector3.down + WoSide() * 0.4f, 3.5f); rigM.nod = -8f; });
             At(41.5f, () => { Sound.PlayTake(Sfx.WalkieClick, 0, 0.35f, maya.transform.position); Walkie("Can we go home now? Over.", 2.6f); });
             At(44.1f, () => { mFree.To(() => WoChestFront(maya, 0.13f, -0.08f), () => Vector3.down + WoSide() * 0.5f, 3f); rigM.nod = 0f; });
-            At(44.3f, () => hFree.To(() => WoMouth(rigH, 1f), () => Vector3.down - WoSide() * 0.5f, 3.4f));
+            At(44.3f, () => hFree.To(() => WoTalk(rigH, 1f), () => Vector3.down - WoSide() * 0.5f, 3.4f));
             At(44.6f, () => Say("YOU", "Over and out.", 1.5f));
             At(45.0f, () => StartCoroutine(WoTapClick()));                     // the player's click: "Over and out"
             At(46.8f, () => { Sound.PlayTake(Sfx.Plunger, 1, 0.5f, plungerBox.position); StartCoroutine(WoLerp(0.18f, u => plungerUp = 1f - u)); });
-            At(46.95f, () => { if (hWalkie != null) hWalkie.gameObject.SetActive(false); WoFreeRest(2.5f); });
+            At(46.95f, () => WoFreeRest(2.5f));
 
             // ================================================================ the whole hill goes up
             float B = WoB;

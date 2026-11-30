@@ -252,6 +252,11 @@ namespace ProjectInk
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 eyes[i] = e.transform;
             }
+            // where a mouth would be (none is drawn): on the ball's front, below the eyes. A walkie held up to talk goes
+            // just in front of it (StoryControls.MouthOf); the old guess, 16 cm out from the bone, was inside the ball
+            var mouth = new GameObject("Mouth").transform;
+            mouth.SetParent(head, true);
+            mouth.position = center + (fwd * 0.9f - Vector3.up * 0.42f).normalized * radius;
             return eyes;
         }
 

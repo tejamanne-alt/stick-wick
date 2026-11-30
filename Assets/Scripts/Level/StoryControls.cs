@@ -414,6 +414,44 @@ namespace ProjectInk
             return root;
         }
 
+        /// <summary>A walkie in someone's hand (HandProp, placed after the arm IK every frame): its grip in the palm, held
+        /// upright at the side, before the chest, or up with its speaker at the mouth, by where the hand is. showFront:
+        /// before the chest with its screen turned out (Maya, holding hers up); otherwise tipped up to the face (him,
+        /// looking at it). `scale`: the body's (Maya 0.58).</summary>
+        static HandProp WalkieInHand(Transform walkie, ClipPlayer body, Transform hand, float scale, bool showFront)
+        {
+            if (walkie == null || body == null || hand == null) return null;
+            bool left = hand == body.Bone("hand.L");
+            var fingers = body.Bone(left ? "fingers.L" : "fingers.R");
+            var rig = PuppetRig.On(body);
+            Transform hips = body.Bone("hips"), chest = body.Bone("chest"), head = body.Bone("head");
+            return HandProp.Hold(walkie, hand, fingers, HandProp.WalkieGrip, () =>
+            {
+                var f = rig.Forward;
+                var root = body.transform.position;
+                var mouth = MouthOf(body, f, scale);
+                var palm = fingers != null ? Vector3.Lerp(hand.position, fingers.position, 0.55f) : hand.position;
+                return HandProp.WalkieAim(palm, f, mouth, hips != null ? hips.position : root + Vector3.up * 0.7f * scale,
+                    chest != null ? chest.position : root + Vector3.up * 0.95f * scale, scale, showFront);
+            });
+        }
+
+        /// <summary>The front of the face where a mouth would be: the "Mouth" marker FighterFactory puts on the head ball
+        /// (on its surface, below the eyes); without it, a guess out in front of the head.</summary>
+        static Vector3 MouthOf(ClipPlayer body, Vector3 forward, float scale)
+        {
+            var head = body != null ? body.Bone("head") : null;
+            var m = head != null ? head.Find("Mouth") : null;
+            if (m != null) return m.position;
+            var hp = head != null ? head.position : (body != null ? body.transform.position : Vector3.zero) + Vector3.up * 1.2f * scale;
+            return hp + Vector3.up * 0.12f * scale + forward * 0.3f * scale;
+        }
+
+        /// <summary>Where a hand (its wrist: the IK's target) goes to talk into the walkie it holds: the walkie upright
+        /// just in front of the face, its speaker (above the fist) at the mouth, its front 1 cm off it. In the walkie's own
+        /// sizes (it is real-size in every hand).</summary>
+        static Vector3 WalkieTalkHand(Vector3 mouth, Vector3 forward) => mouth + forward * 0.02f + Vector3.down * 0.06f;
+
         /// <summary>A prop's FBX in the walkie's frame, whatever axes the import gave it (as StoryBuilder.AlignAxes
         /// does for the sets): its Mark_X/Y/Z empties say where Blender's axes went; Blender (x, y, z) is the
         /// prop's (x, z, y).</summary>

@@ -803,7 +803,9 @@ namespace ProjectInk
 
         IEnumerator Dawn()
         {
-            // the storm goes over: the rain thins and stops, the sky comes up
+            // the storm goes over: the rain thins and stops, the sky comes up. The sword is put down: he picks up the
+            // book, takes her hand and walks out with nothing in his but his walkie
+            hero.CineArm(FightStyle.Fists);
             storm = false;
             if (rainPs != null) rainPs.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             Sound.Ambience(0.25f, 0.25f, 22000f);
