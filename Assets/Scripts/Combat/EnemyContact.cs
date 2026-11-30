@@ -126,7 +126,12 @@ namespace ProjectInk
             getupClip = faceDown ? "getup_face" : "getup";
             getupSpeed = faceDown ? 1.7f : 1f;
             string lieClip = faceDown ? "prone" : "lie";
-            if (body.Has(lieClip)) body.Play(lieClip, body.Has("plum_knee_v") ? 0.12f : 0f);     // the V4 landings blend into it
+            // the V4 landings end exactly on lie / prone's first frame, where the shift has just put him: played out,
+            // a cut (a blend would show the last frame a shift further on, then slide it back); cut short, a blend
+            bool v4 = body.Has("plum_knee_v");
+            var landing = body.Current;
+            bool landed = landing != null && !landing.loop && body.Time >= landing.Length - 1f / 30f;
+            if (body.Has(lieClip)) body.Play(lieClip, v4 && !landed ? 0.12f : 0f, true, 1f, v4 && landed);
         }
 
         /// <summary>His punch knocked aside: head back, then out on his feet.</summary>

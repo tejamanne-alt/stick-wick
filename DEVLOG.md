@@ -2661,3 +2661,14 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     last frame a shift further on, then slides it back; it should cut when the landing clip has played out.
   - **Not yet seen in play:** checked in Blender only (per-frame floor numbers from the exported FBX, the contact
     check, the two sheets).
+- **The landings, handed over cleanly** (the code side of the floor pass).
+  - `EnemyContact.LandThrown`: a V4 landing that has played out now cuts straight to lie or prone, whose first frame it
+    ends on exactly (at its end shift). A landing cut short still blends. Before, the 0.12 s blend after the root moved
+    showed the last frame a shift further on, then slid it back.
+  - The katana's cut-downs (`HeroKatanaV4.LayDown`) wait for the fall to play out instead of a fixed 1.5 s (the clips
+    are 1.533 s). `cut_down_back` now lands him on his back; it used to flip him into prone in 0.15 s.
+  - The boss's finish (ArenaFinish) cuts from cut_down into prone the same way.
+  - **Left for the second pass:**
+    - EndClinch landing a man mid-throw: wait for his clip, then land him.
+    - A man killed while held (ReleaseHeld/At) blends into lie.
+    - The hero's own end shifts into idle (EndTraverse) jump and slide back.

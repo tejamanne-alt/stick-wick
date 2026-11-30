@@ -311,15 +311,23 @@ namespace ProjectInk
             if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(pts, bl ?? katanaLabel ?? (edgeClean ? "CLEAN CUT" : "CUT DOWN"));
             if (breath >= 2) Haptics.Vibrate();
             if (edgeClean) Tell("cut_clean");
-            StartCoroutine(LayDown(e, 1.5f));
+            StartCoroutine(LayDown(e, 2.5f));
         }
 
-        IEnumerator LayDown(Enemy e, float after)
+        /// <summary>Down on the floor once his fall has played out (its last frame is prone's, or lie's for cut_down_back,
+        /// a shift on: LandThrown cuts to it), or after `latest` seconds whatever happens.</summary>
+        IEnumerator LayDown(Enemy e, float latest)
         {
-            yield return new WaitForSeconds(after);
+            var fall = e != null && e.body != null ? e.body.Current : null;
+            for (float t = 0f; t < latest; t += Time.deltaTime)
+            {
+                if (e == null || !e.Held) yield break;
+                if (fall == null || e.body.Current != fall || e.body.Finished) break;
+                yield return null;
+            }
             if (e == null || !e.Held) yield break;
-            float sh = e.body != null && e.body.Current != null ? e.body.Current.endShift : 0f;
-            e.LandThrown(sh, true);
+            float sh = e.body.Current != null ? e.body.Current.endShift : 0f;
+            e.LandThrown(sh, e.body.CurrentName != "cut_down_back");                // (a rising cut: on his back)
         }
 
         void Clash(Vector3 at, bool perfect)
@@ -475,7 +483,7 @@ namespace ProjectInk
                 e.HeldDamage(e.Health + 1f);
                 Sound.Play(Sfx.SwordHit, 1f, e.Chest);
                 if (InkFx.Instance != null) InkFx.Instance.Splash(e.Chest, Vector3.up, 14, e.InkColor);
-                StartCoroutine(LayDown(e, 1.5f));
+                StartCoroutine(LayDown(e, 2.5f));
             }
         }
 

@@ -411,7 +411,9 @@ namespace ProjectInk
             var p = b.transform.position;
             p.x += b.Facing * sh;
             b.PuppetPose(new Vector3(p.x, y0, 0f));
-            b.PuppetPlay(b.body.Has("prone") ? "prone" : "knockdown", 0.12f);
+            // cut_down ends exactly on prone's first frame where its shift has just put him: played out, a cut
+            if (e != null && e.name == "cut_down" && b.body.Finished && b.body.Has("prone")) b.body.Play("prone", 0f, true, 1f, true);
+            else b.PuppetPlay(b.body.Has("prone") ? "prone" : "knockdown", 0.12f);
             var at = new Vector3(p.x, y0, 0f);
             if (fx != null) { fx.Burst(at + Vector3.up * 0.05f, 1.6f); fx.Stain(at, b.InkColor, 2.2f, false); }
             Sound.Play(Sfx.BodyFall, 1f, at, 0.75f);
