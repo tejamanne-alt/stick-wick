@@ -46,7 +46,7 @@ namespace ProjectInk
             Enemy.RageFear = false;
             WaveDirector.ArenaMode = true;
             WaveDirector.StoryBoss = true;                         // the bosses' entrances and ends are the arena's
-            Enemy.StoryFinale = ArenaBossFinale;
+            Enemy.StoryFinale = EndIt(ArenaBossFinale);                       // END IT first (EndIt.cs)
             ArenaCine.Reset();
             if (cam != null) cam.FightFraming(true);              // every man in the fight in the shot, big enough to read
             ArenaCine.Hero = hero;

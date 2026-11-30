@@ -332,7 +332,7 @@ namespace ProjectInk
             voss.SetFacing(-1);
             hero.CinePose(Roof(152.5f));
             hero.SetFacing(1);
-            Enemy.StoryFinale = (e, hit) => { if (vossStage < 5) vossStage = 5; };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (vossStage < 5) vossStage = 5; });
             // the cane's blade comes out: the stance he taught him
             voss.KatanaBoss = true;
             voss.ShowCaneBlade(true);

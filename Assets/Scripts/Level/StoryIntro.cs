@@ -1024,6 +1024,7 @@ namespace ProjectInk
             }
             ForemanGUI(w, h);
             if (chapter == 2) BankGUI(w, h);
+            EndItGUI(w, h);                                 // a broken boss: END IT · TAP (EndIt.cs)
             if (phase == Phase.Arena) { ArenaGUI(w, h); GUI.matrix = Matrix4x4.identity; return; }
             if (chapter == 3) StreetGUI(w, h);
             if (chapter == 4) HomeGUI(w, h);

@@ -2785,3 +2785,14 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     for a sure swipe starts further back instead of running into it).
   - **Checked:** `tools/ui_audit/run.sh` on 16:9, 18:9, 19.5:9, 20:9, 21:9, 16:10 and 4:3 (now with the WATCH corners,
     mark and words): clean. Compiles; not yet played.
+- **END IT: every boss's last moment is the player's** (story and fight mode; `Level/EndIt.cs`).
+  - **The moment:** when a boss's health runs out (`Enemy.FinalBlow` holds him at the last of it, staggering), time
+    drops to 0.08×, the edges darken and a heartbeat plays. A red ring pulses on him with **END IT · TAP**.
+  - **The tap:** for 0.4 s nothing counts, so the punch being mashed when he broke doesn't fire it. Then one tap
+    anywhere plays his finish; with no tap for 3 s it plays by itself.
+  - **Meanwhile:** nothing else the player does lands, and nothing touches the hero. A tap on pause or ? is a button,
+    not the tap, and the clock stops while paused.
+  - **Wiring:** every `Enemy.StoryFinale` is wrapped in `EndIt(...)`, so the moment comes first in fight mode's
+    finish (ArenaFinish) and in each chapter's own boss ending: the Foreman, the Driver, the Cleaner, the Handler,
+    the Warden (fortress and Kessel) and Voss.
+  - **Next:** each boss gets his own signature finisher behind it, starting with the Foreman's.

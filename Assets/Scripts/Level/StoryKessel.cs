@@ -752,7 +752,7 @@ namespace ProjectInk
             warden.SetFacing(-1);
             warden.PuppetPlay("sentry", 0f);                                // the man who kept the door, on his post (not a fighter's guard yet)
             wardenStage = 0;
-            Enemy.StoryFinale = (e, hit) => { if (wardenStage < 5) wardenStage = 5; };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (wardenStage < 5) wardenStage = 5; });
             yield return Cut(3.6f, u => CineCam.LateralReveal(new Vector3(kx0 + 0.6f, 17.6f, -1.6f), new Vector3(kx0 + 4f, 17.8f, -2.4f), new Vector3(640f, 17f, 2f), u, 46f), 0.02f);
             Dress(warden.body, Look.Warden);
             Say("THE WARDEN", "Twenty years I kept his door. Boss says whoever brings the book gets the chair.", 3.6f, HeadOf(warden));

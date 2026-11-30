@@ -514,7 +514,7 @@ namespace ProjectInk
             handler.Puppet();
             handler.PuppetPose(at);
             handler.SetFacing(-1);
-            Enemy.StoryFinale = (e, hit) => { if (handlerStage < 5) handlerStage = 5; };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (handlerStage < 5) handlerStage = 5; });
         }
 
         IEnumerator HandlerArrives()

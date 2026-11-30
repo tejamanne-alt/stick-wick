@@ -410,7 +410,7 @@ namespace ProjectInk
             driver.Puppet();
             driver.PuppetPose(at);
             driver.SetFacing(-1);
-            Enemy.StoryFinale = (e, hit) => { if (driverStage < 5) { driverStage = 5; StartCoroutine(DriverFinale(e)); } };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (driverStage < 5) { driverStage = 5; StartCoroutine(DriverFinale(e)); } });
         }
 
         IEnumerator DriverArrives(bool cut)

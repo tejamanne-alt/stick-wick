@@ -66,7 +66,7 @@ namespace ProjectInk
             DriverClear();                                   // (nothing of a last time left: flags, the car, a body)
             var park = new Vector3(StreetPlan.DriverCarX, 0f, StreetPlan.DriverCarZ);
             SpawnDriver(park + DvDoor);
-            Enemy.StoryFinale = ArenaBossFinale;             // SpawnDriver gives his last blow to the story's finale: it's the arena's
+            Enemy.StoryFinale = EndIt(ArenaBossFinale);             // SpawnDriver gives his last blow to the story's finale: it's the arena's
             if (driver == null) return null;
             driver.SetMaxHealth(driver.maxHealth * Mathf.Max(0.2f, strength));      // the story's (0.85 of a brute's), as the round makes him
             dvBody = driver.gameObject;

@@ -446,7 +446,7 @@ namespace ProjectInk
             warden.PuppetPose(new Vector3(153.5f, FortressPlan.Up, 2.6f));
             warden.SetFacing(-1);
             warden.PuppetPlay("idle", 0f);
-            Enemy.StoryFinale = (e, hit) => { if (wardenStage < 5) wardenStage = 5; };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (wardenStage < 5) wardenStage = 5; });
             // (a) a lateral reveal down the hall: the table, the fire, the chandeliers
             yield return Cut(3.6f, u => CineCam.LateralReveal(new Vector3(FortressPlan.HallX0 + 0.6f, FortressPlan.Up + 2.2f, -1.6f), new Vector3(FortressPlan.HallX0 + 4f, FortressPlan.Up + 2.4f, -2.4f), new Vector3(150f, FortressPlan.Up + 1.6f, 2f), u, 46f), 0.02f);
             // (b) a slow dolly in on the far end: the man at the head of the table

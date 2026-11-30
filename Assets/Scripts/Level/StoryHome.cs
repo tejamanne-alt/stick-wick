@@ -653,7 +653,7 @@ namespace ProjectInk
             cleaner.Puppet();
             cleaner.PuppetPose(at);
             cleaner.SetFacing(-1);
-            Enemy.StoryFinale = (e, hit) => { if (cleanerStage < 5) { cleanerStage = 5; } };
+            Enemy.StoryFinale = EndIt((e, hit) => { if (cleanerStage < 5) { cleanerStage = 5; } });
         }
 
         IEnumerator CleanerArrives()

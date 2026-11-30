@@ -169,7 +169,7 @@ namespace ProjectInk
             fmTickedFrame = -1;
             Sound.Play(Sfx.Riser, 0.7f);
             Sound.Play(Sfx.Chain, 0.9f, new Vector3(HookX, 6f, 0f));
-            Enemy.StoryFinale = ArenaBossFinale;                               // his last blow is the arena's
+            Enemy.StoryFinale = EndIt(ArenaBossFinale);                               // his last blow is the arena's
             FmTryLock(false);
             return e;
         }
