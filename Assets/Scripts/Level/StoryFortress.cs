@@ -61,6 +61,20 @@ namespace ProjectInk
         readonly List<Transform> chandeliers = new List<Transform>();
         float nextChandelier;
         Enemy towerMan, towerGirl;
+        Transform towerWalkie;
+
+        /// <summary>The girl on the tower lifts her walkie to her mouth to talk into it (her right arm reached so its
+        /// speaker is at her lips), or lets it down to the clip again.</summary>
+        void TowerGirlTalks(bool on)
+        {
+            if (towerGirl == null || towerGirl.body == null) return;
+            var rig = PuppetRig.On(towerGirl.body);
+            if (rig == null) return;
+            if (!on) { rig.R.Off(3f); return; }
+            var body = towerGirl.body;
+            float s = towerGirl.transform.localScale.y;
+            rig.R.To(() => WalkieTalkHand(MouthOf(body, rig.Forward, s), rig.Forward), () => ElbowOut(rig, rig.R, 0.4f), 4f);
+        }
         /// <summary>The hall's floor (the chandeliers fall to it): the old hall, or Kessel Hill v3's great hall.</summary>
         float hallFloorY = FortressPlan.Up;
 
@@ -657,6 +671,15 @@ namespace ProjectInk
                     towerGirl.PuppetPose(gal + new Vector3(-0.5f, 0.45f, -0.1f));
                     towerGirl.SetFacing(-1);
                     towerGirl.PuppetPlay(towerGirl.body.Has("struggle") ? "struggle" : "idle_loose", 0f);
+                    // she has her walkie (it is her voice on his): in her right hand, its screen out, the battery pip lit
+                    if (towerWalkie != null) Destroy(towerWalkie.gameObject);
+                    var gh = towerGirl.body.Bone("hand.R");
+                    if (gh != null)
+                    {
+                        towerWalkie = MakeWalkie("TowerWalkie");
+                        WalkieInHand(towerWalkie, towerGirl.body, gh, towerGirl.transform.localScale.y, true);
+                        WalkiePip(towerWalkie, 0.011f);
+                    }
                 }
             }
             // where the hall's end left him (on the stair's first step), turned to the tower; standing, not in his guard
@@ -674,12 +697,15 @@ namespace ProjectInk
             yield return Cut(2.6f, u => CineCam.DollyZoom(gal + Vector3.up * 0.9f, u, 18f, 8f, 3.4f), 0.02f);
             // (c2) the walkie in his pocket clicks on: she sees him
             Sound.Play(Sfx.Static, 0.6f, hero.Chest, 1.6f);
-            HoldWalkie(true);
+            HoldWalkie(true);                                                          // (the katana, if he has it, put away for the beat)
             if (hero.body.Has("talk_walkie")) hero.body.Play("talk_walkie", 0.2f);   // the walkie up at his mouth, not held out in a guard
+            WalkieUp(true, 3f);
+            TowerGirlTalks(true);                                                      // and hers, up there, at hers
             Walkie("Papa! I see you! You're tiny!", 2.6f);
             yield return Cut(2.8f, u => Static(HeroHead() + new Vector3(0.45f, -0.12f, -0.6f), HeroHead() + Vector3.down * 0.1f, 28f), 0.015f);
             Walkie("The cane man is taking me up to the roof.", 2.8f);
             yield return Cut(3.0f, u => Static(gal + new Vector3(-2.6f, -1.4f, -3.4f), gal + Vector3.up * 1.0f, 30f), 0.03f);
+            TowerGirlTalks(false);
             Say("YOU", "I see you too. I'm coming up. Over.", 2.6f);
             yield return Cut(2.8f, u => Static(HeroHead() + new Vector3(0.45f, -0.12f, -0.6f), HeroHead() + Vector3.down * 0.1f, 28f), 0.015f);
             HoldWalkie(false);
@@ -697,6 +723,7 @@ namespace ProjectInk
                 u => { if (u > 0.4f && u - StoryDt / 4f <= 0.4f) Strike(1f, 0.4f); });
             if (towerMan != null) towerMan.gameObject.SetActive(false);
             if (towerGirl != null) towerGirl.gameObject.SetActive(false);
+            if (towerWalkie != null) { Destroy(towerWalkie.gameObject); towerWalkie = null; }     // (HandProp unparented it: it goes with her)
         }
 
         // ================================================================ on screen

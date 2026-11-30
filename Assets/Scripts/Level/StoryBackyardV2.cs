@@ -73,6 +73,19 @@ namespace ProjectInk
                 Disc(new Vector2(0.07f, 0.09f), new Vector2(0.1f, 0.08f));
                 Disc(new Vector2(-0.16f, -0.04f), new Vector2(0.1f, 0.36f));               // the shoulders (inside the glow: it ends 0.21 down)
                 Disc(new Vector2(0.04f, 0.2f), new Vector2(0.07f, 0.06f));                 // her hand on the glass
+                // her walkie up by her face, in the same ink: the real model, its front to the glass and pressed flat
+                // like the discs, so its outline (the antenna, its ball tip, the knobs) reads against the glow
+                var vwk = MakeWalkie("VanMayaWalkie");
+                foreach (var r in vwk.GetComponentsInChildren<Renderer>(true))
+                {
+                    var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+                    for (int i = 0; i < mats.Length; i++) mats[i] = ink;
+                    r.sharedMaterials = mats;
+                }
+                vwk.SetParent(shape, false);
+                vwk.localPosition = new Vector3(0f, -0.06f, 0.085f);
+                vwk.localRotation = Quaternion.Euler(0f, 90f, 0f);                     // its front (-z) out of the window (-x)
+                vwk.localScale = new Vector3(1f, 1f, 0.15f);
                 shape.SetParent(vanMaya.transform, true);
                 vanMaya.gameObject.SetActive(false);
             }
@@ -104,19 +117,96 @@ namespace ProjectInk
             return new Vector3(x - 2.45f, 1.35f, z);
         }
 
+        /// <summary>His walkie (Maya's, from her shelf) in his right hand, or put away. One object, made once, held as
+        /// every walkie is held (WalkieInHand: placed in the palm after the clip and the arm IK each frame, real size,
+        /// turned by where the hand is: at his side, before his chest, or at his mouth). Whatever weapon that hand holds
+        /// is put away for the beat (the katana's grip and the walkie can't share a fist) and comes back with it. Its
+        /// screen lights while her voice comes through. Put away, it is let down first (WalkieUp(false)).</summary>
         void HoldWalkie(bool on)
         {
-            if (on && heldWalkie == null && hero.body != null)
+            if (hero == null || hero.body == null) return;
+            if (!on)
             {
-                var hand = hero.body.Bone("hand.R");
-                if (hand == null) return;
-                heldWalkie = MakeWalkie("HisWalkie");
-                heldWalkie.SetParent(hand, false);
-                heldWalkie.localPosition = new Vector3(0f, 0.02f, 0f);
-                heldWalkie.localScale = Vector3.one * 1.1f;
+                WalkieUp(false);
+                if (heldWalkie != null) heldWalkie.gameObject.SetActive(false);
+                if (heldWeaponsHidden) { heldWeaponsHidden = false; ShowHeldWeapons(true); }
+                heldLcdDying = -1f;
+                return;
             }
-            if (heldWalkie != null) heldWalkie.gameObject.SetActive(on);
+            var hand = hero.body.Bone("hand.R");
+            if (hand == null) return;
+            if (heldWalkie == null)
+            {
+                heldWalkie = MakeWalkie("HisWalkie");
+                heldLcd = WalkieBacklight(heldWalkie);
+            }
+            if (!heldWeaponsHidden) { heldWeaponsHidden = true; ShowHeldWeapons(false); }
+            heldWalkie.gameObject.SetActive(true);
+            WalkieInHand(heldWalkie, hero.body, hand, 1f, false);            // (a fresh Hold: no turn eased from a stale pose)
+            if (heldTick == null) heldTick = StartCoroutine(HeldWalkieTick());
         }
+
+        bool heldWeaponsHidden;
+        Transform heldLcd;
+        Coroutine heldTick;
+        /// <summary>When the signal began to die (LoseHer): the held walkie's screen flickers out over it. -1: not dying.</summary>
+        float heldLcdDying = -1f;
+
+        /// <summary>Hide (or bring back, as his style has it) what HeroController hangs on his right hand.</summary>
+        void ShowHeldWeapons(bool on)
+        {
+            if (hero == null) return;
+            var s = hero.Style;
+            if (hero.sword != null) hero.sword.SetActive(on && s == FightStyle.Sword);
+            if (hero.pistol != null) hero.pistol.SetActive(on && s == FightStyle.Gun);
+            if (hero.knife != null) hero.knife.SetActive(on && s == FightStyle.Knife);
+            if (hero.pipe != null) hero.pipe.SetActive(on && s == FightStyle.Pipe);
+        }
+
+        /// <summary>The held walkie's screen, lit while her voice comes through (as the seat walkie's is in the car);
+        /// as the signal dies, flickering, then dark.</summary>
+        IEnumerator HeldWalkieTick()
+        {
+            while (heldWalkie != null)
+            {
+                if (heldLcd != null && heldWalkie.gameObject.activeSelf)
+                {
+                    bool lit = Time.unscaledTime < walkieRxUntil;
+                    if (lit && heldLcdDying >= 0f)
+                    {
+                        float k = Mathf.Clamp01((Time.unscaledTime - heldLcdDying) / 2.2f);
+                        lit = Mathf.PerlinNoise(Time.unscaledTime * 17f, 0.3f) > 0.3f + 0.7f * k;
+                    }
+                    heldLcd.gameObject.SetActive(lit);
+                }
+                yield return null;
+            }
+            heldTick = null;
+        }
+
+        /// <summary>His walkie hand up, the speaker at his lips (PuppetRig: the right arm reached to WalkieTalkHand
+        /// over whatever clip plays, so it is the same hold in any pose), or let down to the clip again.</summary>
+        void WalkieUp(bool on, float rate = 4f)
+        {
+            if (hero == null || hero.body == null) return;
+            var rig = PuppetRig.On(hero.body);
+            if (rig == null) return;
+            if (!on) { if (rig.R.want > 0f) rig.R.Off(rate); return; }
+            var body = hero.body;
+            rig.R.To(() => WalkieTalkHand(MouthOf(body, rig.Forward, 1f), rig.Forward), () => ElbowOut(rig, rig.R, 0.5f), rate);
+        }
+
+        /// <summary>An arm's pole for the reach: the elbow down and out on its own side (the shoulder's side of the
+        /// chest, whichever way the body faces).</summary>
+        static Vector3 ElbowOut(PuppetRig rig, PuppetRig.Arm arm, float outward)
+        {
+            var side = arm.upper != null && rig.Chest != null ? arm.upper.position - rig.Chest.position : Vector3.zero;
+            side.y = 0f;
+            return Vector3.down + (side.sqrMagnitude > 1e-6f ? side.normalized : Vector3.zero) * outward;
+        }
+
+        /// <summary>No one left to fight him (an answer on the walkie waits for that).</summary>
+        static bool NobodyFighting() => !Enemy.All.Exists(e => e != null && e.Alive && e.Targetable);
 
         // ---------------------------------------------------------------- her story
 
@@ -160,8 +250,12 @@ namespace ProjectInk
             {
                 Walkie("There's lots of shouting. Is that you?", 2.6f);
                 yield return RealWait(2.8f);
+                // nobody near: he stops and answers her into the walkie; mid-fight, from his coat, his hands kept free
+                bool up = NobodyFighting() && hero.Free;
+                if (up) { hero.CineLock(); HoldWalkie(true); WalkieUp(true); }
                 Say("YOU", "Close your eyes and count to three, like the hopscotch. When you open them, I'll be closer.", 4.2f);
                 yield return RealWait(4.4f);
+                if (up) { HoldWalkie(false); hero.CineRelease(); }
                 Walkie("One... two... three.", 2.4f);
             }
             else if (z == 1)
@@ -170,22 +264,33 @@ namespace ProjectInk
                 yield return RealWait(2.8f);
                 // he can't answer her: the player decides how. He stops walking to answer (the question never
                 // sits over the next fight, and nobody comes at him while he's choosing).
-                while (Enemy.All.Exists(e => e != null && e.Alive && e.Targetable)) yield return null;   // never mid-fight
+                while (!NobodyFighting()) yield return null;   // never mid-fight
                 hero.CineLock();
+                HoldWalkie(true);                               // out of his coat, in his hand while he decides
                 yield return ChooseFrom("\"Not yet, sweetheart.\"", "(say nothing)");
-                hero.CineRelease();
                 if (chosen == 0)
                 {
+                    WalkieUp(true);
                     Say("YOU", "Not yet, sweetheart.", 2.0f);
                     yield return RealWait(2.2f);
+                    WalkieUp(false);
+                    HoldWalkie(false);
+                    hero.CineRelease();
                     Walkie("Okay. She'll be worried.", 2.2f);
                 }
                 else
                 {
+                    // he says nothing and walks on, the walkie back in his coat; she asks again and he answers it
+                    HoldWalkie(false);
+                    hero.CineRelease();
                     yield return RealWait(1.6f);
                     Walkie("...Papa?", 1.6f);
                     yield return RealWait(1.8f);
+                    bool up = NobodyFighting() && hero.Free;
+                    if (up) { hero.CineLock(); HoldWalkie(true); WalkieUp(true); }
                     Say("YOU", "Later. I'll tell you later.", 2.2f);
+                    yield return RealWait(2.3f);
+                    if (up) { HoldWalkie(false); hero.CineRelease(); }
                 }
             }
             else if (z == 2)
@@ -247,15 +352,21 @@ namespace ProjectInk
             // he almost touches it... and it's gone up the hill road. He stands there, out of breath (no guard: nobody to fight)
             hero.body.Play(hero.body.Has("idle_alone") ? "idle_alone" : hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
             Sound.Play(Sfx.Breath, 1f, hero.Chest, 0.85f);
+            // the walkie up to his face as her signal dies: its screen flickers out with the static
+            HoldWalkie(true);
+            WalkieUp(true, 3f);
             Walkie("Papa... I can't... hear y—", 2.4f);
+            heldLcdDying = Time.unscaledTime;
             Sound.Play(Sfx.Static, 0.8f, null, 0.9f);
             yield return HoldFor(2.6f, () => { drive(); Cine(new CineCam.Shot(HeroHead() + new Vector3(-1.2f, 0.4f, -2.2f), VanWindow(), 22f)); });
             Sound.MusicStop(0.5f);
             if (van != null) van.gameObject.SetActive(false);
             if (vanMaya != null) vanMaya.gameObject.SetActive(false);
             yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(1.0f, -0.1f, -1.2f), HeroHead(), 30f)));
+            WalkieUp(false, 1.5f);                                  // the dead walkie let down to his side
             Say("YOU", "...Maya.", 2.0f);
             yield return Hold(2.2f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.8f, -0.1f, -1.0f), HeroHead(), 28f)));
+            HoldWalkie(false);
         }
 
         // ---------------------------------------------------------------- on screen
