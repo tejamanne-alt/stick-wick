@@ -35,6 +35,7 @@ PROPS = os.path.join(ROOT, "Assets", "Resources", "Story", "Props")
 LEVEL = os.path.join(ROOT, "Assets", "Scripts", "Level")
 OUT = os.path.join(ROOT, "docs", "previews", "road")
 TMP = os.environ.get("ROAD_SHOTS_TMP", "/tmp/road_shots")
+REACH = True                        # the talking hand reached to the mouth (StoryIntro.WalkieUp); --clip-hand: the clip alone
 W, H = 780, 360                     # 19.5:9
 BAR = 92.0 / 720.0                  # the story's letterbox, a fraction of the height (top and bottom)
 
@@ -361,6 +362,109 @@ def beam_mesh(name, length, w0, w1, m, planes=2):
     return obs
 
 
+# ---------------------------------------------------------------- the walkie (other stills import these)
+
+def load_walkie(name, before=False):
+    """Maya's walkie as the game shows it (StoryControls.MakeWalkie): Walkie.fbx with its bake, unlit (one emission
+    material: a Principled one renders near black in these emission-only stills), the Mark_* empties dropped.
+    Returns a root empty in the walkie's frame: its base at the origin, +Z up (to the antenna), its front (speaker,
+    screen) -Y, the antenna to +X, real size (60 x 130 x 35 mm). Placed with mat_b (Unity coordinates), or parented.
+    `before`, or no model: the old four-primitive stand-in."""
+    fbx = os.path.join(PROPS, "Walkie.fbx")
+    if before or not os.path.exists(fbx):
+        return old_walkie(name)
+    was = set(bpy.context.scene.objects)
+    bpy.ops.import_scene.fbx(filepath=fbx)
+    new = [o for o in bpy.context.scene.objects if o not in was]
+    mesh = next(o for o in new if o.type == "MESH")
+    for o in new:
+        if o is not mesh:
+            bpy.data.objects.remove(o)
+    m = bpy.data.materials.get("WalkieTex") or unlit("WalkieTex", img=tex(os.path.join(PROPS, "Walkie.png")), color=(0.8, 0.8, 0.8))
+    mesh.data.materials.clear()
+    mesh.data.materials.append(m)
+    mesh.name = name
+    root = bpy.data.objects.new(name + "Root", None)
+    bpy.context.scene.collection.objects.link(root)
+    mesh.parent = root
+    mesh.matrix_parent_inverse = Matrix.Identity(4)
+    mesh.location = (0, 0, 0)
+    return root
+
+
+def old_walkie(name):
+    """StoryControls.MakeWalkie as it was: a cube body, a cylinder antenna, two dark cubes."""
+    root = bpy.data.objects.new(name + "Root", None)
+    bpy.context.scene.collection.objects.link(root)
+    body = unlit("OldBody", color=(0.82, 0.82, 0.8))
+    dark = unlit("OldDark", color=(0.08, 0.08, 0.09))
+    for prim, at, s, m in (("cube", (0, 0.07, 0), (0.06, 0.13, 0.035), body), ("cyl", (0.018, 0.17, 0), (0.008, 0.05, 0.008), dark),
+                           ("cube", (0, 0.09, -0.019), (0.042, 0.04, 0.004), dark), ("cube", (0, 0.035, -0.019), (0.02, 0.02, 0.004), dark)):
+        if prim == "cube":
+            bpy.ops.mesh.primitive_cube_add(size=1.0)
+            o = bpy.context.active_object
+            o.scale = B(s)
+        else:
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=2.0, vertices=16)
+            o = bpy.context.active_object
+            o.scale = (s[0], s[2], s[1])
+        o.location = B(at)
+        o.data.materials.append(m)
+        o.parent = root
+    return root
+
+
+# HandProp (Assets/Scripts/Core/HandProp.cs), in Unity coordinates: the walkie's grip in the palm and its three holds
+
+WALKIE_GRIP = Vector((0.0, 0.05, 0.0))          # HandProp.WalkieGrip: the lower half of its body in the fist
+WALKIE_LED = Vector((-0.017, 0.1225, -0.0172))  # StoryControls.WalkieLedPos
+UP_U = Vector((0, 1, 0))
+
+
+def _smooth01(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def _inv_lerp(a, b, v):
+    return 0.0 if a == b else max(0.0, min(1.0, (v - a) / (b - a)))
+
+
+def _slerp(a, b, t):
+    return a.to_quaternion().slerp(b.to_quaternion(), max(0.0, min(1.0, t))).to_matrix()
+
+
+def walkie_at_side(f, out):
+    return look_u(-(out + UP_U * 0.25), f * 0.75 + UP_U * 0.65)
+
+
+def walkie_at_chest(f):
+    return look_u(f * 0.5 - UP_U * 0.85, f)
+
+
+def walkie_at_mouth(f):
+    return look_u(f - UP_U * 0.25, UP_U + f * 0.2)
+
+
+def walkie_aim(palm, f, mouth, hips, chest, scale=1.0, show_front=False):
+    """HandProp.WalkieAim: at the side, before the chest, or up at the mouth, by where the palm is."""
+    f = Vector((f.x, 0, f.z))
+    f = f.normalized() if f.length > 1e-3 else Vector((1, 0, 0))
+    talk = 1.0 - _smooth01(_inv_lerp(0.1 * scale, 0.28 * scale, (palm - mouth).length))
+    up = _smooth01(_inv_lerp(hips.y, chest.y, palm.y))
+    out = palm - chest
+    out.y = 0
+    out -= out.dot(f) * f
+    out = out.normalized() if out.length > 1e-3 else UP_U.cross(f)
+    held = look_u(-(f + UP_U * 0.45), UP_U) if show_front else walkie_at_chest(f)
+    return _slerp(_slerp(walkie_at_side(f, out), held, up), walkie_at_mouth(f), talk)
+
+
+def walkie_talk_hand(mouth, f):
+    """StoryControls.WalkieTalkHand: the wrist's target to talk into the walkie (its speaker at the lips)."""
+    return mouth + f * 0.02 + Vector((0, -0.06, 0))
+
+
 # ---------------------------------------------------------------- the scene
 
 class Scene:
@@ -544,17 +648,26 @@ class Scene:
             f += db["toes." + s].head_local - db["foot." + s].head_local
         f.z = 0
         self.cal = Matrix.Rotation(math.atan2(-f.y, f.x), 4, "Z")
-        # his eyes (FighterFactory.BuildEyes): two white ellipsoids on the head's front, parented to the head
+        # his eyes (FighterFactory.BuildEyes): two white ellipsoids on the head's front, parented to the head, on the
+        # head ball as FighterFactory.HeadBall measures it on the mesh in the rest pose; and the "Mouth" marker below
+        # them on the ball's front (where a walkie is talked into: StoryControls.MouthOf)
         self.hero_root.matrix_world = self.cal
+        self.arm.animation_data.action = None
+        for pb in self.arm.pose.bones:
+            pb.location, pb.rotation_quaternion, pb.rotation_euler, pb.scale = (0, 0, 0), (1, 0, 0, 0), (0, 0, 0), (1, 1, 1)
         bpy.context.view_layer.update()
         eye_m = unlit("Eyes", color=(0.97, 0.96, 0.92))
-        hb = self.arm.pose.bones["head"]
-        centre = self.arm.matrix_world @ hb.head + Vector((0, 0, 0.19))
+        centre, radius = self.head_ball()
+        self.head_centre_rest, self.head_radius = centre, radius
         fwd, up = Vector((1, 0, 0)), Vector((0, 0, 1))
         side = Vector((0, 1, 0))
+        self.mouth = bpy.data.objects.new("Mouth", None)
+        bpy.context.scene.collection.objects.link(self.mouth)
+        self.mouth.location = centre + (fwd * 0.9 - up * 0.42).normalized() * radius
+        self.parent_to_bone(self.mouth, "head")
         self.eyes = []
         for sgn in (1, -1):
-            p = centre + (fwd * 0.84 + up * 0.17 + side * 0.52 * sgn).normalized() * 0.2
+            p = centre + (fwd * 0.84 + up * 0.17 + side * 0.52 * sgn).normalized() * radius
             bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=16, ring_count=8, location=p)
             e = bpy.context.active_object
             e.scale = (0.04, 0.04, 0.07)
@@ -620,6 +733,112 @@ class Scene:
         Ru = T3 @ Rb @ S
         return Vector((Mw.translation.x, Mw.translation.z, Mw.translation.y)), Ru
 
+    def head_ball(self):
+        """FighterFactory.HeadBall: the head ball's centre and radius (Blender world) on the skinned mesh as it
+        stands: the vertices within 0.34 m of the old guess (0.19 m over the head bone) and above the bone's base;
+        the radius from its width and depth, the centre that far under its top."""
+        hb = self.arm.pose.bones["head"]
+        hp = self.arm.matrix_world @ hb.head
+        guess = hp + Vector((0, 0, 0.19))
+        dg = bpy.context.evaluated_depsgraph_get()
+        lo, hi, n = Vector((1e9, 1e9, 1e9)), Vector((-1e9, -1e9, -1e9)), 0
+        for o in bpy.context.scene.objects:
+            if o.type != "MESH" or o.parent is not self.arm:
+                continue
+            ev = o.evaluated_get(dg)
+            me = ev.to_mesh()
+            for v in me.vertices:
+                w = ev.matrix_world @ v.co
+                if (w - guess).length > 0.34 or w.z < hp.z - 0.02:
+                    continue
+                lo = Vector((min(lo.x, w.x), min(lo.y, w.y), min(lo.z, w.z)))
+                hi = Vector((max(hi.x, w.x), max(hi.y, w.y), max(hi.z, w.z)))
+                n += 1
+            ev.to_mesh_clear()
+        if n < 24:
+            return guess, 0.2
+        r = ((hi.x - lo.x) + (hi.y - lo.y)) * 0.25
+        if r < 0.1 or r > 0.35:
+            return guess, 0.2
+        return Vector(((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, hi.z - r)), r
+
+    def obj_u(self, o):
+        t = o.matrix_world.translation
+        return Vector((t.x, t.z, t.y))
+
+    def forward_u(self):
+        """PuppetRig.Forward: the way he faces, on the ground (his calibrated +x)."""
+        f = self.hero_root.matrix_world.to_3x3() @ self.cal.to_3x3().inverted() @ Vector((1, 0, 0))
+        f = Vector((f.x, f.z, f.y))
+        f.y = 0
+        return f.normalized()
+
+    def mouth_u(self):
+        return self.obj_u(self.mouth)
+
+    def hold_walkie(self, root, hand="R", show_front=False, scale=1.0):
+        """HandProp.Place for a walkie in his hand (StoryControls.WalkieInHand): its grip in the palm (a little over
+        halfway from the wrist to the knuckles), turned by HandProp.WalkieAim, real size. Returns (base, rotation)."""
+        h, _ = self.bone_world_u("hand." + hand)
+        fg, _ = self.bone_world_u("fingers." + hand) if ("fingers." + hand) in self.arm.pose.bones else (h, None)
+        palm = h.lerp(fg, 0.55)
+        hips, _ = self.bone_world_u("hips")
+        chest, _ = self.bone_world_u("chest")
+        Ru = walkie_aim(palm, self.forward_u(), self.mouth_u(), hips, chest, scale, show_front)
+        base = palm - Ru @ WALKIE_GRIP
+        self.place_walkie(root, base, Ru)
+        return base, Ru
+
+    def _turn_bone(self, name, Ru, pivot_u):
+        """Turn a pose bone (and so its children) by a Unity world rotation about a Unity world point."""
+        pb = self.arm.pose.bones[name]
+        Mw = self.arm.matrix_world @ pb.matrix
+        p = B(pivot_u)
+        Rb = rot_b(Ru).to_4x4()
+        Mw = Matrix.Translation(p) @ Rb @ Matrix.Translation(-p) @ Mw
+        pb.matrix = self.arm.matrix_world.inverted() @ Mw
+        bpy.context.view_layer.update()
+
+    def reach(self, side, target_u, pole_u, w=1.0):
+        """PuppetRig.Solve: the arm pulled to a target with a two-bone reach, the elbow bent towards the pole.
+        (The clip is let go of first, so the pose holds for the render.)"""
+        self.arm.animation_data.action = None
+        bpy.context.view_layer.update()
+        S, _ = self.bone_world_u("upperarm." + side)
+        E, _ = self.bone_world_u("forearm." + side)
+        H, _ = self.bone_world_u("hand." + side)
+        T = Vector(target_u)
+        l1, l2 = (E - S).length, (H - E).length
+        toT = T - S
+        d = max(abs(l1 - l2) + 1e-3, min(toT.length, (l1 + l2) * 0.999))
+        dr = toT.normalized() if toT.length > 1e-4 else Vector((0, -1, 0))
+        pole = Vector(pole_u)
+        perp = pole - pole.dot(dr) * dr
+        if perp.length < 1e-3:
+            perp = dr.cross(Vector((1, 0, 0)))
+        perp.normalize()
+        cosA = max(-1.0, min(1.0, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
+        sinA = math.sqrt(1 - cosA * cosA)
+        E2 = S + dr * (cosA * l1) + perp * (sinA * l1)
+        q1 = _slerp(Matrix.Identity(3), from_to_u(E - S, E2 - S), w)
+        self._turn_bone("upperarm." + side, q1, S)
+        E, _ = self.bone_world_u("forearm." + side)
+        H, _ = self.bone_world_u("hand." + side)
+        T2 = S + dr * d
+        q2 = _slerp(Matrix.Identity(3), from_to_u(H - E, T2 - E), w)
+        self._turn_bone("forearm." + side, q2, E)
+        self.follow_bones()
+
+    def walkie_up(self, side="R"):
+        """StoryIntro.WalkieUp: his walkie hand reached so its speaker is at his lips, the elbow down and out."""
+        f = self.forward_u()
+        sh, _ = self.bone_world_u("upperarm." + side)
+        ch, _ = self.bone_world_u("chest")
+        out = sh - ch
+        out.y = 0
+        out = out.normalized() if out.length > 1e-4 else Vector((0, 0, 0))
+        self.reach(side, walkie_talk_hand(self.mouth_u(), f), Vector((0, -1, 0)) + out * 0.5)
+
     # ---- the walkies: the model (or the old primitives)
     def load_walkies(self):
         self.walkie = self.load_walkie_model("SeatWalkie")
@@ -632,47 +851,10 @@ class Scene:
         self.lcd = None
 
     def load_walkie_model(self, name):
-        fbx = os.path.join(PROPS, "Walkie.fbx")
-        if self.before or not os.path.exists(fbx):
-            return self.old_walkie(name)
-        before = set(bpy.context.scene.objects)
-        bpy.ops.import_scene.fbx(filepath=fbx)
-        new = [o for o in bpy.context.scene.objects if o not in before]
-        mesh = next(o for o in new if o.type == "MESH")
-        for o in new:
-            if o is not mesh:
-                bpy.data.objects.remove(o)
-        m = unlit("WalkieTex", img=tex(os.path.join(PROPS, "Walkie.png")), color=(0.8, 0.8, 0.8))
-        mesh.data.materials.clear()
-        mesh.data.materials.append(m)
-        mesh.name = name
-        root = bpy.data.objects.new(name + "Root", None)
-        bpy.context.scene.collection.objects.link(root)
-        mesh.parent = root
-        mesh.matrix_parent_inverse = Matrix.Identity(4)
-        mesh.location = (0, 0, 0)
-        return root
+        return load_walkie(name, self.before)
 
     def old_walkie(self, name):
-        """StoryControls.MakeWalkie as it was: a cube body, a cylinder antenna, two dark cubes."""
-        root = bpy.data.objects.new(name + "Root", None)
-        bpy.context.scene.collection.objects.link(root)
-        body = unlit("OldBody", color=(0.82, 0.82, 0.8))
-        dark = unlit("OldDark", color=(0.08, 0.08, 0.09))
-        for prim, at, s, m in (("cube", (0, 0.07, 0), (0.06, 0.13, 0.035), body), ("cyl", (0.018, 0.17, 0), (0.008, 0.05, 0.008), dark),
-                               ("cube", (0, 0.09, -0.019), (0.042, 0.04, 0.004), dark), ("cube", (0, 0.035, -0.019), (0.02, 0.02, 0.004), dark)):
-            if prim == "cube":
-                bpy.ops.mesh.primitive_cube_add(size=1.0)
-                o = bpy.context.active_object
-                o.scale = B(s)
-            else:
-                bpy.ops.mesh.primitive_cylinder_add(radius=0.5, depth=2.0, vertices=16)
-                o = bpy.context.active_object
-                o.scale = (s[0], s[2], s[1])
-            o.location = B(at)
-            o.data.materials.append(m)
-            o.parent = root
-        return root
+        return old_walkie(name)
 
     def backlight(self, base_u, Ru, on):
         """StoryControls.WalkieBacklight: a pale wash over the LCD while her voice comes through."""
@@ -1030,24 +1212,25 @@ def render_shot(sc, sid, label, cam, hero, kw, car, u, walked):
         sc.pose_hero("walk", 8, p, Matrix.Identity(3))
     else:
         sc.pose_hero(None, 1, None, None)
-    # the walkies: on the seat while he listens, in his right hand while he talks, gone with him at the end
-    seat_on = hero == "sit"
-    if seat_on:
-        sc.place_walkie(sc.walkie, car.body_world(V("SeatWalkiePos")), bodyR @ euler_u(*V("SeatWalkieEuler")))
-    else:
-        sc.place_walkie(sc.walkie, None, None)
-    if talking:
-        p, Ru = sc.bone_world_u("hand.R")
-        sc.place_walkie(sc.held, p + Ru @ Vector((0, 0.02, 0)), Ru, 1.1)
-    else:
-        sc.place_walkie(sc.held, None, None)
-    # the battery pip; the screen lit while her voice comes through
-    sc.pip.hide_render = not (kw.get("pip") and seat_on)
-    if seat_on:
+    # the one walkie (StoryRoad.SeatHero): on the seat while he listens; in his right hand while he talks, the arm
+    # reached so its speaker is at his lips (WalkieUp; --clip-hand: the clip's hand alone, for comparison); in his
+    # hand at his side as he walks away with it at the end
+    sc.place_walkie(sc.held, None, None)
+    if hero == "sit":
         Rw = bodyR @ euler_u(*V("SeatWalkieEuler"))
         base = car.body_world(V("SeatWalkiePos"))
-        led = Vector((-0.017, 0.1225, -0.0172))
-        M = mat_b(base + Rw @ led, Rw)
+        sc.place_walkie(sc.walkie, base, Rw)
+    elif hero in ("talk", "walk"):
+        if talking and REACH:
+            sc.walkie_up("R")
+        base, Rw = sc.hold_walkie(sc.walkie, "R")
+    else:
+        base, Rw = None, None
+        sc.place_walkie(sc.walkie, None, None)
+    # the battery pip (in its LED, wherever the walkie is); the screen lit while her voice comes through
+    sc.pip.hide_render = not (kw.get("pip") and base is not None)
+    if base is not None:
+        M = mat_b(base + Rw @ WALKIE_LED, Rw)
         sc.pip.matrix_world = M @ Matrix.Diagonal((0.0055, 0.0055 * 0.7, 0.0055, 1))
         sc.backlight(base, Rw, on=bool(kw.get("sub")) and kw["sub"][0] == "WALKIE")
     else:
@@ -1191,17 +1374,17 @@ def before():
 
 
 def walkie_uses():
-    """Every place the game puts the walkie, the new model beside the old primitive one in exactly the same
-    placement (the frame is unchanged, so every hold still lines up): in his right hand at his mouth (chapter 4's
-    and 6's talk_walkie, StoryBackyardV2.HoldWalkie: hand.R, +2 cm up the bone, x1.1); in his hand walking (the
-    Kessel climb); the walk-out's hold (StoryWalkout.WoHold: +3 cm, unscaled) with the battery pip in its LED; on
-    the car's seat (this chapter) and in his hand in the car; stood on Elena's stone (StoryEpilogue: +2 cm)."""
+    """Every place the game holds the walkie: NEW, the model as the game holds it now (HandProp: its grip in the
+    palm, real size, turned by where the hand is; the arm reached to put the speaker at the lips when someone talks
+    into it: StoryIntro.WalkieUp, StoryWalkout.WoTalk); OLD, the old primitive one as it used to be held (riding
+    hand.R, +2 cm up the bone, x1.1, the clip's hand). Rows: chapter 4's and 6's talk (talk_walkie); carried
+    walking (the Kessel climb, the end of the road); the walk-out (his, in his left hand, up to talk); in his hand
+    in the car (sit_drive_talk); stood on Elena's stone (StoryEpilogue: onStone, upright, its screen to the path)."""
     sc = Scene()
     for o in bpy.context.scene.objects:                        # a plain dark stage
         if o.type == "MESH" and (o.name.startswith("Road") or o.name in ("CarInterior", "Windscreen", "WiperL", "WiperR")
                                  or "Mist" in o.name or o.name.startswith(("Flood", "Wall", "Storm", "Head", "Search"))):
             o.hide_render = True
-    old = sc.old_walkie("OldWalkie")
     old_held = sc.old_walkie("OldHeld")
     stone_m = unlit("Stone", color=(0.45, 0.45, 0.44))
     bpy.ops.mesh.primitive_cube_add(size=1.0)
@@ -1213,17 +1396,16 @@ def walkie_uses():
     os.makedirs(out, exist_ok=True)
     ident = Matrix.Identity(3)
     for k, (label, clip, frame, hold, cam) in enumerate((
-            ("4.4 / 6.3b: at his mouth (talk_walkie)", "talk_walkie", 10, "hand", ((0.45, -0.12, -0.55), (0, -0.12, 0), 26)),
-            ("Kessel: walking with it (walk)", "walk", 8, "hand", ((0.9, -0.3, -1.4), (0, -0.45, 0), 34)),
-            ("Walk-out: WoHold (+3 cm), the pip in its LED", "talk_walkie", 10, "wohold", ((0.45, -0.12, -0.55), (0, -0.12, 0), 26)),
-            ("5.x: in his hand in the car (sit_drive_talk)", "sit_drive_talk", 1, "hand", ((0.55, -0.05, -0.45), (0, -0.15, 0), 30)),
-            ("7.3: stood on Elena's stone (+2 cm)", None, 1, "stone", ((0.35, 0.12, -0.45), (0, 0.06, 0), 30)))):
+            ("4.4 / 6.3b: at his mouth (talk_walkie, the arm reached)", "talk_walkie", 10, "talk", ((0.45, -0.12, -0.55), 26)),
+            ("Kessel L10 / the road's end: carried walking (walk)", "walk", 8, "side", ((0.9, -0.3, -1.4), 34)),
+            ("Walk-out: his, in his left hand, up to talk (WoTalk)", "walk", 8, "talkL", ((0.45, -0.12, -0.55), 26)),
+            ("5.x: in his hand in the car, at his mouth (sit_drive_talk)", "sit_drive_talk", 1, "talk", ((0.55, -0.05, -0.45), 30)),
+            ("7.3: stood on Elena's stone (onStone)", None, 1, "stone", ((0.35, 0.12, -0.45), 30)))):
         for which in ("new", "old"):
             root = sc.held if which == "new" else old_held
             other = old_held if which == "new" else sc.held
             sc.place_walkie(other, None, None)
             sc.place_walkie(sc.walkie, None, None)
-            sc.place_walkie(old, None, None)
             sc.pip.hide_render = True
             stone.hide_render = True
             if clip is None:
@@ -1231,24 +1413,21 @@ def walkie_uses():
                 top = Vector((0, 1.0, 0))
                 stone.matrix_world = mat_b(top - Vector((0, 0.5, 0)), ident) @ Matrix.Diagonal((0.6, 0.18, 1.0, 1))
                 stone.hide_render = False
-                sc.place_walkie(root, top + Vector((0, 0.02, 0)), ident)
-                head = top
+                sc.place_walkie(root, top + (Vector((0, 0, 0)) if which == "new" else Vector((0, 0.02, 0))), ident)
+                target = top + Vector((0, 0.09, 0))
             else:
                 sc.pose_hero(clip, frame, Vector((0, 0, 0)), ident)
-                p, Ru = sc.bone_world_u("hand.R")
-                if hold == "hand":
-                    sc.place_walkie(root, p + Ru @ Vector((0, 0.02, 0)), Ru, 1.1)
+                if which == "new":
+                    side = "L" if hold == "talkL" else "R"
+                    if hold in ("talk", "talkL"):
+                        sc.walkie_up(side)
+                    base, Ru = sc.hold_walkie(root, side)
                 else:
-                    sc.place_walkie(root, p + Ru @ Vector((0, 0.03, 0)), Ru, 1.0)
-                    if which == "new":
-                        led = Vector((-0.017, 0.1225, -0.0172))
-                        sc.pip.matrix_world = mat_b(p + Ru @ Vector((0, 0.03, 0)) + Ru @ led, Ru) @ Matrix.Diagonal((0.011, 0.011 * 0.7, 0.011, 1))
-                        sc.pip.hide_render = False
-                hp, _ = sc.bone_world_u("head")
-                head = hp + Vector((0, 0.19, 0))
-            off, look, fov = cam
-            target = root.matrix_world.translation
-            target = Vector((target.x, target.z, target.y)) + Vector((0, 0.09, 0))       # (Unity) the walkie's middle
+                    p, Ru = sc.bone_world_u("hand.R")
+                    base = p + Ru @ Vector((0, 0.02, 0))
+                    sc.place_walkie(root, base, Ru, 1.1)
+                target = base + Ru @ Vector((0, 0.09, 0))                 # (Unity) the walkie's middle
+            off, fov = cam
             sc.frame(target + Vector(off) * 0.9, target, fov)
             f = os.path.join(out, "w%d_%s.png" % (k, which))
             sc.render(f)
@@ -1257,10 +1436,13 @@ def walkie_uses():
 
 
 def main(argv):
+    global REACH
     only = None
     for a in argv:
         if a.startswith("--only="):
             only = set(a.split("=", 1)[1].split(","))
+    if "--clip-hand" in argv:
+        REACH = False
     if "--filmstrip" in argv:
         filmstrip()
     elif "--walkie" in argv:
