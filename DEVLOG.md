@@ -3164,6 +3164,51 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   `HeadBall` now measures the ball on the skinned mesh as it stands: its width gives the radius, and the centre is that
   far under its top. The eyes go on its surface. If the mesh can't be read, the old guess is kept.
 
+## THE WHOLE STORY, rebuilt to the story as it now plays (docs/story/story_v2.md §9)
+
+The recap was written before most of the story's current shape (the katana and the memories in chapter 1, INSTINCT,
+the finishers, the Driver's and the Handler's interrogations, the chair and the call, the road, Kessel Hill v3, the
+roof's duel and choice, the walk-out). It is now a narrated recap, made to be understood by someone who skipped half
+the game.
+
+- **Its structure:** the title; WHO'S WHO (ten portraits, a line each); three acts on the timeline, I · WHO HE WAS
+  (6 cards), II · ONE NIGHT (3), III · THE WAY HOME (12); WHY IT HAPPENED (eleven links); HE CAME HOME. 21 cards
+  (was 17): Ch1, Ch2 and Ch3 have two cards each now, Ch6 four (Kessel Hill, the last roof, the duel and the fall,
+  the walk-out); "THE ORDER" is folded into SILAS (his father's order and Silas's line side by side).
+- **A card:** a picture with a slow push-in towards its subject and a dissolve into the next; when, its name, two or
+  three plain sentences that come in one by one at a reading pace, then the game's own line, word for word. Backstory
+  cards say in which chapter he learned it and draw an arc on the timeline to it; chapter cards name the boss's
+  finisher (TIMBER, THE LAST FARE, SLEEPER, BROKEN GRIP, THE BELL, THE STUDENT). The threads are chips in their own
+  colours, lit when a thread enters, and lanes in the same colours along the timeline, woven up to the card on screen.
+- **Fixed against the code:** the Foreman's line ("The old man wants the book", not "his book back"); V.'s call ("A
+  detective at your door... you know what that looks like to me", not "...son. You know..."); Maya's question ("Are
+  you a bad man?" is its own line); "It was never a trade." (no ellipsis); "Every order signed V." and "Forty-one names"
+  were joined in the wrong order; chapter 5's card is THE ROAD ("OVER AND OUT" is the walk-out's); "No. I came home." is
+  the card line, not what he says. Dates the game never gives are gone (TWENTY YEARS AGO, EIGHT YEARS AGO, LAST WEEK,
+  11 PM) for what it does show (at nineteen, six years ago, recently, that night).
+- **Timing from the words:** a card lasts as long as its words take to read (3.6 words a second, `RcReveal`); one
+  clock, stopped while the game is paused (the old cards ran on behind the pause card). About 5:15 in all.
+- **Controls:** tap / left third / keys as before, and a tap on the timeline jumps to that card; SKIP goes to HE CAME
+  HOME. Taps on the pause button and SKIP no longer also turn the card.
+- **Its score**, `music_recap`, is re-cut to the new timeline: `make_score.py` reads `StoryRecap.cs` (its numbers and
+  words) and works the timeline out by the same rule, five movements on the acts, 316 s (was 150 s, against cards that
+  already ran 219 s). `Sound.MusicSeek` carries the score with a jump (a crossfade on the other music source).
+- **The stills on the current body:** `render_flashbacks.figure` builds V4 (`v4_rig`: the old side-plane poses carried
+  over by `transfer_frame`, as the game's own old clips are; `STILLS_RIG=v1` for the first body), so every memory
+  still the chapters flash and the recap shows was re-rendered: flash_1–8, wed_1–8, maya_1–4, elena_1/3, taken_2/3,
+  voss_1–3, vphoto (the rest have no ink figure in them and came out byte for byte the same). Elena and Maya stay the
+  memories' own drawn figures.
+- **New pictures** (`tools/blender/render_recap.py` → `Resources/Story/Recap`): the WHO'S WHO portraits in each
+  character's look (StoryControls.Dress, re-made on the V4 body); the street after THE LAST FARE, the last roof, Voss
+  hanging from the edge, the walk-out, Elena's grave with her walkie; the road and the hill rendered by `road_shots.py`
+  at 16:9 (the real set and body). Drawn in code: the key and V.'s note, the open box, the phone on the floor (the old
+  @road and @grave are replaced by real pictures).
+- **Preview without Unity:** `tools/ui_audit/recap_preview.py` mocks the screens from the code's own data and numbers
+  (`docs/previews/recap_cards.png`, `recap_layout.png` at 20:9, 16:9 and 4:3, `recap_all_43.png`); every card's words
+  fit at all three.
+- Not verified: the recap in Unity (IMGUI can't run here: the mock uses Pillow's text measuring, not Unity's), the
+  score's seek on a device, the re-rendered flashes in their scenes.
+
 ## 2026-11-30: Chapter 7, the hall: the drawer scene re-staged
 
 The video from the phone showed three problems in the drawer scene: the hero wasn't visible, the drawer wasn't visible,

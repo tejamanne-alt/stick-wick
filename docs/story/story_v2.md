@@ -266,7 +266,7 @@ Card: **CHAPTER 6 · THE STORM.**
 | 7.3 | A hillside cemetery, white flowers. Elena's stone | Maya places her walkie-talkie on the stone. **MAYA:** "So Mama can hear us." **YOU** (on his knees, to the stone): "I came home." The dawn wind. | **HOLD** to lay his hand on the stone. |
 | 7.4 | The swing in the backyard, morning; Maya swinging, him pushing | **MAYA:** "Higher, Papa!" (the music box theme returns, complete for the first time) | **TAP** in time to push (no failing; it's a moment). |
 | 7.5 | The hall, from the front door's end: the two of them come in by the back door | Maya runs ahead into the kitchen. He walks up the hall to the cabinet under Elena's photo and looks up at her. He pulls the drawer open, takes the book from inside his coat. **YOU:** "Forty-one names." He lays it in the drawer, his hand on it. **YOU:** "Somebody should remember them. It'll be me." He pushes it shut and looks up at her again. **MAYA** (from the kitchen): "Papa, I'm hungry!" **YOU:** "...Coming." He goes in to her; a door closes; the hall is left to her photo over the drawer. | **DRAG** left: his hand pushes the drawer shut. |
-| 7.6 | Black | **THE END · HE CAME HOME**. Credits over the stills from every chapter. | |
+| 7.6 | Black | **THE END · HE CAME HOME**, then **THE WHOLE STORY** (§9). | |
 
 ---
 
@@ -311,6 +311,84 @@ Card: **CHAPTER 6 · THE STORM.**
    - the book back in his coat.
 7. **Ch7 · Home:** the epilogue (Harrow, the cemetery, the swing, the drawer; reuses the Backyard set and the Fortress road, plus a small cemetery dressing).
 8. **Docs, test checkpoints** for every new beat, then a play-through script for you to test.
+
+## 9. THE WHOLE STORY (the recap after THE END)
+
+The game tells the story through his lost memory, out of order. After THE END (and from the main menu's THE WHOLE
+STORY button) the recap tells the truth in the order it happened, so that someone who skipped half the game understands
+all of it. Code: `Assets/Scripts/Level/StoryRecap.cs` (the cards, their words, the timeline, the screen). About 5:15.
+
+**Structure:**
+1. **The title**: THE WHOLE STORY, "Everything that happened, in the order it happened.", the three acts, how to step through.
+2. **WHO'S WHO**: ten portraits (him, Elena, Maya, Voss "V.", Silas, the Foreman, the Driver, the Handler, the Warden,
+   Harrow), each in the look the game dresses them in, with one line each.
+3. **I · WHO HE WAS** (years ago to recently), **II · ONE NIGHT** (the night before chapter 1: the warehouse, the house,
+   the playground), **III · THE WAY HOME** (chapters 1–7): 21 cards in all.
+4. **WHY IT HAPPENED**: eleven links of cause and effect, each the cause of the next, drawn as a chain.
+5. **HE CAME HOME.**
+
+**A card:** a picture on the right (a slow push-in towards its subject, or a pull-out, every other card; one picture
+dissolves into the next); on the left, when it was, its name, two or three plain sentences that come in one after
+another at a reading pace, then the line someone says in the game, word for word. A backstory card says in which
+chapter he learned it (HE LEARNED THIS IN CHAPTERS 3, 4 AND 6) and draws an arc on the timeline from itself to those
+chapters; a chapter card names the boss's finisher. The threads it carries are chips in their colours (THE BOOK paper,
+V. blood orange, THE PROMISE gold, THE RIBBON red, THE WALKIE cold blue, SILAS violet, HARROW green), lit the first
+time a thread enters.
+
+**The timeline** along the bottom: the three acts, a dot per card (the one on screen red), the time it happened under
+the dots (YEARS AGO, 6 YRS AGO, RECENTLY, THAT NIGHT, 3:12 AM, 9 AM, DUSK, NIGHT, STORM, DAWN, 6 WKS LATER), and a
+lane per thread in its colour, woven up to the card on screen.
+
+**Rules for its words:**
+- Every quoted line is the game's, word for word, from the scene code (a line read off paper keeps its words: the
+  photo's "To my best student.", V.'s note, his own letter). Lines a scene speaks in two pieces are joined.
+- Every fact is one the game shows. Where the game gives no date, the recap gives none ("RECENTLY", "THAT NIGHT").
+- The narration is for someone who never played: short plain sentences, no unexplained names.
+
+**Timing:** a card lasts as long as its words take to read: 0.8 s in, each sentence 0.35 s plus its words at 3.6 words
+a second, 0.3 s, each line 0.45 s plus its words, 1.2 s to rest (`RcReveal`). The title 5.5 s, WHO'S WHO 13 s, the
+chain 1.4 s plus 1.05 s a link plus 4 s, the end 6 s. One clock, which stops while the game is paused.
+
+**Its score**, `music_recap` (`tools/audio/make_score.py recap`), is cut to the same timeline: the script reads
+`StoryRecap.cs` (its numbers and its cards' words) and works the timeline out by the same rule, so after any change to
+the words, run it again. Five movements on the acts: the piano alone (the title to the book), the music box (Elena to
+the detective), the drone and the heartbeat (ONE NIGHT), the build (the chapters: timpani from Kessel Hill, the choir on
+the roof, a taiko at the fall), the dawn (the walk-out, home, the chain, one full chord). When the player steps through
+the cards, the score goes with them (`Sound.MusicSeek`).
+
+**Controls:** tap (or D / → / Space) for the next moment, the left third of the screen (or A / ←) for the one before, a
+point on the timeline to go to that card; SKIP goes to HE CAME HOME. The pause button pauses it, clock and score.
+
+**Pictures:** the memory stills the chapters show (`Story/Flash`, `Story/Memories`, all on the current V4 body), five
+pictures of its own (`Story/Recap`: the street, the last roof, the edge, the walk-out, the grave; and the road and the
+hill as chapter 5 frames them) and the WHO'S WHO portraits (`tools/blender/render_recap.py`), and six drawn in code: the
+book's page, the vault, Harrow's card and Elena's note, the key and V.'s note, the open box, the phone on the floor.
+Preview without Unity: `tools/ui_audit/recap_preview.py` (`docs/previews/recap_cards.png`, `recap_layout.png`,
+`recap_all_43.png`).
+
+| # | Act | When | Card | Picture | The line |
+|---|---|---|---|---|---|
+| 1 | I | Years ago · at nineteen | THE STUDENT | the old photo of V | V. (on the photo): "To my best student." |
+| 2 | I | The years with Voss | THE BOOK | the book's page (drawn) | YOU: "I didn't keep this to remember them. I kept it so he'd leave us alone." |
+| 3 | I | Before Maya | ELENA | the wedding | HER: "Promise me you'll always come home." |
+| 4 | I | Six years ago | "I'M OUT, VOSS." | his gun on Voss's desk | YOU: "I'm out, Voss." |
+| 5 | I | Six years ago | BOX 417 | the vault (drawn) | VOSS: "Six years I lived on your mercy. One phone call, and I'm finished." |
+| 6 | I | Recently | THE DETECTIVE | Harrow's card, Elena's note (drawn) | V. (on the phone): "A detective at your door... you know what that looks like to me." |
+| 7 | II | That night · the warehouse | THE TRAP | the blow | V. (the note): "Only his hand opens four-one-seven. Keep him alive till nine. Get the book. Then finish him." |
+| 8 | II | That night · 14 Alder Lane | SILAS | Elena sending Maya out | VOSS: "Bring them to me. All of them. Alive." SILAS: "He said bring her. ...I didn't feel like it." |
+| 9 | II | That night · the playground | SHE LEFT A TRAIL | carried off | MAYA (walkie): "I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost." |
+| 10 | III | Chapter 1 · 3:12 AM | THE HITMAN (TIMBER) | the key and V.'s note (drawn) | YOU: "If my hand opens it... then I'll open it first." |
+| 11 | III | Chapter 2 · 9:00 AM | THE RING | the open box (drawn) | HIS LETTER: "They'll come for E. and M. Fourteen Alder Lane. Get them out." |
+| 12 | III | Chapter 2 · the street | "WE GOT THERE FIRST." (THE LAST FARE) | the street | THE DRIVER: "We got there first." |
+| 13 | III | Chapter 3 · dusk | HOME | the family photo | YOU: "...I'm home." |
+| 14 | III | Chapter 3 · the kitchen | "HELLO, SON." (SLEEPER) | the phone on the floor (drawn) | V. (on the phone): "...Bring me the book. Then we're even." |
+| 15 | III | Chapter 4 · night | THE PROMISE (BROKEN GRIP) | the ribbon | MAYA (walkie): "I knew you'd answer. Mama said you always answer." |
+| 16 | III | Chapter 5 · the road | THE ROAD | the two-shot of nobody | MAYA (walkie): "Are you a bad man?" YOU: "It was never a trade." |
+| 17 | III | Chapter 6 · the storm | KESSEL HILL (THE BELL) | him walking up to the fortress | MAYA (walkie): "Papa! I see you! You're tiny!" |
+| 18 | III | Chapter 6 · the last roof | THE LAST ROOF | Voss holding Maya | YOU: "Your boy killed Elena." VOSS: "...I know. And I still loved him. That's what fathers do. You'd know." |
+| 19 | III | Chapter 6 · the last roof | THE STUDENT (THE STUDENT) | Voss hanging from the edge | VOSS: "Give me your hand, son." |
+| 20 | III | Chapter 6 · dawn | OVER AND OUT | the walk-out, the hill going up | YOU: "Over and out." |
+| 21 | III | Chapter 7 · six weeks later | HOME | Elena's stone, her walkie on it | YOU: "I came home." |
 
 ## Corrections from the whole-game story review
 - The bank: the clerk sends him down with **Mr. Pell** (Harrow is the detective).

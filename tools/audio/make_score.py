@@ -10,7 +10,7 @@ storm and the fights, back in the major for the end.
   dark    16 s loop  the blackout: a heartbeat pulse, glassy harmonics, a drone
   duel    32 s loop  140 bpm: the last fight: everything at once, the motif in the brass
   finale  56 s       the reunion and the dawn: piano, strings, the music box, the choir, a full swell
-  recap  150 s       the whole story, after the end title
+  recap  ~5 min      THE WHOLE STORY after the end title, cut to the recap's own timeline (StoryRecap.cs)
   walkout 70 s       chapter 6's walk-out (docs/story/walkout.md), timed to the take, not a loop
 
     python tools/audio/make_score.py [cue ...]
@@ -369,57 +369,177 @@ def finale():
     save("finale", y, 0.88, 2.5)
 
 
+RECAP_CS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "Scripts", "Level", "StoryRecap.cs")
+
+
+def recap_timeline(path=RECAP_CS):
+    """THE WHOLE STORY's timeline, worked out from the recap itself (Assets/Scripts/Level/StoryRecap.cs) by the
+    same rule the game uses (StoryIntro.RcReveal): the title, WHO'S WHO, each card as long as its words take to
+    read, WHY IT HAPPENED, the end. Returns the starts of every moment and the cards' acts and titles."""
+    import re
+    src = open(path, encoding="utf-8").read()
+    lit = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    k = {}
+    for m in re.finditer(r"const float ([^;]+);", src):
+        for part in m.group(1).split(","):
+            name, _, val = part.partition("=")
+            if name.strip().startswith("Rc"):
+                k[name.strip()] = float(val.strip().rstrip("f"))
+
+    def block(head):
+        i = src.index(head)
+        j = src.index("};", i)
+        return src[i:j]
+
+    def call(chunk, name):
+        """The string literals inside name(...) in a card's text."""
+        m = re.search(r"\b" + name + r"\(", chunk)
+        if not m:
+            return []
+        i, depth, out = m.end(), 1, []
+        while depth:
+            if chunk[i] == '"':
+                lm = lit.match(chunk, i)
+                out.append(lm.group(1))
+                i = lm.end()
+                continue
+            depth += {"(": 1, ")": -1}.get(chunk[i], 0)
+            i += 1
+        return out
+
+    def words(s):
+        return len(re.findall(r"[A-Za-z0-9'’]+", s.replace('\\"', " ")))
+
+    cards = re.split(r"\bCard\(", block("static readonly RecapCard[] Recap ="))[1:]
+    chain = len(lit.findall(block("static readonly string[] Chain =")))
+    t = 0.0
+    out = {"title": 0.0}
+    t += k["RcTitleSecs"]
+    out["cast"] = t
+    t += k["RcCastSecs"]
+    starts, acts, titles = [], [], []
+    for c in cards:
+        starts.append(t)
+        acts.append(int(c.split(",", 1)[0]))
+        titles.append(lit.findall(c)[2].replace('\\"', '"'))
+        r = k["RcFadeIn"]
+        for n in call(c, "N"):
+            r += k["RcSentGap"] + words(n) / k["RcWps"]
+        r += k["RcQuoteGap"]
+        for q in call(c, "Q"):
+            r += k["RcQuotePad"] + words(q.split("|", 1)[1]) / k["RcWps"]
+        t += r + k["RcHold"]
+    out["chain"] = t
+    t += k["RcChainLead"] + chain * k["RcChainStep"] + k["RcChainHold"]
+    out["end"] = t
+    t += k["RcEndSecs"]
+    out.update(total=t, starts=starts, acts=acts, titles=titles)
+    return out
+
+
 def recap():
-    """THE WHOLE STORY (the timeline after the end title), about two and a half minutes, in five
-    movements that follow the recap's cards:
-      0-30    the past: the piano alone, low and slow, Maya's motif in D minor (the student, the book)
-      30-58   the family: the music box joins; strings under it, D major (Elena, Maya, "I'm out")
-      58-86   the night of the trap: the light goes; a low drone, a heartbeat, a pulse in the strings
-      86-124  the chapters: the strings build, the motif climbs, timpani at the storm, the choir swells
-      124-150 the dawn: everything falls away to the music box, then one full chord, home"""
-    L = 150.0
+    """THE WHOLE STORY (the recap after the end title), cut to its own timeline (recap_timeline: the cards' words
+    set their length, so the score is re-cut whenever they change), in five movements that follow its acts:
+      the title, WHO'S WHO and the student and the book   the piano alone, low and slow, Maya's motif in D minor
+      Elena to the detective                           the family: the music box, strings under it, D major
+      ONE NIGHT                                        the light goes: a low drone, a heartbeat, a pulse in the strings
+      THE WAY HOME to the last roof                    the strings build, the motif climbs, timpani at Kessel Hill,
+                                                       the choir on the roof, brass at the duel, a taiko at the fall
+      dawn, home, WHY IT HAPPENED, HE CAME HOME          the music box alone, then one full chord, home
+    The game moves the score with the cards when the player steps through them (Sound.MusicSeek)."""
+    T = recap_timeline()
+    L = T["total"]
+    S, acts, titles = T["starts"], T["acts"], T["titles"]
+    n = len(S)
+
+    def at(title, act=None, default=None):
+        for i in range(n):
+            if titles[i] == title and (act is None or acts[i] == act):
+                return S[i]
+        return default
+
+    def end_of(start):
+        later = [s for s in S if s > start] + [T["chain"]]
+        return min(later)
+
+    m2 = at("ELENA", 0, S[min(2, n - 1)])
+    m3 = next((S[i] for i in range(n) if acts[i] == 1), m2 + 40)
+    m4 = next((S[i] for i in range(n) if acts[i] == 2), m3 + 40)
+    hill = at("KESSEL HILL", 2, m4 + 100)
+    roof = at("THE LAST ROOF", 2, hill + 15)
+    duel = at("THE STUDENT", 2, roof + 15)
+    m5 = at("OVER AND OUT", 2, end_of(duel))
+    chain, fin = T["chain"], T["end"]
+    print(f"recap: {L:.1f}s  family {m2:.1f}  night {m3:.1f}  chapters {m4:.1f}  hill {hill:.1f}  roof {roof:.1f}  "
+          f"duel {duel:.1f}  dawn {m5:.1f}  chain {chain:.1f}  end {fin:.1f}")
     buf = np.zeros(int((L + 8) * SR))
     minor = [(0, 74), (1, 77), (2, 81), (3, 79), (4, 77)]
-    # 1 the past
-    for k, n in enumerate([50, 53, 57, 53, 48, 52, 55, 52, 46, 50, 53, 50, 45, 49, 52, 57]):
-        put(buf, piano(n, 3.4, 0.38), 1.0 + k * 1.7)
-    for b, n in minor:
-        put(buf, piano(n, 3.0, 0.32), 14.0 + b * 1.4)
-    put(buf, strings([38, 45, 50], 16.0, 0.5, 1400, 3.0, 4.0), 12.0)
-    # 2 the family: D major, the music box
-    for rep_ in range(2):
-        for b, n in MOTIF + [(b + 6, n) for b, n in ANSWER]:
-            put(buf, box(n + 12, 2.6, 0.42), 31.0 + rep_ * 13.0 + b * 0.95)
-    for i, ch in enumerate([(50, 57, 62, 66), (47, 54, 62, 66), (43, 50, 59, 62), (45, 52, 57, 61), (50, 57, 62, 66)]):
-        put(buf, strings(ch, 6.0, 0.9, 2200, 1.6, 1.6), 30.0 + i * 5.5)
-    # 3 the trap: a drone, a heartbeat, a pulse
-    x = t(28.0)
-    drone = (np.sin(2 * np.pi * hz(26) * x) + 0.5 * np.sin(2 * np.pi * hz(33) * x)) * np.minimum(1, x / 4) * np.minimum(1, (28 - x) / 4)
-    put(buf, lp(drone, 300) * 0.6, 58.0)
-    for k in range(20):
-        put(buf, heartbeat(0.55 + 0.02 * k), 59.0 + k * 1.35)
-    for k in range(40):
-        put(buf, staccato(38 + (3 if (k // 8) % 2 else 0), 0.25, 0.18), 64.0 + k * 0.5)
-    put(buf, piano(74, 4.0, 0.35), 70.0)
-    put(buf, piano(73, 4.0, 0.35), 78.0)
-    # 4 the chapters: build, the storm
+    # 1 the past: a slow bass line on the piano, the motif in the minor, low strings
+    bass = [50, 53, 57, 53, 48, 52, 55, 52, 46, 50, 53, 50, 45, 49, 52, 57]
+    t, k = 1.0, 0
+    while t < m2 - 2.5:
+        put(buf, piano(bass[k % len(bass)], 3.4, 0.38), t)
+        t, k = t + 1.7, k + 1
+    for b, nn in minor:
+        put(buf, piano(nn, 3.0, 0.32), max(10.0, m2 * 0.42) + b * 1.4)
+    put(buf, strings([38, 45, 50], max(8.0, m2 - 6.0), 0.5, 1400, 3.0, 4.0), 5.0)
+    # 2 the family: D major, the music box over the strings, as long as the family lasts
+    tune = MOTIF + [(b + 6, nn) for b, nn in ANSWER]
+    r = m2 + 1.0
+    while r + 11.5 < m3 - 1.0:
+        for b, nn in tune:
+            put(buf, box(nn + 12, 2.6, 0.42), r + b * 0.95)
+        r += 13.0
+    chords = [(50, 57, 62, 66), (47, 54, 62, 66), (43, 50, 59, 62), (45, 52, 57, 61)]
+    t, i = m2, 0
+    while t < m3 - 3.0:
+        put(buf, strings(chords[i % 4], 6.0, 0.9, 2200, 1.6, 1.6), t)
+        t, i = t + 5.5, i + 1
+    put(buf, strings([38, 45, 50, 53], 7.0, 0.7, 1200, 2.0, 3.0), m3 - 7.0)     # the detective: the minor comes back under it
+    # 3 the night: a drone, a heartbeat, a pulse in the strings
+    nl = m4 - m3
+    x = np.arange(int(nl * SR)) / SR
+    drone = (np.sin(2 * np.pi * hz(26) * x) + 0.5 * np.sin(2 * np.pi * hz(33) * x)) * np.minimum(1, x / 4) * np.minimum(1, (nl - x) / 4)
+    put(buf, lp(drone, 300) * 0.45, m3)                                    # (a little under the first cut: it lasts longer)
+    t = m3 + 1.0
+    while t < m4 - 1.0:
+        put(buf, heartbeat(0.55 + 0.4 * (t - m3) / nl), t)
+        t += 1.35
+    t, k = m3 + 6.0, 0
+    while t < m4 - 1.5:
+        put(buf, staccato(38 + (3 if (k // 8) % 2 else 0), 0.25, 0.18), t)
+        t, k = t + 0.5, k + 1
+    put(buf, piano(74, 4.0, 0.35), m3 + nl * 0.3)
+    put(buf, piano(73, 4.0, 0.35), m3 + nl * 0.62)
+    # 4 the way home: the strings build chapter by chapter, the motif climbs, the storm, the roof, the fall
     prog = [(38, 50, 57, 62), (41, 53, 57, 65), (43, 55, 59, 62), (45, 57, 61, 64)]
-    for i in range(8):
-        ch = prog[i % 4]
-        put(buf, strings(list(ch), 4.8, 0.8 + 0.08 * i, 2400 + 300 * i, 0.6, 1.2), 86.0 + i * 4.6)
-    for k, (b, n) in enumerate(MOTIF + [(b + 6, n) for b, n in ANSWER] + [(b + 12, n + 2) for b, n in MOTIF]):
-        put(buf, strings([n, n - 12], 1.6, 0.8, 3600, 0.1, 0.5), 94.0 + b * 1.25)
-    for k in range(6):
-        put(buf, timpani(38, 2.4, 0.5 + 0.08 * k), 104.0 + k * 3.0)
-    put(buf, choir([50, 57, 62, 66, 69], 12.0, 1.0), 110.0)
-    put(buf, brass([62, 66, 69], 5.0, 0.5), 117.0)
-    put(buf, taiko(1.0), 121.5)
-    # 5 the dawn: the music box alone, then home
-    for b, n in MOTIF + [(b + 6, n) for b, n in ANSWER]:
-        put(buf, box(n + 12, 3.0, 0.45), 125.0 + b * 1.15)
-    put(buf, strings([38, 50, 57, 62, 66, 69, 74], 14.0, 0.8, 4200, 2.5, 6.0), 136.0)
-    put(buf, piano(62, 6.0, 0.4), 136.0)
-    put(buf, box(74 + 12, 7.0, 0.4), 141.0)
+    t, i = m4, 0
+    span = m5 - m4
+    while t < m5 - 1.0:
+        u = (t - m4) / span
+        put(buf, strings(list(prog[i % 4]), 4.8, 0.7 + 0.35 * u, 2200 + 1800 * u, 0.6, 1.2), t)
+        t, i = t + 4.6, i + 1
+    climb = MOTIF + [(b + 6, nn) for b, nn in ANSWER] + [(b + 12, nn + 2) for b, nn in MOTIF]
+    for b, nn in climb:
+        put(buf, strings([nn, nn - 12], 1.6, 0.7, 3600, 0.1, 0.5), m4 + 6.0 + b * 1.25)
+    for b, nn in climb:                                                      # again, higher, as the road climbs the hill
+        put(buf, strings([nn + 12, nn], 1.6, 0.6, 4000, 0.1, 0.5), hill - 22.0 + b * 1.25)
+    t = hill
+    while t < roof:
+        put(buf, timpani(38, 2.4, 0.55 + 0.25 * (t - hill) / max(1.0, roof - hill)), t)
+        t += 3.0
+    put(buf, choir([50, 57, 62, 66, 69], max(8.0, m5 - roof), 1.0), roof)
+    put(buf, brass([62, 66, 69], 5.0, 0.5), duel + 2.0)
+    put(buf, taiko(1.0), m5 - 2.0)                                           # the stone gives
+    # 5 the dawn: the music box alone, the walk home, then the whole story's last chord
+    for b, nn in tune:
+        put(buf, box(nn + 12, 3.0, 0.45), m5 + 1.0 + b * 1.15)
+    put(buf, strings([50, 57, 62], max(6.0, chain - m5 - 2.0), 0.35, 1600, 3.0, 3.0), m5 + 1.0)
+    for b, nn in tune:                                                       # home: the motif once more, lower, at the grave
+        put(buf, box(nn, 3.0, 0.38), m5 + 16.0 + b * 1.15)
+    put(buf, strings([38, 50, 57, 62, 66, 69, 74], L - chain + 2.0, 0.8, 4200, 2.5, 6.0), chain)
+    put(buf, piano(62, 6.0, 0.4), chain)
+    put(buf, box(74 + 12, 7.0, 0.4), fin)
     y = reverb(buf, 3.4, 0.36)[:int(L * SR)]
     save("recap", y, 0.86, 4.0)
 
