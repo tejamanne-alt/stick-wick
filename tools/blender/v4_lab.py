@@ -146,13 +146,15 @@ def preview(only, every):
         if prop:
             bpy.data.objects["HeroBlade"].hide_render = True
         pfr = None
+        tgt.scale = (1.0, 1.0, 1.0)
         if partner:
-            pname, px, pface, poff, pprop = partner
+            pname, px, pface, poff, pprop = partner[:5]
             pfr = vp.frames(c4.CLIPS[pname])
             for o in (tgt, bpy.data.objects["TargetBody"]):
                 o.hide_render = False
             tgt.location.x = px
             tgt.rotation_euler = (0, 0, 0 if pface > 0 else math.pi)
+            tgt.scale = (partner[5],) * 3 if len(partner) > 5 else (1.0, 1.0, 1.0)      # a boss: his body scaled
         react = c4.CLIPS.get(spec.get("react") or "")
         rfr = vp.frames(react) if react else None
         if name.endswith("_v") and name[:-2] in c4.CLIPS:
