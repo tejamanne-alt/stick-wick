@@ -68,7 +68,7 @@ namespace ProjectInk
             if (!RodMode) { katanaCut = "oroshi"; katanaLabel = "FALLING CUT"; EdgeNeutral(); }
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Alive || !e.Targetable || Mathf.Abs(e.transform.position.y - transform.position.y) > 1.0f) continue;
+                if (e == null || !e.Alive || !e.Targetable || FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 if (dx < -0.2f || dx > 1.45f) continue;
                 n++;
@@ -108,7 +108,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.CanBeHeld) continue;
                 float dx = (e.transform.position.x - transform.position.x) * side;
-                if (dx < 0.15f || dx > 1.15f || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.4f) continue;
+                if (dx < 0.15f || dx > 1.15f || FloorDy(e) > 0.4f) continue;
                 if (e.Facing != side) continue;                              // only from behind
                 SetFacing(side);
                 crouching = false;

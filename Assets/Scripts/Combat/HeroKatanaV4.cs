@@ -123,7 +123,7 @@ namespace ProjectInk
             string cut = ang > 67f ? "kiriage" : ang > 22f ? "gyaku" : ang > -22f ? "yoko" : ang > -40f ? "kesa" : "oroshi";
             float reach = cut == "yoko" ? 1.3f : cut == "kiriage" ? 1.15f : cut == "gyaku" ? 1.2f : 1.25f;
             var t = PickTarget(Facing, 3.2f, false);
-            if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) t = null;
+            if (t != null && FloorDy(t) > 0.8f) t = null;
             KatanaStrike(cut, t, reach, speed);
         }
 
@@ -189,7 +189,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All.ToArray())
             {
                 if (e == null || !e.Targetable) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 1.0f) continue;
+                if (FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 bool inReach = reach > 0f ? dx > -0.2f && dx < reach + 0.35f : dx < 0.2f && dx > reach - 0.35f;
                 if (!inReach) continue;
@@ -244,7 +244,7 @@ namespace ProjectInk
             int n = 0;
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Targetable || Mathf.Abs(e.transform.position.y - transform.position.y) > 1.0f) continue;
+                if (e == null || !e.Targetable || FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 if (dx < -0.2f || dx > reach + 0.4f) continue;
                 if (e != farFoe && cut != "yoko" && farFoe != null) continue;
@@ -418,7 +418,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.Targetable || e.Boss || !e.CanBeHeld) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx > 0.3f && dx < 3.0f && Mathf.Abs(e.transform.position.y - transform.position.y) < 0.5f) line.Add(e);
+                if (dx > 0.3f && dx < 3.0f && FloorDy(e) < 0.5f) line.Add(e);
             }
             if (line.Count >= 2 && body.Has("katana_pass")) { BeginPass(line); return; }
             katanaCut = "iai";

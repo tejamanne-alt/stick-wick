@@ -175,7 +175,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.CanBeHeld || e.Boss || !e.body.Has("crossfire_a_v")) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 0.5f) continue;
+                if (FloorDy(e) > 0.5f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * side;
                 if (dx > 0.2f && dx < bf) { bf = dx; front = e; }
                 else if (dx < -0.2f && -dx < bb) { bb = -dx; back = e; }

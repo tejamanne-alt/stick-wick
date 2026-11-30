@@ -188,6 +188,62 @@ namespace ProjectInk
             return best;
         }
 
+        /// <summary>The height of a flight's walk at x: up its treads between its ends, and flat on along the floor
+        /// at either end (as far as that floor goes). False where x is off both of those.</summary>
+        static bool FlightY(Stair s, float x, out float y)
+        {
+            y = 0f;
+            bool rising = s.x1 > s.x0;
+            float lo = rising ? s.x0 : s.x1, hi = rising ? s.x1 : s.x0;
+            float yLo = rising ? s.y0 : s.y1, yHi = rising ? s.y1 : s.y0;
+            int pLo = rising ? s.bottom : s.top, pHi = rising ? s.top : s.bottom;
+            if (x >= lo && x <= hi) { y = hi - lo > 0.01f ? Mathf.Lerp(yLo, yHi, (x - lo) / (hi - lo)) : yHi; return true; }
+            int pl = x < lo ? pLo : pHi;
+            if (pl < 0 || pl >= platforms.Length || broken.Contains(pl) || !platforms[pl].Contains(x, 0.1f)) return false;
+            y = x < lo ? yLo : yHi;
+            return true;
+        }
+
+        /// <summary>On (or just over: a jump) a flight's walk at x: its treads, or the floor at one of its ends.</summary>
+        static bool OnFlight(Stair s, Vector3 p, out float y)
+        {
+            if (!FlightY(s, p.x, out y)) return false;
+            float d = p.y - y;
+            return d > -0.45f && d < 1.4f;
+        }
+
+        /// <summary>Two fighters on one walk up or down a flight of stairs (one of them on its treads, the other on
+        /// them too or on the floor at one of its ends): walking towards each other gets them together, so they are
+        /// on the same level for the brain. (Platforms alone said no: a fighter on the treads stands on no platform,
+        /// so a man on the stair never fought, he walked on into and through the hero.)</summary>
+        public static bool SameFlight(Vector3 a, Vector3 b)
+        {
+            if (stairs == null || platforms == null) return false;
+            foreach (var s in stairs)
+            {
+                float lo = Mathf.Min(s.x0, s.x1), hi = Mathf.Max(s.x0, s.x1);
+                bool aOn = a.x >= lo && a.x <= hi, bOn = b.x >= lo && b.x <= hi;
+                if (!aOn && !bOn) continue;                     // both on the end floors: the platforms' regions decide
+                if (OnFlight(s, a, out _) && OnFlight(s, b, out _)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>How much higher the walk is at b than at a, where both stand on one flight's walk (its treads or
+        /// the floors at its ends); 0 elsewhere. Taken off a height difference, it leaves the height off the ground:
+        /// two men 1.5 m apart on a stair are 0.7..1.3 m apart in height and still on the same floor for a punch.</summary>
+        public static float StairRise(Vector3 a, Vector3 b)
+        {
+            if (stairs == null || platforms == null) return 0f;
+            foreach (var s in stairs)
+            {
+                float lo = Mathf.Min(s.x0, s.x1), hi = Mathf.Max(s.x0, s.x1);
+                if ((a.x < lo && b.x < lo) || (a.x > hi && b.x > hi)) continue;   // both off the treads on one side: flat
+                if (OnFlight(s, a, out float ya) && OnFlight(s, b, out float yb)) return yb - ya;
+            }
+            return 0f;
+        }
+
         /// <summary>The highest intact platform strictly below height y at x.</summary>
         public static int Below(float x, float y)
         {

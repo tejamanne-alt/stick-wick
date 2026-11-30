@@ -145,7 +145,7 @@ namespace ProjectInk
                 {
                     GestureInput.TappedEnemy = null;
                     float d = Mathf.Abs(t.transform.position.x - transform.position.x);
-                    if (d > 1.3f || Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) ThrowProp(t);
+                    if (d > 1.3f || FloorDy(t) > 0.8f) ThrowProp(t);
                     else SmashProp(t);
                     return true;
                 }
@@ -156,7 +156,7 @@ namespace ProjectInk
             if (carried != null && carried.kind == PropKind.Chain && !kick)
             {
                 var t = tapFresh ? tapped : PickTarget(side, 7f, false);
-                if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) < 1.0f)
+                if (t != null && FloorDy(t) < 1.0f)
                 {
                     float d = Mathf.Abs(t.transform.position.x - transform.position.x);
                     if (d <= LashReach + 0.5f) { BeginFar("chain_lash", t, "lash", LashReach); return true; }
@@ -170,7 +170,7 @@ namespace ProjectInk
             {
                 int dir = velocity.x > 0 ? 1 : -1;
                 var t = PickTarget(dir, 3.6f, false);
-                if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) < 0.8f)
+                if (t != null && FloorDy(t) < 0.8f)
                 {
                     float d = Mathf.Abs(t.transform.position.x - transform.position.x);
                     SetFacing(dir);
@@ -184,7 +184,7 @@ namespace ProjectInk
             if (ContactBare)
             {
                 var t = tapFresh ? tapped : PickTarget(side, 6.5f, false);
-                if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) < 0.8f)
+                if (t != null && FloorDy(t) < 0.8f)
                 {
                     float d = Mathf.Abs(t.transform.position.x - transform.position.x);
                     if (d > 2.2f && d < 6.5f) { BeginAdvance(t, t.transform.position.x > transform.position.x ? 1 : -1, kick, false); return true; }
@@ -203,7 +203,7 @@ namespace ProjectInk
             int dir = Mathf.Abs(velocity.x) > 0.5f ? (velocity.x > 0 ? 1 : -1) : (AxisDir != 0 ? AxisDir : Facing);
             bool bare = MovesV4 && Style == FightStyle.Fists && carried == null;
             var t = bare ? PickTarget(dir, 3.6f, false) : null;
-            if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) t = null;
+            if (t != null && FloorDy(t) > 0.8f) t = null;
             float d = t != null ? Mathf.Abs(t.transform.position.x - transform.position.x) : 99f;
             if (height > 0)
             {
@@ -360,7 +360,7 @@ namespace ProjectInk
         bool Connects(Enemy e, float reachFromRoot, float tol = 0.75f)
         {
             if (e == null || !e.Targetable) return false;
-            if (Mathf.Abs(e.transform.position.y - transform.position.y) > 1.0f) return false;
+            if (FloorDy(e) > 1.0f) return false;
             float at = transform.position.x + Facing * reachFromRoot;
             return Mathf.Abs(e.transform.position.x - at) < tol;
         }
@@ -553,7 +553,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.Targetable) continue;
                 float dx = (e.transform.position.x - transform.position.x) * dir;
-                if (dx < 3f || dx > bd || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.6f) continue;
+                if (dx < 3f || dx > bd || FloorDy(e) > 0.6f) continue;
                 bd = dx;
                 best = e;
             }
@@ -589,7 +589,7 @@ namespace ProjectInk
         void UpdateRush(float dt)
         {
             var t = rushFoe;
-            bool lost = t == null || !t.Targetable || stateTime > 2.4f || Mathf.Abs(t.transform.position.y - transform.position.y) > 0.6f;
+            bool lost = t == null || !t.Targetable || stateTime > 2.4f || FloorDy(t) > 0.6f;
             if (lost) { traverse = null; rushFoe = null; SetTrails(false); EnterIdle(); return; }
             FaceTowards(t.transform.position.x);
             float d = Mathf.Abs(t.transform.position.x - transform.position.x);
@@ -620,7 +620,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.Alive || !e.Charging) continue;
                 float dx = e.transform.position.x - transform.position.x;
-                if (Mathf.Abs(dx) > 4.5f || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.8f) continue;
+                if (Mathf.Abs(dx) > 4.5f || FloorDy(e) > 0.8f) continue;
                 if (e.Facing != (dx > 0 ? -1 : 1)) continue;          // not coming this way
                 FaceTowards(e.transform.position.x);
                 farFoe = e;
@@ -642,7 +642,7 @@ namespace ProjectInk
             {
                 if (e == null || !e.CanBeHeld || e.TooHeavy && !e.Unaware) continue;
                 float dx = (e.transform.position.x - transform.position.x) * side;
-                if (dx < 0.15f || dx > 1.15f || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.4f) continue;
+                if (dx < 0.15f || dx > 1.15f || FloorDy(e) > 0.4f) continue;
                 if (e.Facing != side) continue;                      // only from behind
                 SetFacing(side);
                 crouching = false;
@@ -668,7 +668,7 @@ namespace ProjectInk
             if (!MovesV4 || carried == null || carried.kind != PropKind.Chain || e == null || !e.CanBeHeld || state != State.Idle) return;
             float dx = e.transform.position.x - transform.position.x;
             float d = Mathf.Abs(dx);
-            if (d > 3.4f || d < 1.0f || Mathf.Abs(e.transform.position.y - transform.position.y) > 0.6f) return;
+            if (d > 3.4f || d < 1.0f || FloorDy(e) > 0.6f) return;
             int side = dx > 0 ? 1 : -1;
             SetFacing(side);
             e.BeginHeld(this);

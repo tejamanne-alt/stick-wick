@@ -177,6 +177,16 @@ namespace ProjectInk
             return 0f;
         }
 
+        /// <summary>How far another fighter (or a thing) stands above or below this one, off the ground: on a flight of
+        /// stairs the slope's own rise between them is taken off (LevelNav.StairRise), so a man two steps up the stair
+        /// is on the same floor for every reach and target check. Flat floors: the plain height difference.</summary>
+        public float FloorDy(Component other) => Mathf.Abs(FloorDySigned(other));
+        public float FloorDySigned(Component other)
+        {
+            var a = transform.position; var b = other.transform.position;
+            return b.y - a.y - (LevelNav.Active ? LevelNav.StairRise(a, b) : 0f);
+        }
+
         /// <summary>While set, the ground probe starts below the fighter's feet, so they drop
         /// through the floor they stand on (diving down to the level below).</summary>
         protected float dropThroughUntil;

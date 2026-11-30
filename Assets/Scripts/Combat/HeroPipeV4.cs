@@ -129,7 +129,7 @@ namespace ProjectInk
             katanaLabel = Time.time < kaeshiUntil ? "KAESHI" : null;
             kaeshiUntil = 0f;
             var t = PickTarget(Facing, 3.0f, false);
-            if (t != null && Mathf.Abs(t.transform.position.y - transform.position.y) > 0.8f) t = null;
+            if (t != null && FloorDy(t) > 0.8f) t = null;
             // the overhead finds a man on the floor when no one's standing in front
             pipeWasGroundSmash = false;
             if (clip == "rod_overhead" && t == null) { var d = DownedAhead(1.6f); if (d != null) { FaceTowards(d.transform.position.x); pipeWasGroundSmash = true; } }
@@ -161,7 +161,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.Alive || !e.IsDown || e.Held) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 0.8f) continue;
+                if (FloorDy(e) > 0.8f) continue;
                 if (Mathf.Abs(e.transform.position.x - transform.position.x) < range) return e;
             }
             return null;
@@ -264,7 +264,7 @@ namespace ProjectInk
             bool intercepted = false, heavyHit = false;
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Alive || Mathf.Abs(e.transform.position.y - transform.position.y) > 1.0f) continue;
+                if (e == null || !e.Alive || FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 bool down = e.IsDown;
                 // a man on the floor: only the overhead finds him (the ground smash, or the sweep's follow-up)

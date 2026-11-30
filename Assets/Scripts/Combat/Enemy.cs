@@ -223,6 +223,10 @@ namespace ProjectInk
                 if (Grounded) navPlatform = LevelNav.PlatformAt(transform.position);
                 int hp = hero.Platform;
                 sameLevel = navPlatform >= 0 && hp >= 0 && LevelNav.Region(navPlatform) == LevelNav.Region(hp);
+                // on a flight of stairs (either of us) the treads are no platform: one walk up or down it with him (he
+                // on the treads or on the floor at its end, or I) is the same level. Without it a man on the stair never
+                // fought: he walked on (the way he was going) into and through the hero, his guard up, and stood in him
+                if (!sameLevel && Grounded && LevelNav.SameFlight(transform.position, hero.transform.position)) sameLevel = true;
             }
             // the boss is here: whatever they were doing, the henchmen run
             if (Fleeing && (state == State.Enter || state == State.Approach || state == State.Wait || state == State.Advance ||
@@ -631,7 +635,7 @@ namespace ProjectInk
         void LandPounce()
         {
             float dx = hero.transform.position.x - transform.position.x;
-            float dy = Mathf.Abs(hero.transform.position.y - transform.position.y);
+            float dy = FloorDy(hero);
             velocity.x = 0f;
             if (Mathf.Abs(dx) < 1.2f && dy < 1f && !hero.Invulnerable && !hero.IsDead)
             {
@@ -718,9 +722,15 @@ namespace ProjectInk
                 body.Play("run", 0.1f, false, 0.85f);
         }
 
+        /// <summary>Set by a level whose zone limit is no wall at some x (the foot or head of a flight of stairs, open
+        /// ground beyond): a man knocked against it there is stopped, not splatted on the air (a splash, a stain hung
+        /// in mid-air, 18 damage, at the foot of Kessel Hill's stairs). (wall side -1/+1, x) → open.</summary>
+        public static System.Func<int, float, bool> OpenLimit;
+
         void WallSplat(int wall)
         {
             if (Boss && finaleTriggered) return;
+            if (OpenLimit != null && LevelLayout.Kind == LayoutKind.Fortress && OpenLimit(wall, transform.position.x)) { velocity.x = 0f; return; }
             velocity.x = -wall * 1.5f;
             float before = Health;
             if (FinalBlow(18f, new HitInfo { direction = -wall })) return;
@@ -879,7 +889,7 @@ namespace ProjectInk
             hitDone = true;
             if (KatanaBrain) { KatanaAfterHit(); if (kParried) return; }
             float dx = (hero.transform.position.x - transform.position.x) * Facing;
-            float dy = Mathf.Abs(hero.transform.position.y - transform.position.y);
+            float dy = FloorDy(hero);
             if (Type == EnemyType.Thrower)
             {
                 var from = Chest + Vector3.up * 0.2f + Vector3.right * Facing * 0.4f;
@@ -1011,7 +1021,7 @@ namespace ProjectInk
                 StreakFx.Slash(Chest + new Vector3(-chargeDir * 1.2f, Random.Range(-0.5f, 0.5f), 0f), Vector3.right, 1.4f, 0.02f, 0.15f);
             }
             float rel = (hero.transform.position.x - transform.position.x) * chargeDir;
-            float dy = Mathf.Abs(hero.transform.position.y - transform.position.y);
+            float dy = FloorDy(hero);
             if (!chargeHit && rel > -0.4f && rel < 0.9f && dy < 1.1f && !hero.IsDead)
             {
                 if (hero.Invulnerable || (!hero.Grounded && dy > 0.6f))
@@ -1249,7 +1259,7 @@ namespace ProjectInk
             foreach (var lamp in FindObjectsByType<LampFlicker>()) lamp.Shake(1f);
             // the roar blows him back
             float hx = hero.transform.position.x - transform.position.x;
-            if (Mathf.Abs(hx) < 3.5f && Mathf.Abs(hero.transform.position.y - transform.position.y) < 1f && hero.Grounded && !hero.Invulnerable)
+            if (Mathf.Abs(hx) < 3.5f && FloorDy(hero) < 1f && hero.Grounded && !hero.Invulnerable)
                 hero.TakeHit(new HitInfo { damage = 4f, direction = hx >= 0f ? 1 : -1, knockback = 10f, attacker = this });
             if (WaveDirector.Instance != null) WaveDirector.Instance.Announce("ENRAGED", 1.4f);
             nextSpecialAt = Time.time + 1.6f;

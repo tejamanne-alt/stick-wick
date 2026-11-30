@@ -51,7 +51,7 @@ namespace ProjectInk
             {
                 foreach (var e in Enemy.All)
                     if (e != null && e.Alive && !e.Fleeing && !e.Puppeted && Mathf.Abs(e.transform.position.x - transform.position.x) < AloneRange &&
-                        Mathf.Abs(e.transform.position.y - transform.position.y) < 1.6f) return false;
+                        FloorDy(e) < 1.6f) return false;
                 return true;
             }
         }
@@ -64,7 +64,7 @@ namespace ProjectInk
                 if (StoryIntro.Instance != null && StoryIntro.Instance.InTraining) return false;     // the training ground: running is a lesson
                 foreach (var e in Enemy.All)
                     if (e != null && e.Alive && !e.Fleeing && !e.Passive && !e.Puppeted && Mathf.Abs(e.transform.position.x - transform.position.x) < 12f &&
-                        Mathf.Abs(e.transform.position.y - transform.position.y) < 1.6f) return false;
+                        FloorDy(e) < 1.6f) return false;
                 return true;
             }
         }
@@ -96,7 +96,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.Alive || e.Fleeing || e.Unaware || e.IsDown || e.Held || e.Passive || e.Puppeted) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 1.6f) continue;
+                if (FloorDy(e) > 1.6f) continue;
                 float dx = Mathf.Abs(e.transform.position.x - transform.position.x);
                 if ((e.Engaged || e.Telegraphing || e.Charging) && dx < AloneRange) return true;
                 if (!e.HoldFire && !e.Keep && dx < near) return true;
@@ -137,7 +137,7 @@ namespace ProjectInk
             foreach (var e in Enemy.All)
             {
                 if (e == null || !e.Alive || e.Fleeing || e.Unaware || e.IsDown || e.Held || e.Passive || e.Puppeted) continue;
-                if (Mathf.Abs(e.transform.position.y - transform.position.y) > 1.6f) continue;
+                if (FloorDy(e) > 1.6f) continue;
                 float d = Mathf.Abs(e.transform.position.x - transform.position.x);
                 if (d < bd) { bd = d; best = e; }
             }

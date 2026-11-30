@@ -27,7 +27,7 @@ namespace ProjectInk
         {
             foreach (var e in Enemy.All)
                 if (e != null && e.Targetable && Mathf.Abs(e.transform.position.x - transform.position.x) < range &&
-                    Mathf.Abs(e.transform.position.y - transform.position.y) < 1.2f) return true;
+                    FloorDy(e) < 1.2f) return true;
             return false;
         }
 
