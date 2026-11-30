@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using SKey = UnityEngine.InputSystem.Key;
@@ -6,294 +7,1051 @@ using SKey = UnityEngine.InputSystem.Key;
 
 namespace ProjectInk
 {
-    /// <summary>THE WHOLE STORY: the timeline recap after the end title (and from the main menu). The
-    /// truth in the order it happened, from the boy Voss pulled off the street to the dawn he came home,
-    /// each moment a card: a still, when, what happened in plain words, the lines that connect the dots,
-    /// and the threads it carries (THE BOOK, V, THE PROMISE, THE RIBBON, THE WALKIE, SILAS, HARROW). Then
-    /// the chain of cause and effect, drawn link by link. Its own score: music_recap
-    /// (tools/audio/make_score.py), five movements that follow the cards.
+    /// <summary>THE WHOLE STORY (docs/story/story_v2.md §9): the recap after THE END, and from the main menu. The game
+    /// tells the story through his lost memory; this tells the truth in the order it happened, so that someone who
+    /// skipped half of it understands all of it.
     ///
-    /// Tap (or the right half / D / → / Space) for the next card, the left half (or A / ←) to go back; it
-    /// moves on by itself otherwise.</summary>
+    ///   the title       THE WHOLE STORY, and the three acts it is told in
+    ///   WHO'S WHO       the ten people, a portrait and one line each
+    ///   I   WHO HE WAS  the years before: Voss, the book, Elena, Maya, box 417, the detective
+    ///   II  ONE NIGHT   the night before chapter 1: the trap, the house, the playground
+    ///   III THE WAY HOME the seven chapters
+    ///   WHY IT HAPPENED the chain of cause and effect, link by link; then HE CAME HOME
+    ///
+    /// Each moment is a card: a picture on the right (a slow push-in towards its subject, a dissolve between cards), and on
+    /// the left when it was, what it is called, two or three plain sentences one after another at a reading pace, then
+    /// the line someone says in the game, word for word. Backstory cards say in which chapter he learned it; the story's
+    /// cards name the boss's finisher. The threads it carries (THE BOOK, V., THE PROMISE, THE RIBBON, THE WALKIE, SILAS,
+    /// HARROW) are chips in their colours, and lines in the same colours run along the timeline at the bottom, woven as
+    /// the story goes; a backstory card draws an arc from itself to the chapter where he found it out.
+    ///
+    /// One clock (rcT), stopped while the game is paused. A card lasts as long as its words take to read (RcReveal); its
+    /// own score, music_recap (tools/audio/make_score.py), is cut to the same timeline (it reads this file) and follows a
+    /// jump. Tap (or D / → / Space) for the next moment, the left third of the screen (or A / ←) for the one before, a
+    /// point on the timeline to go there; SKIP goes to the end.</summary>
     public partial class StoryIntro
     {
         /// <summary>Set by the main menu: open the epilogue's scene straight on the recap.</summary>
         public static bool RecapOnly;
 
+        // ================================================================ the words
+
         struct RecapCard
         {
-            public string when, title, still, note;
-            public string[] lines;      // "SPEAKER|line"
+            public int act;                 // 0 WHO HE WAS, 1 ONE NIGHT, 2 THE WAY HOME
+            public string when, axis, title, still;
+            public Vector2 focus;           // the picture's subject (0..1 across, 0..1 down): the push-in closes on it
+            public string[] narr;           // the narration, one sentence at a time
+            public string[] quotes;         // "SPEAKER|line": the words as the game says them
             public string[] threads;
-            public float secs;
-            public RecapCard(string when, string title, string still, string note, string[] lines, string[] threads, float secs = 11f)
-            { this.when = when; this.title = title; this.still = still; this.note = note; this.lines = lines; this.threads = threads; this.secs = secs; }
+            public int[] learned;           // the backstory: the chapters he learned it in
+            public int chapter;             // the story: its chapter
+            public string fin;              // the boss's finisher in it
         }
+
+        static RecapCard Card(int act, string when, string axis, string title, string still, float fx, float fy,
+                              string[] narr, string[] quotes, string[] threads, int[] learned = null, int chapter = 0, string fin = null)
+            => new RecapCard { act = act, when = when, axis = axis, title = title, still = still, focus = new Vector2(fx, fy), narr = narr,
+                               quotes = quotes, threads = threads, learned = learned ?? new int[0], chapter = chapter, fin = fin };
+        static string[] N(params string[] s) => s;
+        static string[] Q(params string[] s) => s;
+        static string[] T(params string[] s) => s;
+        static int[] L(params int[] c) => c;
+
+        static readonly string[] RecapActs = { "WHO HE WAS", "ONE NIGHT", "THE WAY HOME" };
+        static readonly string[] RecapActNum = { "I", "II", "III" };
+        static readonly string[] ChapterName = { "", "THE WAREHOUSE", "THE BANK", "HOME", "THE BACKYARD", "THE ROAD", "THE FORTRESS", "HOME" };
 
         static readonly RecapCard[] Recap =
         {
-            new RecapCard("TWENTY YEARS AGO", "THE STUDENT", "Story/Memories/vphoto",
-                "VOSS pulled him off the street at nineteen and raised him as a killer: how to fight, how to wait, how to never miss. Voss had a son of his own, SILAS, who grew up in his shadow.",
-                new[] { "V.|To my best student.", "SILAS|Every day of my life it was you. \"He'd have done it cleaner.\"" }, new[] { "V", "SILAS" }),
-            new RecapCard("FIFTEEN YEARS", "THE BEST OF THEM", "@book",
-                "Forty-one jobs. Every order in Voss's own hand, signed \"V.\" He wrote every one of them down: names, dates, money. THE BOOK.",
-                new[] { "YOU|Forty-one names. And every order signed... \"V.\"" }, new[] { "THE BOOK", "V" }),
-            new RecapCard("EIGHT YEARS AGO", "ELENA", "Story/Memories/wed_3",
-                "He met ELENA. They married. She never asked what he did; she asked him for one thing.",
-                new[] { "HER|Promise me you'll always come home." }, new[] { "THE PROMISE" }),
-            new RecapCard("SIX YEARS AGO", "\"I'M OUT, VOSS.\"", "Story/Flash/voss_1",
-                "MAYA was born. He laid his gun on Voss's desk and walked away from the life.",
-                new[] { "YOU|I'm out, Voss." }, new[] { "V", "THE PROMISE" }),
-            new RecapCard("SIX YEARS AGO", "THE DEAL: BOX 417", "@box",
-                "He locked THE BOOK in box 417 at Meridian Trust. Only his living hand opens it. If he dies, his lawyer takes the box, and the book goes to the police. That is what kept his family alive for six years: Voss could not touch him.",
-                new[] { "MR. PELL|If anything happens to you, the box goes to your lawyer. Your instructions, sir.", "VOSS|Six years I lived on your mercy." }, new[] { "THE BOOK" }),
-            new RecapCard("LAST WEEK", "THE DETECTIVE", "@card",
-                "DETECTIVE HARROW of Organised Crime came to the house, twice. He knew the book existed. Elena wanted him to call back. Voss heard about it, and was afraid the book would buy him a new life while Voss went to prison.",
-                new[] { "HER|He came again. Says you'd be safe if you talk. Call him?", "V.|A detective at your door, son. You know what that looks like to me." }, new[] { "HARROW", "V" }),
-            new RecapCard("LAST NIGHT · 11 PM", "THE TRAP", "Story/Flash/voss_3",
-                "Voss asked for one last meeting at the warehouse. A pipe from behind. They needed him alive, because only his hand opens the box, and his death would send the book to the police. The plan: walk him into the bank at nine, take the book, then finish him. But the blow took his memory.",
-                new[] { "V.|Only his hand opens 417. Keep him alive till nine. Get the book. Then finish him." }, new[] { "V", "THE BOOK" }, 12f),
-            new RecapCard("LAST NIGHT · THE SAME HOUR", "THE ORDER", "Story/Flash/voss_2",
-                "At his window, Voss gave a careful order for the house: Elena and Maya, alive. Leverage, to make him open the box.",
-                new[] { "VOSS|Bring them to me. All of them. Alive." }, new[] { "V" }),
-            new RecapCard("LAST NIGHT · 14 ALDER LANE", "SILAS", "Story/Flash/elena_2",
-                "Silas disobeyed. Elena ran for the back door with Maya, pushed the walkie-talkie into her pocket and sent her to hide. Silas shot her. Not because he had to. Because his father loved the hero more.",
-                new[] { "SILAS|He said bring her. ...I didn't feel like it.", "VOSS|I told him to bring her. He never listened. Not once in his life." }, new[] { "SILAS", "THE WALKIE" }, 12f),
-            new RecapCard("LAST NIGHT · THE PARK", "SHE LEFT A TRAIL", "Story/Flash/taken_1",
-                "Maya hid under the slide. Her walkie crackled and gave her away. The Handler's men dragged her to the white van; on the way she dropped her red ribbon, so her papa could find the way.",
-                new[] { "MAYA|Mama said leave a trail if you're lost." }, new[] { "THE RIBBON", "THE WALKIE" }),
-            new RecapCard("CHAPTER 1 · 3:12 AM", "THE HITMAN", "Story/Flash/flash_3",
-                "He woke on a wet floor with no name. He fought his way out, and on the Foreman he found his own key and Voss's note. Only his hand opens it. So that was why he was still alive.",
-                new[] { "THE FOREMAN|The old man wants his book back. Nine o'clock, you open a box for him.", "YOU|If my hand opens it... then I'll open it first." }, new[] { "THE BOOK", "V" }),
-            new RecapCard("CHAPTER 2 · 9:00 AM", "THE RING", "Story/Memories/wed_5",
-                "He opened box 417 himself: passports for a family of three, Elena's ring, THE BOOK, and a letter in his own hand: \"They'll come for E. and M. 14 Alder Lane. Get them out.\" The clerk was already calling Voss. The book was out of the box now, and that changed everything.",
-                new[] { "CLERK|Yes, Mr. V. He took it with him.", "THE DRIVER|We got there first." }, new[] { "THE BOOK", "V", "THE PROMISE" }, 12f),
-            new RecapCard("CHAPTER 3 · DUSK", "THE DAUGHTER", "Story/Memories/maya_3",
-                "Home, too late. Elena on the kitchen floor. Silas had been sent back to clean up his own mess. The photo of V behind the family photo. Voss called his son's phone; Silas lunged with a scalpel; the hero killed him with the line still open.",
-                new[] { "SILAS|They always come home.", "V.|...Silas? Silas!", "V.|Bring me the book. Then we're even." }, new[] { "SILAS", "V", "THE WALKIE" }, 12f),
-            new RecapCard("CHAPTER 4 · NIGHT", "THE PROMISE", "Story/Memories/ribbon",
-                "Her ribbon in the grass. Her voice on the walkie, from the van at the end of the park. He fought all the way to it, and missed her by seconds. The Handler gave him the place: Kessel Hill.",
-                new[] { "MAYA|I knew you'd answer. Mama said you always answer.", "YOU|I'm not his son. I'm hers." }, new[] { "THE RIBBON", "THE WALKIE" }),
-            new RecapCard("CHAPTER 5 · THE ROAD", "OVER AND OUT", "@road",
-                "The drive up the hill, her voice coming back as he climbed. Hot chocolate, counting the thunder, the music box song sung wrong. And the truth he saw in the floodlights: with the book out of the box, Voss didn't need him alive any more. It was never a trade.",
-                new[] { "MAYA|Papa? Are you a bad man?", "YOU|...It was never a trade." }, new[] { "THE WALKIE", "THE BOOK" }),
-            new RecapCard("CHAPTER 6 · THE STORM", "THE LAST ROOF", "Story/Flash/voss_2",
-                "Every man on the hill wanted the son's chair. He went through all of them. On the roof Voss held Maya over the edge for the book; then he drew the blade from his cane. Voss fell with the stone of his own fortress.",
-                new[] { "VOSS|...I know. And I still loved him. That's what fathers do.", "YOU|No. I came home." }, new[] { "V", "SILAS", "THE BOOK" }, 12f),
-            new RecapCard("CHAPTER 7 · DAWN", "HOME", "@grave",
-                "At the bottom of the hill, Harrow let them go. At Elena's grave, Maya left her walkie so Mama could hear them. He kept the book, locked in a drawer under her photo. He kept his promise.",
-                new[] { "HARROW|...Then I never saw you. Take her home.", "YOU|I came home." }, new[] { "THE PROMISE", "THE WALKIE", "HARROW" }, 12f),
+            // ---------------------------------------------------------------- I · WHO HE WAS
+            Card(0, "YEARS AGO  ·  AT NINETEEN", "YEARS AGO", "THE STUDENT", "Story/Memories/vphoto", 0.5f, 0.42f,
+                N("Voss took a boy of nineteen off the street, and raised him to kill.",
+                  "His own son, Silas, grew up in that boy's shadow."),
+                Q("V.  ·  ON THE PHOTO|To my best student."),
+                T("V", "SILAS"), learned: L(3, 4)),
+            Card(0, "THE YEARS WITH VOSS", "", "THE BOOK", "@book", 0.5f, 0.5f,
+                N("For years he did Voss's killing, and he wrote every job down in a book.",
+                  "Every order was signed \"V.\""),
+                Q("YOU|I didn't keep this to remember them. I kept it so he'd leave us alone."),
+                T("BOOK", "V"), learned: L(2)),
+            Card(0, "BEFORE MAYA", "", "ELENA", "Story/Memories/wed_3", 0.56f, 0.42f,
+                N("Then he met Elena, and married her.",
+                  "She asked him for one thing."),
+                Q("HER|Promise me you'll always come home."),
+                T("PROMISE"), learned: L(2)),
+            Card(0, "SIX YEARS AGO", "6 YRS AGO", "\"I'M OUT, VOSS.\"", "Story/Flash/voss_1", 0.4f, 0.45f,
+                N("Their daughter, Maya, was born.",
+                  "He laid his gun on Voss's desk, and walked away from that life."),
+                Q("YOU|I'm out, Voss."),
+                T("V", "PROMISE"), learned: L(2, 3)),
+            Card(0, "SIX YEARS AGO", "", "BOX 417", "@box", 0.5f, 0.45f,
+                N("He locked the book in box 417 at a bank. Only his living hand opens it.",
+                  "If he died, the book went to the police."),
+                Q("VOSS|Six years I lived on your mercy. One phone call, and I'm finished."),
+                T("BOOK"), learned: L(1, 2, 6)),
+            Card(0, "RECENTLY", "RECENTLY", "THE DETECTIVE", "@card", 0.5f, 0.5f,
+                N("A detective named Harrow came to the house, asking for him.",
+                  "Elena left him a note: call him back."),
+                Q("V.  ·  ON THE PHONE|A detective at your door... you know what that looks like to me."),
+                T("HARROW", "V"), learned: L(3)),
+
+            // ---------------------------------------------------------------- II · ONE NIGHT
+            Card(1, "THAT NIGHT  ·  THE WAREHOUSE", "THAT NIGHT", "THE TRAP", "Story/Flash/voss_3", 0.62f, 0.42f,
+                N("So Voss struck first: in a warehouse, a pipe from behind.",
+                  "The blow took his memory."),
+                Q("V.  ·  THE NOTE|Only his hand opens four-one-seven. Keep him alive till nine. Get the book. Then finish him."),
+                T("V", "BOOK"), learned: L(1, 6)),
+            Card(1, "THAT NIGHT  ·  14 ALDER LANE", "", "SILAS", "Story/Flash/elena_2", 0.42f, 0.45f,
+                N("Voss sent his son Silas to the house for Elena and Maya.",
+                  "Elena sent Maya out of the back door to hide, with a toy walkie-talkie.",
+                  "Then Silas shot Elena."),
+                Q("VOSS|Bring them to me. All of them. Alive.",
+                  "SILAS|He said bring her. ...I didn't feel like it."),
+                T("SILAS", "WALKIE"), learned: L(3, 4, 6)),
+            Card(1, "THAT NIGHT  ·  THE PLAYGROUND", "", "SHE LEFT A TRAIL", "Story/Flash/taken_3", 0.45f, 0.4f,
+                N("Maya hid under the slide, until her walkie crackled.",
+                  "Voss's men carried her off to a van."),
+                Q("MAYA  ·  ON THE WALKIE|I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost."),
+                T("RIBBON", "WALKIE"), learned: L(4)),
+
+            // ---------------------------------------------------------------- III · THE WAY HOME
+            Card(2, "CHAPTER 1  ·  3:12 AM", "3:12 AM", "THE HITMAN", "@note", 0.5f, 0.5f,
+                N("He woke with no memory and no name. But his hands knew how to fight.",
+                  "On the Foreman he found his own key to box 417, and a note signed \"V.\""),
+                Q("YOU|If my hand opens it... then I'll open it first."),
+                T("BOOK", "V"), chapter: 1, fin: "TIMBER"),
+            Card(2, "CHAPTER 2  ·  9:00 AM", "9 AM", "THE RING", "@open", 0.5f, 0.5f,
+                N("At nine, he opened box 417 himself, and took the book.",
+                  "A ring gave him back his wife, Elena. A passport, his daughter, Maya."),
+                Q("HIS LETTER|They'll come for E. and M. Fourteen Alder Lane. Get them out."),
+                T("BOOK", "PROMISE"), chapter: 2),
+            Card(2, "CHAPTER 2  ·  THE STREET", "", "\"WE GOT THERE FIRST.\"", "Story/Recap/street", 0.32f, 0.55f,
+                N("A clerk phoned V., and Voss's men came for the book.",
+                  "Last came the Driver, who drove him to every job for eleven years."),
+                Q("THE DRIVER|We got there first."),
+                T("V", "BOOK"), chapter: 2, fin: "THE LAST FARE"),
+            Card(2, "CHAPTER 3  ·  DUSK", "DUSK", "HOME", "Story/Memories/maya_3", 0.42f, 0.4f,
+                N("He got home too late. Elena lay on the kitchen floor; Maya was gone.",
+                  "Behind the family photo was an old one: himself at twenty, beside Voss.",
+                  "Maya's walkie-talkie was gone. He kept its twin."),
+                Q("YOU|...I'm home."),
+                T("PROMISE", "V", "HARROW", "WALKIE"), chapter: 3),
+            Card(2, "CHAPTER 3  ·  THE KITCHEN", "", "\"HELLO, SON.\"", "@phone", 0.5f, 0.5f,
+                N("Silas was still there. He lost, and woke tied to a kitchen chair.",
+                  "Then V. called. Silas reached for a hidden scalpel; one blow, and Voss heard his son die."),
+                Q("V.  ·  ON THE PHONE|...Bring me the book. Then we're even."),
+                T("SILAS", "V"), chapter: 3, fin: "SLEEPER"),
+            Card(2, "CHAPTER 4  ·  NIGHT", "NIGHT", "THE PROMISE", "Story/Memories/ribbon", 0.38f, 0.5f,
+                N("By the swings lay her ribbon. Then his walkie crackled: Maya, in a van across the park.",
+                  "The van got away. The Handler told him where: Kessel Hill, Voss's fortress."),
+                Q("MAYA  ·  ON THE WALKIE|I knew you'd answer. Mama said you always answer."),
+                T("RIBBON", "WALKIE"), chapter: 4, fin: "BROKEN GRIP"),
+            Card(2, "CHAPTER 5  ·  THE ROAD", "", "THE ROAD", "Story/Recap/road", 0.45f, 0.5f,
+                N("He drove up the hill with Maya on the walkie, counting the thunder.",
+                  "At the top he understood: with the book out of the box, Voss didn't need him alive."),
+                Q("MAYA  ·  ON THE WALKIE|Are you a bad man?",
+                  "YOU|It was never a trade."),
+                T("WALKIE", "BOOK"), chapter: 5),
+            Card(2, "CHAPTER 6  ·  THE STORM", "STORM", "KESSEL HILL", "Story/Recap/hill", 0.62f, 0.35f,
+                N("Voss promised his son's place to whoever brought him the book. Every man on the hill came for it.",
+                  "He beat them all, and the Warden, who kept Voss's door."),
+                Q("MAYA  ·  ON THE WALKIE|Papa! I see you! You're tiny!"),
+                T("V", "WALKIE"), chapter: 6, fin: "THE BELL"),
+            Card(2, "CHAPTER 6  ·  THE LAST ROOF", "", "THE LAST ROOF", "Story/Recap/roof", 0.66f, 0.45f,
+                N("On the roof, Voss held Maya over the edge. He remembered everything now.",
+                  "Voss told him the truth."),
+                Q("YOU|Your boy killed Elena.",
+                  "VOSS|...I know. And I still loved him. That's what fathers do. You'd know."),
+                T("V", "SILAS"), chapter: 6),
+            Card(2, "CHAPTER 6  ·  THE LAST ROOF", "", "THE STUDENT", "Story/Recap/edge", 0.4f, 0.4f,
+                N("He gave up the book. Voss let Maya go, and drew a sword from his cane.",
+                  "Teacher fought student, until Voss hung from the broken edge, and the stone gave way."),
+                Q("VOSS|Give me your hand, son."),
+                T("V", "BOOK"), chapter: 6, fin: "THE STUDENT"),
+            Card(2, "CHAPTER 6  ·  DAWN", "DAWN", "OVER AND OUT", "Story/Recap/walkout", 0.5f, 0.55f,
+                N("He tied her ribbon back in her hair.",
+                  "As they walked out hand in hand, Voss's last man set off the charges, and the hill burned behind them."),
+                Q("YOU|Over and out."),
+                T("RIBBON", "WALKIE", "BOOK"), chapter: 6),
+            Card(2, "CHAPTER 7  ·  SIX WEEKS LATER", "6 WKS LATER", "HOME", "Story/Recap/grave", 0.42f, 0.5f,
+                N("That morning, Detective Harrow let them go.",
+                  "Six weeks later, Maya left her walkie on Elena's grave, so Mama could hear them.",
+                  "The book went in a drawer, under Elena's photo."),
+                Q("YOU|I came home."),
+                T("HARROW", "WALKIE", "PROMISE", "BOOK"), chapter: 7),
         };
 
+        /// <summary>WHO'S WHO: the portrait (Resources/Story/Recap/cast_*, tools/blender/render_recap.py), the name, one line.</summary>
+        static readonly string[,] Cast =
+        {
+            { "him", "HIM", "No name of his own: the game calls him YOU." },
+            { "elena", "ELENA", "His wife. She asked him for one promise." },
+            { "maya", "MAYA", "Their daughter. A red ribbon, a toy walkie." },
+            { "voss", "VOSS  ·  \"V.\"", "He raised him. Signs his orders \"V.\"" },
+            { "silas", "SILAS", "Voss's son. Always second to the student." },
+            { "foreman", "THE FOREMAN", "Voss's man at the warehouse." },
+            { "driver", "THE DRIVER", "Drove him to every job for eleven years." },
+            { "handler", "THE HANDLER", "Set up his jobs for ten years." },
+            { "warden", "THE WARDEN", "Kept Voss's door for twenty years." },
+            { "harrow", "HARROW", "A detective. He came asking questions." },
+        };
+
+        /// <summary>WHY IT HAPPENED: each link the cause of the next.</summary>
         static readonly string[] Chain =
         {
-            "THE BOOK IN BOX 417", "KEPT HIS FAMILY SAFE", "HARROW CAME ASKING", "VOSS STRUCK FIRST",
-            "SILAS DISOBEYED", "ELENA DIED", "MAYA BECAME LEVERAGE", "THE BOOK LEFT THE BOX",
-            "NOTHING KEPT HIM ALIVE", "THE FORTRESS", "HE CAME HOME",
+            "HE KEPT A BOOK OF VOSS'S ORDERS", "LOCKED IN BOX 417, IT KEPT HIS FAMILY SAFE", "A DETECTIVE CAME ASKING",
+            "VOSS STRUCK FIRST", "THE BLOW TOOK HIS MEMORY", "SILAS KILLED ELENA, AGAINST ORDERS", "MAYA WAS TAKEN, AS BAIT",
+            "HE TOOK THE BOOK OUT OF THE BOX", "NOW VOSS NEEDED HIM DEAD", "VOSS FELL, AND THE HILL BURNED", "HE CAME HOME",
         };
 
-        int recapIdx = -1;
-        float recapCardAt, recapChainAt = -1f, recapEndAt = -1f;
+        // the threads: their names, their colours (the game's own where it has one: the ribbon's red, V.'s blood orange,
+        // her voice on the walkie in cold blue), and the cards they enter on
+        static readonly string[] ThreadCode = { "BOOK", "V", "PROMISE", "RIBBON", "WALKIE", "SILAS", "HARROW" };
+        static readonly string[] ThreadName = { "THE BOOK", "V.", "THE PROMISE", "THE RIBBON", "THE WALKIE", "SILAS", "HARROW" };
+        static readonly Color[] ThreadCol =
+        {
+            new Color(0.93f, 0.89f, 0.78f), new Color(1f, 0.42f, 0.25f), new Color(1f, 0.8f, 0.4f), new Color(0.88f, 0.1f, 0.1f),
+            new Color(0.58f, 0.8f, 1f), new Color(0.74f, 0.64f, 0.95f), new Color(0.55f, 0.86f, 0.74f),
+        };
+
+        // ================================================================ the timing
+
+        // reading pace (words a second) and the beats around the words: shared with tools/audio/make_score.py, which
+        // reads these numbers and the cards' words from this file to cut music_recap to the same timeline
+        const float RcWps = 3.6f, RcFadeIn = 0.8f, RcSentGap = 0.35f, RcQuoteGap = 0.3f, RcQuotePad = 0.45f, RcHold = 1.2f;
+        const float RcTitleSecs = 5.5f, RcCastSecs = 13f, RcChainLead = 1.4f, RcChainStep = 1.05f, RcChainHold = 4f, RcEndSecs = 6f;
+        const float RcDissolve = 0.7f, RcBandH = 86f;
+
+        static int RcWords(string s)
+        {
+            int n = 0;
+            bool inWord = false;
+            foreach (char ch in s)
+            {
+                bool w = char.IsLetterOrDigit(ch) || ch == '\'' || ch == '’';
+                if (w && !inWord) n++;
+                inWord = w;
+            }
+            return n;
+        }
+
+        static string QuoteLine(string q) { int k = q.IndexOf('|'); return k >= 0 ? q.Substring(k + 1) : q; }
+        static string QuoteWho(string q) { int k = q.IndexOf('|'); return k >= 0 ? q.Substring(0, k) : ""; }
+
+        /// <summary>When each sentence and then each line of a card comes in (seconds into it), and how long the card lasts.</summary>
+        static float RcReveal(RecapCard c, List<float> at)
+        {
+            float t = RcFadeIn;
+            foreach (var n in c.narr) { at.Add(t); t += RcSentGap + RcWords(n) / RcWps; }
+            t += RcQuoteGap;
+            foreach (var q in c.quotes) { at.Add(t); t += RcQuotePad + RcWords(QuoteLine(q)) / RcWps; }
+            return t + RcHold;
+        }
+
+        // the moments: 0 the title, 1 WHO'S WHO, 2.. the cards, then the chain, then the end; rcStart has one more, the total
+        static float[] rcStart;
+        static float[][] rcAt;
+        static int[] rcFirst;            // each thread: the card it enters on (-1 none)
+        static int[] rcLast;
+        static int[] rcChapterCard;      // each chapter: its first card
+        int SegCards => 2;
+        int SegChain => 2 + Recap.Length;
+        int SegEnd => 3 + Recap.Length;
+
+        static void RcTimeline()
+        {
+            if (rcStart != null) return;
+            int n = Recap.Length;
+            rcStart = new float[n + 5];
+            rcAt = new float[n][];
+            float t = 0f;
+            rcStart[0] = t; t += RcTitleSecs;
+            rcStart[1] = t; t += RcCastSecs;
+            var at = new List<float>();
+            for (int i = 0; i < n; i++)
+            {
+                at.Clear();
+                rcStart[2 + i] = t;
+                t += RcReveal(Recap[i], at);
+                rcAt[i] = at.ToArray();
+            }
+            rcStart[n + 2] = t; t += RcChainLead + Chain.Length * RcChainStep + RcChainHold;
+            rcStart[n + 3] = t; t += RcEndSecs;
+            rcStart[n + 4] = t;
+            rcFirst = new int[ThreadCode.Length];
+            rcLast = new int[ThreadCode.Length];
+            for (int k = 0; k < ThreadCode.Length; k++) { rcFirst[k] = -1; rcLast[k] = -1; }
+            for (int i = 0; i < n; i++)
+                foreach (var th in Recap[i].threads)
+                {
+                    int k = System.Array.IndexOf(ThreadCode, th);
+                    if (k < 0) continue;
+                    if (rcFirst[k] < 0) rcFirst[k] = i;
+                    rcLast[k] = i;
+                }
+            rcChapterCard = new int[8];
+            for (int c = 0; c < 8; c++) rcChapterCard[c] = -1;
+            for (int i = n - 1; i >= 0; i--) if (Recap[i].chapter > 0) rcChapterCard[Recap[i].chapter] = i;
+        }
+
+        static int RcSegAt(float t)
+        {
+            int s = 0;
+            while (s + 1 < rcStart.Length - 1 && t >= rcStart[s + 1]) s++;
+            return s;
+        }
+
+        // ================================================================ playing it
+
+        int rcSeg = -1, rcPrevSeg = -1;
+        float rcT, rcSwitchAt = -10f;
         bool recapOn, recapSkip;
-        Texture2D[] recapTex;
+        Rect rcBand, rcSkipR;
+        Texture2D[] recapTex, castTex;
+        Texture2D rcGradH, rcGradV, rcKeyTex, rcMarkTex;
+        GUIStyle rcBody, rcCap, rcHead, rcHand;
 
         IEnumerator RecapSequence()
         {
-            recapOn = true;
-            recapSkip = false;
+            RcTimeline();
             if (recapTex == null)
             {
                 recapTex = new Texture2D[Recap.Length];
                 for (int i = 0; i < Recap.Length; i++)
                     if (!Recap[i].still.StartsWith("@")) recapTex[i] = Resources.Load<Texture2D>(Recap[i].still);
+                castTex = new Texture2D[Cast.GetLength(0)];
+                for (int i = 0; i < castTex.Length; i++) castTex[i] = Resources.Load<Texture2D>("Story/Recap/cast_" + Cast[i, 0]);
             }
+            recapOn = true;
+            recapSkip = false;
+            rcT = 0f;
+            rcSeg = 0;
+            rcPrevSeg = -1;
+            rcSwitchAt = Time.unscaledTime;
             Sound.Music("recap", 0.75f, false, 2.0f);
             barsPx = 0f;
-            recapIdx = 0;
-            recapCardAt = Time.unscaledTime;
-            yield return RealWait(0.5f);
             pointerWasDown = PointerDown();
-            while (recapIdx < Recap.Length && !recapSkip)
+            float total = rcStart[rcStart.Length - 1];
+            while (rcT < total)
             {
+                if (TimeController.Paused) { pointerWasDown = PointerDown(); yield return null; continue; }      // the clock waits with the score
+                rcT += Time.unscaledDeltaTime;
                 bool down = PointerDown();
                 bool tap = down && !pointerWasDown;
                 pointerWasDown = down;
-                bool back = KeyTapped(SKey.A, SKey.LeftArrow) || (tap && PointerPos().x < Screen.width * 0.3f);
-                bool next = KeyTapped(SKey.D, SKey.RightArrow, SKey.Space, SKey.Enter) || (tap && PointerPos().x >= Screen.width * 0.3f);
-                if (Time.unscaledTime - recapCardAt > Recap[recapIdx].secs) next = true;
-                if (back && recapIdx > 0) { recapIdx--; recapCardAt = Time.unscaledTime; Sound.Play(Sfx.Cloth, 0.4f, null, 1.3f); }
-                else if (next) { recapIdx++; recapCardAt = Time.unscaledTime; Sound.Play(Sfx.Cloth, 0.4f, null, 1.5f); }
+                var p = PointerPos();
+                if (tap && GestureInput.IsBlocked(p)) tap = false;                                                // the pause button, SKIP
+                int seg = RcSegAt(rcT);
+                var g = new Vector2(p.x / scale, (Screen.height - p.y) / scale);                                  // the tap in GUI units
+                if (recapSkip) { recapSkip = false; if (seg < SegEnd) RcJump(SegEnd); }
+                else if (seg < SegEnd)
+                {
+                    if (tap && rcBand.Contains(g))
+                    {
+                        int c = RcCardNear(g.x);
+                        if (c >= 0) { RcJump(SegCards + c); Sound.Play(Sfx.Cloth, 0.4f, null, 1.4f); }
+                    }
+                    else
+                    {
+                        bool back = KeyTapped(SKey.A, SKey.LeftArrow) || (tap && p.x < Screen.width * 0.3f);
+                        bool next = KeyTapped(SKey.D, SKey.RightArrow, SKey.Space, SKey.Enter) || (tap && p.x >= Screen.width * 0.3f);
+                        if (back && seg > 0) { RcJump(seg - 1); Sound.Play(Sfx.Cloth, 0.4f, null, 1.3f); }
+                        else if (next) { RcJump(seg + 1); Sound.Play(Sfx.Cloth, 0.4f, null, 1.5f); }
+                    }
+                }
+                RcTrack();
                 yield return null;
             }
-            // the chain: why it happened, link by link
-            recapIdx = Recap.Length;
-            recapChainAt = Time.unscaledTime;
-            float hold = 0f;
-            while (hold < 2.2f + Chain.Length * 1.15f + 5f && !recapSkip)
-            {
-                hold += Time.unscaledDeltaTime;
-                bool down = PointerDown();
-                if (down && !pointerWasDown && hold > 3f) hold = Mathf.Max(hold, 2.2f + Chain.Length * 1.15f + 4.4f);
-                pointerWasDown = down;
-                yield return null;
-            }
-            recapChainAt = -1f;
-            recapEndAt = Time.unscaledTime;
-            yield return RealWait(6f);
             recapOn = false;
-            recapIdx = -1;
-            recapEndAt = -1f;
+            rcSeg = -1;
             Sound.MusicStop(3f);
         }
 
-        // ---------------------------------------------------------------- on screen
+        /// <summary>Go to the start of a moment; the score goes with it.</summary>
+        void RcJump(int seg)
+        {
+            seg = Mathf.Clamp(seg, 0, rcStart.Length - 2);
+            rcT = rcStart[seg] + 0.001f;
+            Sound.MusicSeek(rcT, 0.8f);
+            RcTrack();
+        }
+
+        void RcTrack()
+        {
+            int s = RcSegAt(rcT);
+            if (s == rcSeg) return;
+            rcPrevSeg = rcSeg;
+            rcSeg = s;
+            rcSwitchAt = Time.unscaledTime;
+        }
+
+        // ================================================================ on screen
+
+        void RcStyles()
+        {
+            if (rcBody != null) return;
+            rcBody = new GUIStyle(sub) { wordWrap = true, alignment = TextAnchor.UpperLeft, fontSize = 20 };
+            rcCap = new GUIStyle(cap) { wordWrap = false, alignment = TextAnchor.MiddleLeft, fontSize = 14 };
+            rcHead = new GUIStyle(big) { wordWrap = false, alignment = TextAnchor.UpperLeft, fontSize = 40 };
+            if (markerFont == null) markerFont = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
+            rcHand = new GUIStyle(sub) { font = markerFont != null ? markerFont : sub.font, wordWrap = true, alignment = TextAnchor.UpperLeft };
+            rcGradH = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            rcGradV = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int i = 0; i < 64; i++)
+            {
+                float u = i / 63f, a = 1f - Mathf.SmoothStep(0f, 1f, u);
+                rcGradH.SetPixel(i, 0, new Color(1f, 1f, 1f, a));           // opaque on the left, clear on the right
+                rcGradV.SetPixel(0, i, new Color(1f, 1f, 1f, a));           // opaque at the bottom (row 0 is drawn at the bottom), clear at the top
+            }
+            rcGradH.Apply();
+            rcGradV.Apply();
+        }
+
+        static Color Ac(Color c, float a) => new Color(c.r, c.g, c.b, c.a * a);
+
+        /// <summary>A line of text with a soft dark shadow under it (white words over a picture).</summary>
+        static void RcLabel(Rect r, string s, GUIStyle st, Color c)
+        {
+            var o = st.normal.textColor;
+            st.normal.textColor = new Color(0f, 0f, 0f, 0.65f * c.a);
+            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), s, st);
+            st.normal.textColor = c;
+            GUI.Label(r, s, st);
+            st.normal.textColor = o;
+        }
 
         void RecapGUI(float w, float h)
         {
-            if (!recapOn) return;
-            Fill(new Rect(0, 0, w, h), new Color(0.015f, 0.015f, 0.02f, 1f));
-            var red = new Color(0.8f, 0.06f, 0.07f);
-            // skip
-            var skipR = new Rect(w - 170, 18, 150, 40);
-            btn.fontSize = 18;
-            btn.normal.textColor = new Color(1f, 1f, 1f, 0.5f);
-            if (GUI.Button(skipR, Spaced("SKIP"), btn)) recapSkip = true;
-            if (Event.current.type == EventType.Repaint) GestureInput.BlockGui(skipR, scale);
-            btn.fontSize = 30;
-            btn.normal.textColor = Color.white;
-            // the heading
-            cap.alignment = TextAnchor.MiddleLeft;
-            cap.fontSize = 18;
-            cap.normal.textColor = new Color(1f, 1f, 1f, 0.45f);
-            GUI.Label(new Rect(92, 18, 600, 30), Spaced("THE WHOLE STORY"), cap);          // clear of the pause button (top left)
-            if (recapIdx >= 0 && recapIdx < Recap.Length) RecapCardGUI(w, h, Recap[recapIdx], recapTex[recapIdx], Time.unscaledTime - recapCardAt);
-            else if (recapChainAt > 0f) ChainGUI(w, h, Time.unscaledTime - recapChainAt);
-            else if (recapEndAt > 0f)
+            if (!recapOn || rcStart == null || rcSeg < 0) return;
+            RcStyles();
+            var v = TrainingLayout.View.Of(Screen.width, Screen.height, Screen.safeArea, scale);
+            Fill(new Rect(0, 0, w, h), new Color(0.012f, 0.012f, 0.016f, 1f));
+            int seg = rcSeg;
+            float t0 = rcT - rcStart[seg];
+            rcBand = new Rect(0f, h - v.b - RcBandH, w, RcBandH + v.b);
+            if (seg == 0) RcTitleGUI(w, h, v, t0);
+            else if (seg == 1) RcCastGUI(w, h, v, t0);
+            else if (seg < SegChain) RcCardGUI(w, h, v, seg - SegCards, t0);
+            else if (seg == SegChain) RcChainGUI(w, h, v, t0);
+            else RcEndGUI(w, h, t0);
+            // between moments that aren't two cards (those dissolve, picture into picture): up out of black
+            float k = Mathf.Clamp01((Time.unscaledTime - rcSwitchAt) / RcDissolve);
+            bool cardToCard = rcPrevSeg >= SegCards && rcPrevSeg < SegChain && seg >= SegCards && seg < SegChain;
+            if (k < 1f && !cardToCard) Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.9f * (1f - k)));
+            if (seg >= 1 && seg <= SegChain) RcBandGUI(w, h, v, seg, t0);
+            RcTopGUI(w, h, v, seg);
+        }
+
+        // ---------------------------------------------------------------- the top: where we are, SKIP
+
+        void RcTopGUI(float w, float h, TrainingLayout.View v, int seg)
+        {
+            float x = Mathf.Max(88f, v.l + 84f), y = v.t + 14f;
+            rcCap.fontSize = 14;
+            rcCap.alignment = TextAnchor.MiddleLeft;
+            string where = Spaced("THE WHOLE STORY");
+            if (seg >= SegCards && seg < SegChain)
             {
-                float t0 = Time.unscaledTime - recapEndAt;
-                float a = Mathf.Clamp01(t0 / 1.2f) * Mathf.Clamp01((6f - t0) / 1.0f);
-                int bs = big.fontSize;
-                big.fontSize = 84;
-                big.normal.textColor = new Color(1f, 1f, 1f, a);
-                GUI.Label(new Rect(0, h * 0.38f, w, 100), Spaced("HE CAME HOME"), big);
-                big.fontSize = bs;
-                Fill(new Rect(w * 0.5f - 140 * a, h * 0.38f + 104, 280 * a, 3), new Color(red.r, red.g, red.b, a));
+                int act = Recap[seg - SegCards].act;
+                where += "     " + Spaced(RecapActNum[act] + "  ·  " + RecapActs[act]);
             }
-            // the timeline along the bottom
-            int n = Recap.Length;
-            float x0 = 60f, x1 = w - 60f, y = h - 46f;
-            Fill(new Rect(x0, y, x1 - x0, 2), new Color(1f, 1f, 1f, 0.25f));
-            int before = 10;                // cards before chapter 1: the past
-            float split = Mathf.Lerp(x0, x1, (before - 0.5f) / (n - 1));
-            cap.fontSize = 14;
-            cap.alignment = TextAnchor.MiddleCenter;
-            cap.normal.textColor = new Color(1f, 1f, 1f, 0.4f);
-            GUI.Label(new Rect(x0, y + 8, split - x0, 20), Spaced("BEFORE"), cap);
-            GUI.Label(new Rect(split, y + 8, x1 - split, 20), Spaced("THE STORY"), cap);
-            Fill(new Rect(split - 1, y - 8, 2, 18), new Color(1f, 1f, 1f, 0.35f));
+            else if (seg == 1) where += "     " + Spaced("WHO'S WHO");
+            else if (seg == SegChain) where += "     " + Spaced("WHY IT HAPPENED");
+            if (seg > 0 && seg < SegEnd) RcLabel(new Rect(x, y, w - x - 200f, 26f), where, rcCap, new Color(1f, 1f, 1f, 0.6f));
+            rcSkipR = new Rect(w - v.r - 20f - 138f, v.t + 12f, 138f, 40f);
+            if (seg < SegEnd)
+            {
+                btn.fontSize = 18;
+                btn.normal.textColor = new Color(1f, 1f, 1f, 0.55f);
+                if (GUI.Button(rcSkipR, Spaced("SKIP"), btn)) recapSkip = true;
+                if (Event.current.type == EventType.Repaint) GestureInput.BlockGui(rcSkipR, scale);
+                btn.fontSize = 30;
+                btn.normal.textColor = Color.white;
+            }
+        }
+
+        // ---------------------------------------------------------------- the title
+
+        void RcTitleGUI(float w, float h, TrainingLayout.View v, float t0)
+        {
+            var red = new Color(0.8f, 0.06f, 0.07f);
+            float a = Mathf.Clamp01(t0 / 1.0f) * Mathf.Clamp01((RcTitleSecs - t0) / 0.6f);
+            float cy = v.t + (h - v.t - v.b) * 0.38f;
+            rcCap.alignment = TextAnchor.MiddleCenter;
+            rcCap.fontSize = 16;
+            RcLabel(new Rect(0, cy - 70f, w, 26f), Spaced("STICK WICK"), rcCap, new Color(1f, 1f, 1f, 0.5f * a));
+            rcHead.alignment = TextAnchor.MiddleCenter;
+            rcHead.fontSize = 72;
+            float tw = rcHead.CalcSize(new GUIContent(Spaced("THE WHOLE STORY"))).x;
+            if (tw > w - v.l - v.r - 60f) rcHead.fontSize = Mathf.FloorToInt(72f * (w - v.l - v.r - 60f) / tw);
+            RcLabel(new Rect(0, cy - 44f, w, 90f), Spaced("THE WHOLE STORY"), rcHead, new Color(1f, 1f, 1f, a));
+            Fill(new Rect(w * 0.5f - 130f * a, cy + 46f, 260f * a, 3f), Ac(red, a));
+            rcBody.alignment = TextAnchor.UpperCenter;
+            rcBody.fontSize = 22;
+            RcLabel(new Rect(v.l + 30f, cy + 62f, w - v.l - v.r - 60f, 34f), "Everything that happened, in the order it happened.", rcBody,
+                    new Color(1f, 1f, 1f, 0.85f * a * Mathf.Clamp01((t0 - 0.6f) / 0.8f)));
+            float a2 = a * Mathf.Clamp01((t0 - 1.4f) / 0.8f);
+            rcCap.fontSize = 15;
+            RcLabel(new Rect(0, cy + 108f, w, 26f), Spaced("I  ·  WHO HE WAS") + "        " + Spaced("II  ·  ONE NIGHT") + "        " + Spaced("III  ·  THE WAY HOME"),
+                    rcCap, new Color(1f, 1f, 1f, 0.7f * a2));
+            float a3 = a * Mathf.Clamp01((t0 - 2.4f) / 0.8f);
+            rcCap.fontSize = 13;
+            RcLabel(new Rect(0, h - v.b - 60f, w, 24f), Spaced("TAP  ·  NEXT") + "      " + Spaced("LEFT SIDE  ·  BACK") + "      " + Spaced("TIMELINE  ·  JUMP"),
+                    rcCap, new Color(1f, 1f, 1f, 0.45f * a3));
+            rcCap.alignment = TextAnchor.MiddleLeft;
+            rcBody.alignment = TextAnchor.UpperLeft;
+            rcHead.alignment = TextAnchor.UpperLeft;
+        }
+
+        // ---------------------------------------------------------------- WHO'S WHO
+
+        void RcCastGUI(float w, float h, TrainingLayout.View v, float t0)
+        {
+            var red = new Color(0.8f, 0.06f, 0.07f);
+            float x0 = v.l + 30f, x1 = w - v.r - 30f;
+            float top = v.t + 56f, bottom = h - v.b - RcBandH - 10f;
+            float a = Mathf.Clamp01(t0 / 0.6f);
+            rcHead.fontSize = 34;
+            rcHead.alignment = TextAnchor.UpperLeft;
+            RcLabel(new Rect(x0, top - 6f, 400f, 40f), Spaced("WHO'S WHO"), rcHead, new Color(1f, 1f, 1f, a));
+            Fill(new Rect(x0, top + 34f, 70f * a, 3f), Ac(red, a));
+            int n = Cast.GetLength(0), cols = 5, rows = 2;
+            float gap = 12f, cw = (x1 - x0 - gap * (cols - 1)) / cols;
+            float gridTop = top + 48f;
+            rcBody.fontSize = 14;
+            float textH = 0f;
+            for (int i = 0; i < n; i++) textH = Mathf.Max(textH, rcBody.CalcHeight(new GUIContent(Cast[i, 2]), cw));
+            textH += 28f;
+            float ph = Mathf.Min(cw * 1.2f, (bottom - gridTop - rows * textH - gap) / rows);
             for (int i = 0; i < n; i++)
             {
-                float x = Mathf.Lerp(x0, x1, i / (float)(n - 1));
-                bool cur = i == recapIdx, done = recapIdx > i || recapIdx >= n;
-                float s = cur ? 12f : 7f;
-                Fill(new Rect(x - s * 0.5f, y + 1 - s * 0.5f, s, s), cur ? red : new Color(1f, 1f, 1f, done ? 0.75f : 0.3f));
+                float ai = Mathf.Clamp01((t0 - 0.4f - i * 0.6f) / 0.5f);
+                if (ai <= 0f) continue;
+                int c = i % cols, r = i / cols;
+                float x = x0 + c * (cw + gap), y = gridTop + r * (ph + textH + gap) + (1f - ai) * 8f;
+                var pr = new Rect(x, y, cw, ph);
+                Fill(new Rect(pr.x - 1, pr.y - 1, pr.width + 2, pr.height + 2), new Color(1f, 1f, 1f, 0.1f * ai));
+                var tex = castTex != null ? castTex[i] : null;
+                if (tex != null)
+                {
+                    // the portrait's top: head to knees, cropped to the cell
+                    float ta = 400f / 480f, ca = pr.width / pr.height;            // as rendered (the import may round it to a power of two)
+                    Rect uv;
+                    if (ca >= ta) { float hu = ta / ca; uv = new Rect(0f, Mathf.Max(0f, 1f - hu - 0.05f), 1f, hu); }
+                    else { float wu = ca / ta; uv = new Rect((1f - wu) * 0.5f, 0f, wu, 1f); }
+                    var o = GUI.color;
+                    GUI.color = new Color(1f, 1f, 1f, ai);
+                    GUI.DrawTextureWithTexCoords(pr, tex, uv);
+                    GUI.color = o;
+                }
+                else Fill(pr, new Color(0.3f, 0.3f, 0.32f, ai));
+                rcHead.fontSize = 20;
+                float nw = rcHead.CalcSize(new GUIContent(Cast[i, 1])).x;
+                if (nw > cw) rcHead.fontSize = Mathf.Max(14, Mathf.FloorToInt(20f * cw / nw));
+                RcLabel(new Rect(x, pr.yMax + 4f, cw, 24f), Cast[i, 1], rcHead, new Color(1f, 1f, 1f, ai));
+                rcBody.fontSize = 14;
+                RcLabel(new Rect(x, pr.yMax + 26f, cw, textH - 24f), Cast[i, 2], rcBody, new Color(1f, 1f, 1f, 0.78f * ai));
             }
-            cap.fontSize = 20;
-            cap.alignment = TextAnchor.MiddleLeft;
+            rcHead.fontSize = 40;
         }
 
-        void RecapCardGUI(float w, float h, RecapCard c, Texture2D tex, float t0)
+        // ---------------------------------------------------------------- a card
+
+        /// <summary>Where a card's picture goes: right of the words, from the top of the screen down to the timeline.</summary>
+        Rect RcImageRect(float w, float h, TrainingLayout.View v, out float x0, out float tw)
+        {
+            x0 = v.l + 30f;
+            tw = Mathf.Clamp(w * 0.4f, 300f, 470f);
+            float ix = x0 + tw * (w < 820f ? 0.9f : 0.75f);
+            return new Rect(ix, 0f, w - ix, h - v.b - RcBandH);
+        }
+
+        void RcCardGUI(float w, float h, TrainingLayout.View v, int i, float t0)
+        {
+            var c = Recap[i];
+            float secs = rcStart[SegCards + i + 1] - rcStart[SegCards + i];
+            var ir = RcImageRect(w, h, v, out float x0, out float tw);
+            // the picture: a slow push-in (or pull-out, every other card) towards its subject
+            RcPicture(i, ir, t0 / secs, 1f);
+            float k = Mathf.Clamp01((Time.unscaledTime - rcSwitchAt) / RcDissolve);
+            int pc = rcPrevSeg - SegCards;
+            if (k < 1f && pc >= 0 && pc < Recap.Length && pc != i) RcPicture(pc, ir, 1f, 1f - Mathf.SmoothStep(0f, 1f, k));   // the last one dissolving
+            // the dark it sits in: from the words (opaque) into the picture, and soft at the top and the bottom
+            var o = GUI.color;
+            float gw = Mathf.Clamp(ir.width * 0.32f, 90f, 240f);
+            Fill(new Rect(0, 0, ir.x, ir.height), new Color(0.012f, 0.012f, 0.016f, 1f));
+            GUI.color = new Color(0.012f, 0.012f, 0.016f, 1f);
+            GUI.DrawTexture(new Rect(ir.x - 1f, 0f, gw, ir.height), rcGradH);
+            GUI.color = new Color(0.012f, 0.012f, 0.016f, 0.85f);
+            GUI.DrawTexture(new Rect(ir.x, ir.yMax - 70f, ir.width, 71f), rcGradV);
+            var m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(180f, (Vector2)GUI.matrix.MultiplyPoint3x4(new Vector2(ir.center.x, 30f)));   // the same, turned over: the top
+            GUI.color = new Color(0.012f, 0.012f, 0.016f, 0.6f);
+            GUI.DrawTexture(new Rect(ir.x, 0f, ir.width, 60f), rcGradV);
+            GUI.matrix = m0;
+            GUI.color = o;
+            Fill(new Rect(0f, ir.yMax, w, h - ir.yMax), new Color(0.012f, 0.012f, 0.016f, 1f));     // the timeline's ground (a drawn picture runs over it)
+            RcText(c, i, t0, x0, v.t + 58f, tw, h - v.b - RcBandH - 8f - (v.t + 58f));
+        }
+
+        /// <summary>A card's picture in its rect: cover-cropped round its subject, `u` (0..1) through its push-in.</summary>
+        void RcPicture(int i, Rect ir, float u, float alpha)
+        {
+            var c = Recap[i];
+            float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u));
+            bool pushIn = i % 2 == 0;
+            float z = pushIn ? Mathf.Lerp(1.02f, 1.11f, e) : Mathf.Lerp(1.11f, 1.02f, e);
+            float s = Mathf.Max(ir.width / 16f, ir.height / 9f) * z;
+            float iw = 16f * s, ih = 9f * s;
+            // the window's centre drifts from the middle of the picture to its subject (the other way on a pull-out)
+            var f = Vector2.Lerp(new Vector2(0.5f, 0.5f), c.focus, pushIn ? e : 1f - e * 0.5f);
+            float x = Mathf.Clamp(ir.width * 0.5f - f.x * iw, ir.width - iw, 0f);
+            float y = Mathf.Clamp(ir.height * 0.5f - f.y * ih, ir.height - ih, 0f);
+            var o = GUI.color;
+            var tex = recapTex != null ? recapTex[i] : null;
+            if (tex != null)
+            {
+                // just the part of it that falls in the rect (its v runs up from the bottom)
+                float uw = ir.width / iw, vh = ir.height / ih;
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.DrawTextureWithTexCoords(ir, tex, new Rect(-x / iw, 1f - (-y / ih) - vh, uw, vh));
+            }
+            else
+            {
+                // drawn in code: the whole of it, fitted inside the rect (on a narrow screen a crop would cut the note or the
+                // card in half), on its own ground; the same slow push-in
+                float sd = Mathf.Min(ir.width / 16f, ir.height / 9f) * Mathf.Lerp(1f, 1.06f, pushIn ? e : 1f - e);
+                float dw = 16f * sd, dh = 9f * sd;
+                RecapDrawn(c.still, new Rect(ir.x + (ir.width - dw) * 0.5f, ir.y + (ir.height - dh) * 0.5f, dw, dh), alpha, ir);
+            }
+            GUI.color = o;
+        }
+
+        /// <summary>The words of a card: when, its name, the narration (each sentence as its time comes), the lines, then
+        /// in which chapter he learned it (or the boss's finisher) and the threads. The size steps down until it fits.</summary>
+        void RcText(RecapCard c, int i, float t0, float x0, float y0, float tw, float avail)
         {
             var red = new Color(0.8f, 0.06f, 0.07f);
+            var at = rcAt[i];
             float a = Mathf.Clamp01(t0 / 0.6f);
-            // the picture: left, slowly pushing in
-            float pw = w * 0.52f, ph = Mathf.Min(h - 170f, pw * 9f / 16f);
-            pw = ph * 16f / 9f;
-            var pr = new Rect(40f, (h - ph) * 0.5f - 10f, pw, ph);
-            Fill(new Rect(pr.x - 2, pr.y - 2, pr.width + 4, pr.height + 4), new Color(1f, 1f, 1f, 0.12f * a));
-            GUI.BeginGroup(pr);
-            var o = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, a);
-            float z = 1.02f + 0.05f * Mathf.Clamp01(t0 / c.secs);
-            var ir = new Rect(-(pw * (z - 1f)) * 0.5f, -(ph * (z - 1f)) * 0.5f, pw * z, ph * z);
-            if (tex != null) GUI.DrawTexture(ir, tex, ScaleMode.ScaleAndCrop);
-            else RecapDrawn(c.still, new Rect(0, 0, pw, ph), a);
-            GUI.color = o;
-            GUI.EndGroup();
-            // the words: right
-            float tx = pr.xMax + 34f, tw = w - tx - 40f;
-            float y = pr.y;
-            cap.alignment = TextAnchor.UpperLeft;
-            cap.fontSize = 18;
-            cap.normal.textColor = new Color(red.r + 0.1f, red.g + 0.1f, red.b + 0.1f, a);
-            GUI.Label(new Rect(tx, y, tw, 26), Spaced(c.when), cap);
-            y += 30f;
-            int bs = big.fontSize;
-            big.fontSize = 42;
-            big.alignment = TextAnchor.UpperLeft;
-            big.normal.textColor = new Color(1f, 1f, 1f, a);
-            GUI.Label(new Rect(tx, y, tw, 56), c.title, big);
-            big.alignment = TextAnchor.MiddleCenter;
-            big.fontSize = bs;
-            y += 60f;
-            Fill(new Rect(tx, y, 90f * a, 3), red);
-            y += 14f;
-            sub.wordWrap = true;
-            sub.alignment = TextAnchor.UpperLeft;
-            int ss = sub.fontSize;
-            sub.fontSize = 20;
-            sub.normal.textColor = new Color(1f, 1f, 1f, 0.82f * Mathf.Clamp01((t0 - 0.4f) / 0.8f));
-            float nh = sub.CalcHeight(new GUIContent(c.note), tw);
-            GUI.Label(new Rect(tx, y, tw, nh), c.note, sub);
-            y += nh + 14f;
-            // the lines that connect the dots, one after another
-            for (int i = 0; i < c.lines.Length; i++)
+            int size = RcFit(i, tw, avail, out float chipsH);
+            float y = y0;
+            rcCap.alignment = TextAnchor.MiddleLeft;
+            rcCap.fontSize = 15;
+            RcLabel(new Rect(x0, y, tw, 22f), Spaced(c.when), rcCap, new Color(red.r + 0.15f, red.g + 0.15f, red.b + 0.15f, a));
+            y += 24f;
+            rcHead.alignment = TextAnchor.UpperLeft;
+            rcHead.fontSize = RcTitleSize(c.title, tw);
+            RcLabel(new Rect(x0, y, tw, 48f), c.title, rcHead, new Color(1f, 1f, 1f, a));
+            y += 46f;
+            Fill(new Rect(x0, y, 80f * a, 3f), red);
+            y += 13f;
+            rcBody.alignment = TextAnchor.UpperLeft;
+            rcBody.fontSize = size;
+            for (int k = 0; k < c.narr.Length; k++)
             {
-                var parts = c.lines[i].Split('|');
-                float la = Mathf.Clamp01((t0 - 1.6f - i * 1.6f) / 0.6f);
-                if (la <= 0f) break;
-                string who = parts[0], line = parts.Length > 1 ? parts[1] : "";
-                var col = who == "YOU" ? YouBar : who == "HER" || who == "MAYA" ? OffColor : BossColor;
-                Fill(new Rect(tx, y + 2, 3, 40), new Color(col.r, col.g, col.b, la));
-                cap.fontSize = 15;
-                cap.normal.textColor = new Color(col.r, col.g, col.b, la);
-                GUI.Label(new Rect(tx + 12, y, tw - 12, 20), Spaced(who), cap);
-                sub.fontSize = 19;
-                sub.normal.textColor = new Color(1f, 1f, 1f, la);
-                string q = "“" + line + "”";
-                float qh = sub.CalcHeight(new GUIContent(q), tw - 12);
-                GUI.Label(new Rect(tx + 12, y + 20, tw - 12, qh), q, sub);
-                y += 26f + qh + 10f;
+                float hh = rcBody.CalcHeight(new GUIContent(c.narr[k]), tw);
+                float ak = Mathf.Clamp01((t0 - at[k]) / 0.5f);
+                if (ak > 0f) RcLabel(new Rect(x0, y + (1f - ak) * 4f, tw, hh), c.narr[k], rcBody, new Color(1f, 1f, 1f, 0.92f * ak));
+                y += hh + 5f;
             }
-            sub.fontSize = ss;
-            sub.alignment = TextAnchor.MiddleCenter;
-            // the threads it carries
-            float cx = tx;
-            cap.fontSize = 13;
-            for (int i = 0; i < c.threads.Length; i++)
+            y += 6f;
+            for (int q = 0; q < c.quotes.Length; q++)
             {
-                string label = Spaced(c.threads[i]);
-                float lw = cap.CalcSize(new GUIContent(label)).x + 20f;
-                var r = new Rect(cx, pr.yMax - 26f, lw, 24f);
-                bool hot = c.threads[i] == "THE RIBBON";
-                Fill(r, hot ? new Color(red.r, red.g, red.b, 0.85f * a) : new Color(1f, 1f, 1f, 0.12f * a));
-                cap.alignment = TextAnchor.MiddleCenter;
-                cap.normal.textColor = new Color(1f, 1f, 1f, 0.9f * a);
-                GUI.Label(r, label, cap);
-                cx += lw + 8f;
+                string who = QuoteWho(c.quotes[q]), line = "“" + QuoteLine(c.quotes[q]) + "”";
+                var col = who.StartsWith("YOU") || who.StartsWith("HIS") ? new Color(1f, 0.35f, 0.33f) : who.StartsWith("HER") || who.StartsWith("MAYA") ? OffColor : BossColor;
+                rcBody.fontSize = size - 1;
+                float qh = rcBody.CalcHeight(new GUIContent(line), tw - 14f);
+                float aq = Mathf.Clamp01((t0 - at[c.narr.Length + q]) / 0.5f);
+                if (aq > 0f)
+                {
+                    Fill(new Rect(x0, y + 3f, 3f, 18f + qh), Ac(col, aq));
+                    rcCap.fontSize = 13;
+                    RcLabel(new Rect(x0 + 12f, y, tw - 12f, 18f), Spaced(who), rcCap, Ac(col, aq));
+                    RcLabel(new Rect(x0 + 12f, y + 18f, tw - 14f, qh), line, rcBody, new Color(1f, 1f, 1f, aq));
+                }
+                y += 18f + qh + 8f;
             }
-            cap.alignment = TextAnchor.MiddleLeft;
-            cap.fontSize = 20;
-            // the card's own clock
-            Fill(new Rect(40f, pr.yMax + 10f, pw * Mathf.Clamp01(t0 / c.secs), 2), new Color(1f, 1f, 1f, 0.35f));
+            // what it is in the whole: when he found it out, or the finisher; then the threads
+            float last = at.Length > 0 ? at[at.Length - 1] : 0f;
+            float af = Mathf.Clamp01((t0 - Mathf.Min(last, 2.4f)) / 0.6f);
+            string foot = RcFoot(c);
+            float yb = y + 2f;
+            if (foot != null && af > 0f)
+            {
+                Fill(new Rect(x0, yb + 8f, 6f, 6f), Ac(c.fin != null ? Color.white : red, af));
+                rcCap.fontSize = 13;
+                RcLabel(new Rect(x0 + 14f, yb, tw - 14f, 22f), Spaced(foot), rcCap, new Color(1f, 1f, 1f, 0.75f * af));
+            }
+            RcChips(c, i, x0, yb + (foot != null ? 26f : 4f), tw, af);
+            rcBody.fontSize = 20;
         }
 
-        /// <summary>The cards with no still: drawn (the book, the box, the card, the road, the grave).</summary>
-        void RecapDrawn(string what, Rect r, float a)
+        static string RcFoot(RecapCard c)
         {
-            Fill(r, new Color(0.08f, 0.08f, 0.09f, a));
-            if (markerFont == null) markerFont = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var st = new GUIStyle(sub) { font = markerFont != null ? markerFont : sub.font, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            if (c.fin != null) return "FINISHER  ·  " + c.fin;
+            if (c.learned.Length == 0) return null;
+            var s = new System.Text.StringBuilder(c.learned.Length == 1 ? "HE LEARNED THIS IN CHAPTER " : "HE LEARNED THIS IN CHAPTERS ");
+            for (int k = 0; k < c.learned.Length; k++)
+            {
+                if (k > 0) s.Append(k == c.learned.Length - 1 ? " AND " : ", ");
+                s.Append(c.learned[k]);
+            }
+            return s.ToString();
+        }
+
+        int RcTitleSize(string title, float tw)
+        {
+            rcHead.fontSize = 40;
+            float tw0 = rcHead.CalcSize(new GUIContent(title)).x;
+            return tw0 > tw ? Mathf.Max(26, Mathf.FloorToInt(40f * tw / tw0)) : 40;
+        }
+
+        // the last fit (it's only worked out again when the card or the column changes)
+        int rcFitCard = -1, rcFitSize;
+        float rcFitTw, rcFitAvail, rcFitChips;
+
+        /// <summary>The body size (21 down to 15) at which all of a card's words fit the column.</summary>
+        int RcFit(int idx, float tw, float avail, out float chipsH)
+        {
+            var c = Recap[idx];
+            if (idx == rcFitCard && Mathf.Abs(tw - rcFitTw) < 0.5f && Mathf.Abs(avail - rcFitAvail) < 0.5f) { chipsH = rcFitChips; return rcFitSize; }
+            int size = RcFitNow(c, tw, avail, out chipsH);
+            rcFitCard = idx; rcFitTw = tw; rcFitAvail = avail; rcFitChips = chipsH; rcFitSize = size;
+            return size;
+        }
+
+        int RcFitNow(RecapCard c, float tw, float avail, out float chipsH)
+        {
+            chipsH = RcChipRows(c, tw) * 28f;
+            float fixedH = 24f + 46f + 13f + 6f + 2f + chipsH + (RcFoot(c) != null ? 26f : 4f);      // (as RcText lays it out)
+            for (int s = 21; s > 15; s--)
+            {
+                float hh = fixedH;
+                rcBody.fontSize = s;
+                foreach (var n in c.narr) hh += rcBody.CalcHeight(new GUIContent(n), tw) + 5f;
+                rcBody.fontSize = s - 1;
+                foreach (var q in c.quotes) hh += 18f + rcBody.CalcHeight(new GUIContent("“" + QuoteLine(q) + "”"), tw - 14f) + 8f;
+                if (hh <= avail) return s;
+            }
+            return 15;
+        }
+
+        // ---------------------------------------------------------------- the threads: chips, icons
+
+        float RcChipW(string th)
+        {
+            int k = System.Array.IndexOf(ThreadCode, th);
+            rcCap.fontSize = 12;
+            return 30f + rcCap.CalcSize(new GUIContent(k >= 0 ? ThreadName[k] : th)).x;
+        }
+
+        int RcChipRows(RecapCard c, float tw)
+        {
+            int rows = c.threads.Length > 0 ? 1 : 0;
+            float x = 0f;
+            foreach (var th in c.threads)
+            {
+                float cw = RcChipW(th);
+                if (x > 0f && x + cw > tw) { rows++; x = 0f; }
+                x += cw + 6f;
+            }
+            return rows;
+        }
+
+        void RcChips(RecapCard c, int i, float x0, float y0, float tw, float a)
+        {
+            float x = x0, y = y0;
+            foreach (var th in c.threads)
+            {
+                int k = System.Array.IndexOf(ThreadCode, th);
+                if (k < 0) continue;
+                float cw = RcChipW(th);
+                if (x > x0 && x + cw > x0 + tw) { x = x0; y += 28f; }
+                var r = new Rect(x, y, cw, 24f);
+                bool fresh = rcFirst[k] == i;                         // it enters here: lit, and a beat of pulse
+                float pulse = fresh ? 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f) : 0f;
+                Fill(r, Ac(ThreadCol[k], (fresh ? 0.32f + 0.12f * pulse : 0.16f) * a));
+                Fill(new Rect(r.x, r.y, 3f, r.height), Ac(ThreadCol[k], a));
+                RcIcon(k, new Rect(r.x + 7f, r.y + 5f, 14f, 14f), a);
+                rcCap.fontSize = 12;
+                rcCap.alignment = TextAnchor.MiddleLeft;
+                RcLabel(new Rect(r.x + 25f, r.y, cw - 25f, r.height), ThreadName[k], rcCap, new Color(1f, 1f, 1f, 0.92f * a));
+                x += cw + 6f;
+            }
+        }
+
+        /// <summary>A thread's little sign, in its colour: the book, V., a ring, a bow, the walkie, a blade, a card.</summary>
+        void RcIcon(int k, Rect r, float a)
+        {
+            var col = Ac(ThreadCol[k], a);
+            var o = GUI.color;
+            switch (k)
+            {
+                case 0:                                                           // the book: a cover and its spine
+                    Fill(new Rect(r.x + 2f, r.y, r.width - 3f, r.height), col);
+                    Fill(new Rect(r.x + 2f, r.y, 3f, r.height), new Color(0f, 0f, 0f, 0.45f * a));
+                    break;
+                case 1:                                                           // V.
+                    rcCap.fontSize = 13;
+                    rcCap.alignment = TextAnchor.MiddleCenter;
+                    rcCap.normal.textColor = col;
+                    GUI.Label(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), "V.", rcCap);
+                    rcCap.alignment = TextAnchor.MiddleLeft;
+                    break;
+                case 2:                                                           // the ring
+                    if (ring != null) { GUI.color = col; GUI.DrawTexture(r, ring); }
+                    break;
+                case 3:                                                           // the bow: two loops and the knot
+                    if (disc != null)
+                    {
+                        GUI.color = col;
+                        GUI.DrawTexture(new Rect(r.x, r.y + 2f, r.width * 0.5f, r.height * 0.6f), disc);
+                        GUI.DrawTexture(new Rect(r.center.x, r.y + 2f, r.width * 0.5f, r.height * 0.6f), disc);
+                    }
+                    Fill(new Rect(r.center.x - 2f, r.y + 4f, 4f, r.height - 4f), col);
+                    break;
+                case 4:                                                           // the walkie: its body, its antenna
+                    Fill(new Rect(r.x + 3f, r.y + 4f, 8f, r.height - 4f), col);
+                    Fill(new Rect(r.x + 8f, r.y, 2f, 5f), col);
+                    Fill(new Rect(r.x + 5f, r.y + 6f, 4f, 3f), new Color(0f, 0f, 0f, 0.5f * a));
+                    break;
+                case 5:                                                           // a blade
+                    {
+                        var m0 = GUI.matrix;
+                        GUIUtility.RotateAroundPivot(40f, (Vector2)GUI.matrix.MultiplyPoint3x4(r.center));
+                        Fill(new Rect(r.center.x - 1.5f, r.y - 1f, 3f, r.height + 2f), col);
+                        Fill(new Rect(r.center.x - 2.5f, r.y + r.height * 0.62f, 5f, 2f), col);
+                        GUI.matrix = m0;
+                        break;
+                    }
+                case 6:                                                           // his card
+                    Fill(new Rect(r.x, r.y + 3f, r.width, r.height - 6f), col);
+                    Fill(new Rect(r.x + 2f, r.y + 6f, r.width - 4f, 1.5f), new Color(0f, 0f, 0f, 0.5f * a));
+                    break;
+            }
+            GUI.color = o;
+        }
+
+        // ---------------------------------------------------------------- the timeline
+
+        float RcCardX(int i, float x0, float x1)
+        {
+            int n = Recap.Length;
+            const float gap = 22f;
+            float cell = (x1 - x0 - 2f * gap) / n;
+            return x0 + Recap[i].act * gap + (i + 0.5f) * cell;
+        }
+
+        int RcCardNear(float gx)
+        {
+            var v = TrainingLayout.View.Of(Screen.width, Screen.height, Screen.safeArea, scale);
+            float w = Screen.width / scale, x0 = v.l + 36f, x1 = w - v.r - 36f;
+            int best = -1;
+            float bd = 1e9f;
+            for (int i = 0; i < Recap.Length; i++)
+            {
+                float d = Mathf.Abs(RcCardX(i, x0, x1) - gx);
+                if (d < bd) { bd = d; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>The bar along the bottom: the three acts, a dot for each card (the one on screen red), the threads woven
+        /// so far in their colours, when each part happened, and from a backstory card, an arc to the chapter he learned it in.</summary>
+        void RcBandGUI(float w, float h, TrainingLayout.View v, int seg, float t0)
+        {
+            int n = Recap.Length;
+            int cur = seg >= SegCards && seg < SegChain ? seg - SegCards : seg == SegChain ? n : -1;
+            float x0 = v.l + 36f, x1 = w - v.r - 36f, ty = h - v.b - RcBandH;
+            float ba = seg == 1 ? Mathf.Clamp01((t0 - 1f) / 1f) : 1f;
+            var red = new Color(0.8f, 0.06f, 0.07f);
+            float lineY = ty + 62f;
+            int curAct = cur >= 0 && cur < n ? Recap[cur].act : -1;
+            // the acts
+            for (int act = 0; act < 3; act++)
+            {
+                int first = -1, lastI = -1;
+                for (int i = 0; i < n; i++) if (Recap[i].act == act) { if (first < 0) first = i; lastI = i; }
+                if (first < 0) continue;
+                float cell = (x1 - x0 - 44f) / n;
+                float ax0 = RcCardX(first, x0, x1) - cell * 0.5f, ax1 = RcCardX(lastI, x0, x1) + cell * 0.5f;
+                bool on = act == curAct;
+                Fill(new Rect(ax0, lineY, ax1 - ax0, 2f), new Color(1f, 1f, 1f, (on ? 0.5f : 0.25f) * ba));
+                rcCap.fontSize = 12;
+                rcCap.alignment = TextAnchor.MiddleCenter;
+                string label = Spaced(RecapActNum[act] + "  ·  " + RecapActs[act]);
+                if (rcCap.CalcSize(new GUIContent(label)).x > ax1 - ax0 + 10f) label = Spaced(RecapActNum[act]);
+                RcLabel(new Rect(ax0 - 20f, ty + 2f, ax1 - ax0 + 40f, 18f), label, rcCap, new Color(1f, 1f, 1f, (on ? 0.9f : 0.4f) * ba));
+            }
+            // the threads, woven up to the card on screen
+            for (int k = 0; k < ThreadCode.Length; k++)
+            {
+                if (rcFirst[k] < 0 || cur < rcFirst[k]) continue;
+                float ly = ty + 24f + k * 5f;
+                float xa = RcCardX(rcFirst[k], x0, x1), xb = RcCardX(Mathf.Min(rcLast[k], cur), x0, x1);
+                Fill(new Rect(xa, ly, Mathf.Max(2f, xb - xa), 2f), Ac(ThreadCol[k], 0.7f * ba));
+                for (int i = rcFirst[k]; i <= Mathf.Min(rcLast[k], cur); i++)
+                    if (System.Array.IndexOf(Recap[i].threads, ThreadCode[k]) >= 0)
+                        Fill(new Rect(RcCardX(i, x0, x1) - 2f, ly - 1f, 4f, 4f), Ac(ThreadCol[k], 0.95f * ba));
+            }
+            // the dots, and when
+            float labelEdge = -1e9f;
+            int shown = -1;                                                       // the card whose label the one on screen shows
+            if (cur >= 0 && cur < n) for (int j = cur; j >= 0 && shown < 0; j--) if (!string.IsNullOrEmpty(Recap[j].axis)) shown = j;
+            rcCap.fontSize = 11;
+            rcCap.alignment = TextAnchor.MiddleLeft;
+            for (int i = 0; i < n; i++)
+            {
+                float x = RcCardX(i, x0, x1);
+                bool isCur = i == cur, done = i < cur;
+                float s = isCur ? 11f : 6f;
+                Fill(new Rect(x - s * 0.5f, lineY + 1f - s * 0.5f, s, s), isCur ? Ac(red, ba) : new Color(1f, 1f, 1f, (done ? 0.75f : 0.3f) * ba));
+                if (string.IsNullOrEmpty(Recap[i].axis) || isCur || i == shown) continue;
+                float lw = rcCap.CalcSize(new GUIContent(Recap[i].axis)).x;
+                if (x - 3f < labelEdge + 6f || x - 3f + lw > x1 + 30f) continue;
+                RcLabel(new Rect(x - 3f, lineY + 7f, lw + 4f, 16f), Recap[i].axis, rcCap, new Color(1f, 1f, 1f, 0.42f * ba));
+                labelEdge = x - 3f + lw;
+            }
+            if (cur >= 0 && cur < n)
+            {
+                // the card on screen: when (in front of the others), and where he learned it
+                var c = Recap[cur];
+                string when = !string.IsNullOrEmpty(c.axis) ? c.axis : RcAxisOf(cur);
+                float lw = rcCap.CalcSize(new GUIContent(when)).x;
+                float lx = Mathf.Clamp(RcCardX(cur, x0, x1) - lw * 0.5f, v.l + 6f, w - v.r - lw - 6f);
+                Fill(new Rect(lx - 4f, lineY + 7f, lw + 8f, 16f), new Color(0.012f, 0.012f, 0.016f, 0.95f));
+                RcLabel(new Rect(lx, lineY + 7f, lw + 4f, 16f), when, rcCap, new Color(1f, 0.55f, 0.5f, ba));
+                float aa = Mathf.Clamp01((t0 - 2.4f) / 0.8f);
+                if (aa > 0f)
+                    foreach (int ch in c.learned)
+                        if (ch > 0 && ch < rcChapterCard.Length && rcChapterCard[ch] >= 0) RcArc(RcCardX(cur, x0, x1), RcCardX(rcChapterCard[ch], x0, x1), lineY - 2f, ty + 12f, aa);
+            }
+            rcCap.alignment = TextAnchor.MiddleLeft;
+        }
+
+        /// <summary>The time label a card goes under (the last one given before it).</summary>
+        static string RcAxisOf(int i)
+        {
+            for (int j = i; j >= 0; j--) if (!string.IsNullOrEmpty(Recap[j].axis)) return Recap[j].axis;
+            return "";
+        }
+
+        /// <summary>A dotted arc over the timeline, from a moment to the chapter where he found it out.</summary>
+        void RcArc(float xa, float xb, float y, float top, float a)
+        {
+            var col = new Color(1f, 0.55f, 0.5f, 0.85f * a);
+            float len = Mathf.Abs(xb - xa);
+            int dots = Mathf.Max(6, Mathf.RoundToInt(len / 5f));
+            float grow = Mathf.Clamp01(a * 1.2f);
+            for (int d = 0; d <= dots * grow; d++)
+            {
+                float u = d / (float)dots;
+                float x = Mathf.Lerp(xa, xb, u), yy = y - (y - top) * 4f * u * (1f - u);
+                Fill(new Rect(x - 1f, yy - 1f, 2f, 2f), col);
+            }
+            if (grow >= 1f && ring != null)
+            {
+                var o = GUI.color;
+                GUI.color = col;
+                GUI.DrawTexture(new Rect(xb - 8f, y - 6f, 16f, 16f), ring);
+                GUI.color = o;
+            }
+        }
+
+        // ---------------------------------------------------------------- WHY IT HAPPENED, and the end
+
+        void RcChainGUI(float w, float h, TrainingLayout.View v, float t0)
+        {
+            var red = new Color(0.8f, 0.06f, 0.07f);
+            float a0 = Mathf.Clamp01(t0 / 0.8f);
+            float x0 = v.l + 30f, x1 = w - v.r - 30f;
+            float top = v.t + 58f;
+            rcHead.fontSize = 40;
+            rcHead.alignment = TextAnchor.UpperCenter;
+            RcLabel(new Rect(0, top - 8f, w, 50f), Spaced("WHY IT HAPPENED"), rcHead, new Color(1f, 1f, 1f, a0));
+            rcHead.alignment = TextAnchor.UpperLeft;
+            Fill(new Rect(w * 0.5f - 80f * a0, top + 40f, 160f * a0, 3f), Ac(red, a0));
+            int n = Chain.Length;
+            int perRow = w >= 1050f ? 6 : w >= 850f ? 5 : 4;
+            int rows = (n + perRow - 1) / perRow;
+            float gap = 30f, bw = (x1 - x0 - gap * (perRow - 1)) / perRow, bh = 56f;
+            float avail = h - v.b - RcBandH - 10f - (top + 56f);
+            float rowGap = Mathf.Clamp((avail - rows * bh) / Mathf.Max(1, rows - 1), 22f, 46f);
+            float gridTop = top + 56f + Mathf.Max(0f, (avail - rows * bh - (rows - 1) * rowGap) * 0.4f);
+            rcCap.fontSize = 14;
+            rcCap.wordWrap = true;
+            rcCap.alignment = TextAnchor.MiddleCenter;
+            for (int i = 0; i < n; i++)
+            {
+                float a = Mathf.Clamp01((t0 - RcChainLead - i * RcChainStep) / 0.5f);
+                if (a <= 0f) break;
+                int row = i / perRow, col = i % perRow;
+                if (row % 2 == 1) col = perRow - 1 - col;                           // snake-wise: the eye follows the arrows
+                var r = new Rect(x0 + col * (bw + gap), gridTop + row * (bh + rowGap), bw, bh);
+                bool last = i == n - 1;
+                Fill(r, last ? Ac(red, a) : new Color(1f, 1f, 1f, 0.09f * a));
+                Fill(new Rect(r.x, r.y, 3f, r.height), Ac(red, a));
+                RcLabel(new Rect(r.x + 8f, r.y, r.width - 12f, r.height), Chain[i], rcCap, new Color(1f, 1f, 1f, a));
+                // the arrow to the next
+                if (i < n - 1 && t0 > RcChainLead + (i + 1) * RcChainStep)
+                {
+                    int nr = (i + 1) / perRow;
+                    var ac = new Color(1f, 1f, 1f, 0.6f);
+                    if (nr == row)
+                    {
+                        bool right = row % 2 == 0;
+                        float ax = right ? r.xMax + 5f : r.x - gap + 5f, ay = r.center.y;
+                        Fill(new Rect(ax, ay - 1f, gap - 10f, 2f), ac);
+                        RcHead(new Vector2(right ? ax + gap - 10f : ax, ay), right ? 0f : 180f, ac);
+                    }
+                    else
+                    {
+                        Fill(new Rect(r.center.x - 1f, r.yMax + 4f, 2f, rowGap - 8f), ac);
+                        RcHead(new Vector2(r.center.x, r.yMax + rowGap - 4f), 90f, ac);
+                    }
+                }
+            }
+            rcCap.wordWrap = false;
+            rcCap.alignment = TextAnchor.MiddleLeft;
+        }
+
+        /// <summary>An arrowhead at p, pointing at `deg` (0 right, 90 down, 180 left).</summary>
+        void RcHead(Vector2 p, float deg, Color col)
+        {
+            var m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(deg, (Vector2)GUI.matrix.MultiplyPoint3x4(p));
+            GUIUtility.RotateAroundPivot(45f, (Vector2)GUI.matrix.MultiplyPoint3x4(p));
+            Fill(new Rect(p.x - 6f, p.y - 6f, 7f, 2f), col);
+            Fill(new Rect(p.x - 1f, p.y - 6f, 2f, 7f), col);
+            GUI.matrix = m0;
+        }
+
+        void RcEndGUI(float w, float h, float t0)
+        {
+            var red = new Color(0.8f, 0.06f, 0.07f);
+            float a = Mathf.Clamp01(t0 / 1.2f) * Mathf.Clamp01((RcEndSecs - t0) / 1.0f);
+            rcHead.fontSize = 84;
+            rcHead.alignment = TextAnchor.MiddleCenter;
+            float tw = rcHead.CalcSize(new GUIContent(Spaced("HE CAME HOME"))).x;
+            if (tw > w - 60f) rcHead.fontSize = Mathf.FloorToInt(84f * (w - 60f) / tw);
+            RcLabel(new Rect(0, h * 0.38f, w, 100), Spaced("HE CAME HOME"), rcHead, new Color(1f, 1f, 1f, a));
+            rcHead.alignment = TextAnchor.UpperLeft;
+            rcHead.fontSize = 40;
+            Fill(new Rect(w * 0.5f - 140 * a, h * 0.38f + 104, 280 * a, 3), Ac(red, a));
+        }
+
+        // ---------------------------------------------------------------- the pictures drawn here
+
+        /// <summary>The cards with no still, drawn: the book's page, the vault, Harrow's card and Elena's note, the key and
+        /// V.'s note, the open box, the phone on the kitchen floor. `r` is a 16:9 picture (cropped by its card's rect).</summary>
+        void RecapDrawn(string what, Rect r, float a, Rect bg)
+        {
+            Fill(bg, new Color(0.08f, 0.08f, 0.09f, a));
+            var st = rcHand;
+            st.wordWrap = false;
+            st.alignment = TextAnchor.MiddleLeft;
             switch (what)
             {
                 case "@book":
@@ -306,124 +1064,170 @@ namespace ProjectInk
                         st.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a);
                         string[] rows = { "K. ADLER  ·  40  ·  V.", "R. MOSS  ·  25  ·  V.", "T. VANCE  ·  30  ·  V.", "S. ORLOV  ·  50  ·  V.", "P. KANE  ·  35  ·  V.", "M. HOLT  ·  20  ·  V." };
                         for (int i = 0; i < rows.Length; i++) GUI.Label(new Rect(pg.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows[i], st);
+                        string[] rows2 = { "J. REID  ·  30  ·  V.", "A. BRANDT  ·  45  ·  V.", "D. FOLEY  ·  25  ·  V.", "L. MARCH  ·  40  ·  V." };
+                        for (int i = 0; i < rows2.Length; i++) GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows2[i], st);
                         st.normal.textColor = new Color(0.62f, 0.05f, 0.06f, a);
                         GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * 0.78f, pg.width * 0.46f, pg.height * 0.1f), "41 — I'M OUT.", st);
                         break;
                     }
                 case "@box":
                     {
-                        var b = new Rect(r.x + r.width * 0.25f, r.y + r.height * 0.2f, r.width * 0.5f, r.height * 0.6f);
+                        rcCap.alignment = TextAnchor.MiddleCenter;
                         for (int i = 0; i < 5; i++) for (int j = 0; j < 4; j++)
                         {
                             var cell = new Rect(r.x + r.width * (0.06f + i * 0.18f), r.y + r.height * (0.08f + j * 0.22f), r.width * 0.16f, r.height * 0.19f);
                             Fill(cell, new Color(0.3f, 0.3f, 0.31f, a));
+                            Fill(new Rect(cell.center.x - cell.width * 0.04f, cell.y + cell.height * 0.66f, cell.width * 0.08f, cell.height * 0.12f), new Color(0.12f, 0.12f, 0.13f, a));
                             bool it = i == 2 && j == 1;
-                            cap.alignment = TextAnchor.MiddleCenter;
-                            cap.fontSize = Mathf.RoundToInt(r.height * 0.06f);
-                            cap.normal.textColor = it ? new Color(1f, 1f, 1f, a) : new Color(0.6f, 0.6f, 0.6f, a);
-                            GUI.Label(cell, (415 + i + j * 5 - 5).ToString(), cap);
+                            rcCap.fontSize = Mathf.RoundToInt(r.height * 0.06f);
+                            rcCap.normal.textColor = it ? new Color(1f, 1f, 1f, a) : new Color(0.6f, 0.6f, 0.6f, a);
+                            GUI.Label(new Rect(cell.x, cell.y, cell.width, cell.height * 0.6f), (415 + i + j * 5 - 5).ToString(), rcCap);
                             if (it) Fill(new Rect(cell.x, cell.yMax - 3, cell.width, 3), new Color(0.8f, 0.06f, 0.07f, a));
                         }
-                        cap.alignment = TextAnchor.MiddleLeft;
-                        cap.fontSize = 20;
+                        rcCap.alignment = TextAnchor.MiddleLeft;
                         break;
                     }
                 case "@card":
                     {
-                        var c = new Rect(r.x + r.width * 0.12f, r.y + r.height * 0.28f, r.width * 0.42f, r.height * 0.4f);
+                        var c = new Rect(r.x + r.width * 0.2f, r.y + r.height * 0.3f, r.width * 0.36f, r.height * 0.36f);
                         Fill(c, new Color(0.93f, 0.93f, 0.91f, a));
-                        cap.alignment = TextAnchor.MiddleCenter;
-                        cap.fontSize = Mathf.RoundToInt(c.height * 0.14f);
-                        cap.normal.textColor = new Color(0.05f, 0.05f, 0.06f, a);
-                        GUI.Label(new Rect(c.x, c.y + c.height * 0.3f, c.width, c.height * 0.2f), "DET. J. HARROW", cap);
-                        cap.fontSize = Mathf.RoundToInt(c.height * 0.08f);
-                        GUI.Label(new Rect(c.x, c.y + c.height * 0.55f, c.width, c.height * 0.15f), Spaced("ORGANISED CRIME"), cap);
-                        var n = new Rect(r.x + r.width * 0.5f, r.y + r.height * 0.22f, r.width * 0.4f, r.height * 0.52f);
-                        Fill(n, new Color(0.86f, 0.85f, 0.8f, a));
-                        st.fontSize = Mathf.RoundToInt(n.height * 0.09f);
+                        rcCap.alignment = TextAnchor.MiddleCenter;
+                        rcCap.fontSize = Mathf.RoundToInt(c.height * 0.14f);
+                        rcCap.normal.textColor = new Color(0.05f, 0.05f, 0.06f, a);
+                        GUI.Label(new Rect(c.x, c.y + c.height * 0.28f, c.width, c.height * 0.2f), "DET. J. HARROW", rcCap);
+                        rcCap.fontSize = Mathf.RoundToInt(c.height * 0.08f);
+                        GUI.Label(new Rect(c.x, c.y + c.height * 0.55f, c.width, c.height * 0.15f), Spaced("ORGANISED CRIME"), rcCap);
+                        rcCap.alignment = TextAnchor.MiddleLeft;
+                        var m0 = GUI.matrix;
+                        var nr = new Rect(r.x + r.width * 0.59f, r.y + r.height * 0.2f, r.width * 0.34f, r.height * 0.56f);
+                        GUIUtility.RotateAroundPivot(3f, (Vector2)GUI.matrix.MultiplyPoint3x4(nr.center));
+                        Fill(nr, new Color(0.86f, 0.85f, 0.8f, a));
+                        st.fontSize = Mathf.RoundToInt(nr.height * 0.085f);
                         st.wordWrap = true;
+                        st.alignment = TextAnchor.UpperLeft;
                         st.normal.textColor = new Color(0.1f, 0.1f, 0.13f, a);
-                        GUI.Label(new Rect(n.x + 10, n.y + 6, n.width - 20, n.height - 12), "He came again.\nSays you'd be safe\nif you talk.\nCall him?\n   — E.", st);
-                        cap.alignment = TextAnchor.MiddleLeft;
-                        cap.fontSize = 20;
+                        GUI.Label(new Rect(nr.x + 12, nr.y + 10, nr.width - 24, nr.height - 20), "He came again.\nSays you'd be safe\nif you talk.\nCall him?\n        — E.", st);
+                        GUI.matrix = m0;
                         break;
                     }
-                case "@road":
+                case "@note":
                     {
-                        // a windscreen at night: the dash glow, the walkie on the empty seat, the fortress in the rain
-                        Fill(new Rect(r.x, r.y, r.width, r.height * 0.62f), new Color(0.12f, 0.13f, 0.15f, a));
-                        for (int i = 0; i < 40; i++) Fill(new Rect(r.x + (i * 37 % 97) / 97f * r.width, r.y + (i * 53 % 89) / 89f * r.height * 0.6f, 1, 9), new Color(0.8f, 0.85f, 0.9f, 0.3f * a));
-                        Fill(new Rect(r.x + r.width * 0.42f, r.y + r.height * 0.18f, r.width * 0.16f, r.height * 0.14f), new Color(0.04f, 0.04f, 0.05f, a));
-                        for (int i = 0; i < 6; i++) Fill(new Rect(r.x + r.width * (0.44f + i * 0.02f), r.y + r.height * 0.22f, 3, 4), new Color(1f, 0.92f, 0.75f, a));
-                        Fill(new Rect(r.x, r.y + r.height * 0.62f, r.width, r.height * 0.38f), new Color(0.03f, 0.03f, 0.035f, a));
-                        Fill(new Rect(r.x + r.width * 0.68f, r.y + r.height * 0.7f, r.width * 0.05f, r.height * 0.13f), new Color(0.82f, 0.82f, 0.8f, a));
-                        Fill(new Rect(r.x + r.width * 0.71f, r.y + r.height * 0.66f, 2, r.height * 0.05f), new Color(0.82f, 0.82f, 0.8f, a));
+                        // his key on its tag (as chapter 1 shows it), and V.'s orders beside it
+                        if (rcKeyTex == null) rcKeyTex = KeyTagTexture(256, 384);
+                        if (rcMarkTex == null) rcMarkTex = BankMark(128, new Color(0.74f, 0.74f, 0.74f));
+                        float kh = r.height * 0.82f, kw = kh * 256f / 384f;
+                        var kr = new Rect(r.x + r.width * 0.2f, r.y + (r.height - kh) * 0.5f, kw, kh);
+                        var o = GUI.color;
+                        GUI.color = new Color(1f, 1f, 1f, a);
+                        GUI.DrawTexture(kr, rcKeyTex);
+                        float ms = kw * 0.34f;
+                        GUI.DrawTexture(new Rect(kr.center.x - ms * 0.5f, kr.y + kh * 0.44f, ms, ms), rcMarkTex);
+                        GUI.color = o;
+                        rcCap.alignment = TextAnchor.MiddleCenter;
+                        rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(kh * 0.04f));
+                        rcCap.normal.textColor = new Color(0.82f, 0.82f, 0.8f, a);
+                        GUI.Label(new Rect(kr.x, kr.y + kh * 0.715f, kw, kh * 0.05f), Spaced("MERIDIAN TRUST"), rcCap);
+                        rcHead.alignment = TextAnchor.MiddleCenter;
+                        rcHead.fontSize = Mathf.Max(8, Mathf.RoundToInt(kh * 0.075f));
+                        rcHead.normal.textColor = new Color(0.86f, 0.86f, 0.84f, a);
+                        GUI.Label(new Rect(kr.x, kr.y + kh * 0.8f, kw, kh * 0.09f), "Nº 417", rcHead);
+                        rcHead.alignment = TextAnchor.UpperLeft;
+                        rcHead.normal.textColor = Color.white;
+                        rcCap.alignment = TextAnchor.MiddleLeft;
+                        float nh = r.height * 0.56f, nw = nh * 1.55f;
+                        var nr = new Rect(r.x + r.width * 0.5f, r.y + (r.height - nh) * 0.5f, nw, nh);
+                        var m0 = GUI.matrix;
+                        GUIUtility.RotateAroundPivot(-2.5f, (Vector2)GUI.matrix.MultiplyPoint3x4(nr.center));
+                        Fill(new Rect(nr.x - 3, nr.y - 3, nr.width + 6, nr.height + 6), new Color(0f, 0f, 0f, 0.7f * a));
+                        Fill(nr, new Color(0.84f, 0.83f, 0.8f, a));
+                        Fill(new Rect(nr.x, nr.y + nh * 0.5f, nw, 1.5f), new Color(0.6f, 0.6f, 0.58f, a));
+                        for (int i = 0; i < 4; i++)
+                            Fill(new Rect(nr.x + nw * 0.06f, nr.y + nh * (0.3f + i * 0.17f), nw * 0.88f, 1f), new Color(0.7f, 0.7f, 0.72f, 0.6f * a));
+                        st.fontSize = Mathf.RoundToInt(nh * 0.095f);
+                        st.wordWrap = true;
+                        st.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a);
+                        GUI.Label(new Rect(nr.x + nw * 0.08f, nr.y + nh * 0.08f, nw * 0.86f, nh * 0.84f), "Only his hand opens 417.\nKeep him alive till nine.\nGet the book.\nThen finish him.\n\n                    — V.", st);
+                        GUI.matrix = m0;
                         break;
                     }
-                case "@grave":
+                case "@open":
                     {
-                        Fill(new Rect(r.x, r.y, r.width, r.height * 0.6f), new Color(0.78f, 0.77f, 0.74f, a));
-                        Fill(new Rect(r.x, r.y + r.height * 0.6f, r.width, r.height * 0.4f), new Color(0.35f, 0.36f, 0.34f, a));
-                        var s = new Rect(r.x + r.width * 0.4f, r.y + r.height * 0.3f, r.width * 0.2f, r.height * 0.38f);
-                        Fill(s, new Color(0.55f, 0.55f, 0.54f, a));
-                        cap.alignment = TextAnchor.MiddleCenter;
-                        cap.fontSize = Mathf.RoundToInt(s.height * 0.12f);
-                        cap.normal.textColor = new Color(0.2f, 0.2f, 0.22f, a);
-                        GUI.Label(new Rect(s.x, s.y + s.height * 0.2f, s.width, s.height * 0.2f), "ELENA", cap);
-                        Fill(new Rect(s.center.x - r.width * 0.012f, s.y - r.height * 0.07f, r.width * 0.024f, r.height * 0.07f), new Color(0.82f, 0.82f, 0.8f, a));
-                        cap.alignment = TextAnchor.MiddleLeft;
-                        cap.fontSize = 20;
+                        // box 417 open, from above: the book, three passports, the ring, the letter
+                        Fill(bg, new Color(0.05f, 0.05f, 0.055f, a));
+                        var bx = new Rect(r.x + r.width * 0.22f, r.y + r.height * 0.08f, r.width * 0.7f, r.height * 0.84f);
+                        Fill(bx, new Color(0.2f, 0.2f, 0.21f, a));
+                        var inner = new Rect(bx.x + bx.width * 0.03f, bx.y + bx.height * 0.05f, bx.width * 0.94f, bx.height * 0.9f);
+                        Fill(inner, new Color(0.1f, 0.1f, 0.11f, a));
+                        var book = new Rect(inner.x + inner.width * 0.06f, inner.y + inner.height * 0.12f, inner.width * 0.3f, inner.height * 0.76f);
+                        Fill(new Rect(book.x + 4, book.y + 5, book.width, book.height), new Color(0f, 0f, 0f, 0.6f * a));
+                        Fill(book, new Color(0.03f, 0.03f, 0.035f, a));
+                        Fill(new Rect(book.xMax - 4f, book.y + 3f, 3f, book.height - 6f), new Color(0.7f, 0.69f, 0.65f, a));
+                        Fill(new Rect(book.x + 5f, book.y, 3f, book.height), new Color(0.12f, 0.12f, 0.13f, a));
+                        var m0 = GUI.matrix;
+                        for (int i = 0; i < 3; i++)
+                        {
+                            var pp = new Rect(inner.x + inner.width * (0.42f + i * 0.07f), inner.y + inner.height * (0.1f + i * 0.04f), inner.width * 0.2f, inner.height * 0.42f);
+                            GUIUtility.RotateAroundPivot(-8f + i * 7f, (Vector2)GUI.matrix.MultiplyPoint3x4(pp.center));
+                            Fill(pp, new Color(0.26f, 0.26f, 0.28f, a));
+                            Fill(new Rect(pp.x + 3, pp.y + 3, pp.width - 6, pp.height - 6), new Color(0.32f, 0.32f, 0.34f, a));
+                            if (disc != null) { var o = GUI.color; GUI.color = new Color(0.75f, 0.75f, 0.72f, 0.8f * a); float d = pp.width * 0.42f; GUI.DrawTexture(new Rect(pp.center.x - d * 0.5f, pp.y + pp.height * 0.22f, d, d), disc); GUI.color = o; }
+                            rcCap.alignment = TextAnchor.MiddleCenter;
+                            rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(pp.height * 0.08f));
+                            rcCap.normal.textColor = new Color(0.8f, 0.8f, 0.78f, a);
+                            GUI.Label(new Rect(pp.x, pp.y + pp.height * 0.68f, pp.width, pp.height * 0.14f), Spaced("PASSPORT"), rcCap);
+                            GUI.matrix = m0;
+                        }
+                        rcCap.alignment = TextAnchor.MiddleLeft;
+                        var env = new Rect(inner.x + inner.width * 0.45f, inner.y + inner.height * 0.6f, inner.width * 0.34f, inner.height * 0.3f);
+                        GUIUtility.RotateAroundPivot(4f, (Vector2)GUI.matrix.MultiplyPoint3x4(env.center));
+                        Fill(env, new Color(0.86f, 0.85f, 0.8f, a));
+                        Fill(new Rect(env.x, env.y + env.height * 0.42f, env.width, 1.5f), new Color(0.65f, 0.64f, 0.6f, a));
+                        st.fontSize = Mathf.Max(6, Mathf.RoundToInt(env.height * 0.2f));
+                        st.normal.textColor = new Color(0.1f, 0.1f, 0.13f, a);
+                        GUI.Label(new Rect(env.x + env.width * 0.1f, env.y + env.height * 0.5f, env.width * 0.8f, env.height * 0.4f), "— to me", st);
+                        GUI.matrix = m0;
+                        if (ring != null)
+                        {
+                            var o = GUI.color;
+                            GUI.color = new Color(0.95f, 0.92f, 0.82f, a);
+                            float rs = inner.height * 0.17f;
+                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.84f, inner.y + inner.height * 0.2f, rs, rs), ring);
+                            GUI.color = o;
+                        }
+                        break;
+                    }
+                case "@phone":
+                    {
+                        // the phone on the kitchen floor, the line still open
+                        Fill(bg, new Color(0.2f, 0.2f, 0.21f, a));
+                        float tile = r.width / 8f;                                       // the tiles run on over the whole ground
+                        for (float tx = r.x - tile * Mathf.Ceil((r.x - bg.x) / tile); tx < bg.xMax; tx += tile) Fill(new Rect(tx, bg.y, 1.5f, bg.height), new Color(0.12f, 0.12f, 0.13f, a));
+                        for (float ty = r.y - tile * Mathf.Ceil((r.y - bg.y) / tile); ty < bg.yMax; ty += tile) Fill(new Rect(bg.x, ty, bg.width, 1.5f), new Color(0.12f, 0.12f, 0.13f, a));
+                        float ph = r.height * 0.7f, pw = ph * 0.5f;
+                        var pr = new Rect(r.center.x - pw * 0.5f, r.center.y - ph * 0.5f, pw, ph);
+                        var m0 = GUI.matrix;
+                        GUIUtility.RotateAroundPivot(-14f, (Vector2)GUI.matrix.MultiplyPoint3x4(pr.center));
+                        Fill(new Rect(pr.x + 6, pr.y + 8, pr.width, pr.height), new Color(0f, 0f, 0f, 0.5f * a));
+                        Fill(pr, new Color(0.03f, 0.03f, 0.035f, a));
+                        var sc = new Rect(pr.x + pw * 0.06f, pr.y + ph * 0.05f, pw * 0.88f, ph * 0.9f);
+                        Fill(sc, new Color(0.09f, 0.1f, 0.11f, a));
+                        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+                        DrawRing(new Vector2(sc.center.x, sc.y + sc.height * 0.3f), pw * 0.22f + pulse * 3f, new Color(1f, 1f, 1f, 0.35f * a));
+                        rcHead.alignment = TextAnchor.MiddleCenter;
+                        rcHead.fontSize = Mathf.RoundToInt(ph * 0.12f);
+                        rcHead.normal.textColor = new Color(1f, 1f, 1f, a);
+                        GUI.Label(new Rect(sc.x, sc.y + sc.height * 0.22f, sc.width, sc.height * 0.16f), "V.", rcHead);
+                        rcHead.alignment = TextAnchor.UpperLeft;
+                        rcCap.alignment = TextAnchor.MiddleCenter;
+                        rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(ph * 0.045f));
+                        rcCap.normal.textColor = new Color(1f, 1f, 1f, 0.7f * a);
+                        GUI.Label(new Rect(sc.x, sc.y + sc.height * 0.5f, sc.width, sc.height * 0.08f), Spaced("CALL CONNECTED"), rcCap);
+                        rcCap.alignment = TextAnchor.MiddleLeft;
+                        GUI.matrix = m0;
                         break;
                     }
             }
-        }
-
-        void ChainGUI(float w, float h, float t0)
-        {
-            var red = new Color(0.8f, 0.06f, 0.07f);
-            float a0 = Mathf.Clamp01(t0 / 0.8f);
-            int bs = big.fontSize;
-            big.fontSize = 46;
-            big.normal.textColor = new Color(1f, 1f, 1f, a0);
-            GUI.Label(new Rect(0, 60, w, 60), Spaced("WHY IT HAPPENED"), big);
-            big.fontSize = bs;
-            Fill(new Rect(w * 0.5f - 80 * a0, 124, 160 * a0, 3), red);
-            // two rows of links, snake-wise
-            int n = Chain.Length, perRow = 6;
-            float bw = Mathf.Min(200f, (w - 120f) / perRow - 26f), bh = 64f;
-            for (int i = 0; i < n; i++)
-            {
-                float a = Mathf.Clamp01((t0 - 1.2f - i * 1.15f) / 0.5f);
-                if (a <= 0f) break;
-                int row = i / perRow, col = i % perRow;
-                if (row == 1) col = perRow - 1 - col;
-                float span = perRow * (bw + 26f) - 26f;
-                float x = (w - span) * 0.5f + col * (bw + 26f), y = h * 0.34f + row * 150f;
-                var r = new Rect(x, y, bw, bh);
-                bool last = i == n - 1;
-                Fill(r, last ? new Color(red.r, red.g, red.b, a) : new Color(1f, 1f, 1f, 0.1f * a));
-                Fill(new Rect(r.x, r.y, 3, r.height), new Color(red.r, red.g, red.b, a));
-                cap.alignment = TextAnchor.MiddleCenter;
-                cap.fontSize = 15;
-                cap.wordWrap = true;
-                cap.normal.textColor = new Color(1f, 1f, 1f, a);
-                GUI.Label(new Rect(r.x + 8, r.y, r.width - 12, r.height), c(Chain[i]), cap);
-                cap.wordWrap = false;
-                // the arrow to the next
-                if (i < n - 1 && t0 > 1.2f + (i + 1) * 1.15f)
-                {
-                    int nr = (i + 1) / perRow;
-                    if (nr == row)
-                    {
-                        float ax = row == 0 ? r.xMax + 4 : r.x - 22, ay = r.center.y;
-                        Fill(new Rect(ax, ay - 1, 18, 2), new Color(1f, 1f, 1f, 0.6f));
-                    }
-                    else Fill(new Rect(r.center.x - 1, r.yMax + 4, 2, 150f - bh - 8f), new Color(1f, 1f, 1f, 0.6f));
-                }
-            }
-            cap.alignment = TextAnchor.MiddleLeft;
-            cap.fontSize = 20;
-            string c(string s0) => s0;
+            rcCap.normal.textColor = Color.white;
         }
     }
 }

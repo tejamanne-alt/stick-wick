@@ -2,7 +2,9 @@
 
 ## Standing rules
 - **Don't touch the timeline recap** (the stills, timeline and dialogues after THE END) until we prepare the app
-  release. It is rebuilt once, then, so story fixes don't keep forcing it to be redone.
+  release. It is rebuilt once, then, so story fixes don't keep forcing it to be redone. (Rebuilt on request on
+  2026-11-30 to the story as it now plays: docs/story/story_v2.md §9. Its score re-cuts itself from its words:
+  `python3 tools/audio/make_score.py recap`.)
 - **Questions you haven't answered:** proceed with the recommendation and note it here.
 
 ## Done in step 15 without phone testing

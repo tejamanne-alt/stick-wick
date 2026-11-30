@@ -10,20 +10,29 @@ strikes. Rendered flat (emission only), then made pure greyscale.
 
     /home/user/.venv-blender/bin/python tools/blender/render_flashbacks.py [--quick] [1 2 ...]
 
-Writes Assets/Resources/Story/Flash/flash_<n>.png (960x540; --quick renders small)."""
+Writes Assets/Resources/Story/Flash/flash_<n>.png (960x540; --quick renders small).
+
+The figures are the game's current body, V4 (tools/blender/v4_rig.py: the neck, the shoulders, the
+hands and the rolling feet), posed from the same side-plane angles the stills were written in
+(build_stickman's poses and clip keys, carried over by v4_rig.transfer_frame as the game's own clips
+are). STILLS_RIG=v1 renders the first body instead, as the stills were first made. STILLS_OUT puts
+the files somewhere else (to look before they replace the game's)."""
 import math
 import os
 import random
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_stickman as B  # noqa: E402
+import v4_rig as R4  # noqa: E402
+
+RIG = os.environ.get("STILLS_RIG", "v4")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT = os.path.join(ROOT, "Assets", "Resources", "Story", "Flash")
+OUT = os.environ.get("STILLS_OUT") or os.path.join(ROOT, "Assets", "Resources", "Story", "Flash")
 QUICK = "--quick" in sys.argv
 rnd = random.Random(5)
 
@@ -189,13 +198,46 @@ def reset():
     return sc
 
 
-def figure(pose_dict, at=(0, 0, 0), facing=1, tilt=0.0, prop=None, ink=HERO, hero=False, name="Fig"):
+_Y = Vector((0, 1, 0))
+V1_BONES = ("hips", "spine", "chest", "head", "upperarm.L", "forearm.L", "hand.L", "upperarm.R", "forearm.R", "hand.R",
+            "thigh.L", "shin.L", "thigh.R", "shin.R")
+
+
+def v4_pose(arm, p, fist=True):
+    """A pose written for the first body (absolute side-plane angles: build_stickman.apply_pose) put on
+    the V4 body: the same world angles for the bones they share, the hips placed the same way (feet on
+    the floor), and the new bones filled in as the game's own carried-over clips are (v4_rig.transfer_frame:
+    the spine's curve, the neck, the shoulders following the arms, the feet rolling, fists or open hands)."""
+    p = dict(p)
+    for s in ("L", "R"):
+        p.setdefault("hand." + s, p["forearm." + s])
+    qv = {n: Quaternion(_Y, -math.radians(p[n] - B.BONES[n][4])) for n in V1_BONES}
+    explicit = p.get("_dz") is not None
+    dz = p["_dz"] * B.S if explicit else B.ground_dz(p)
+    hips = Vector((p.get("_dx", 0.0) * B.S, 0.0, B.HIP_Z + dz))
+    ankle = {s: hips + qv["thigh." + s] @ Vector((0, 0, -B.THIGH)) + qv["shin." + s] @ Vector((0, 0, -B.SHIN)) for s in ("L", "R")}
+    qw = R4.transfer_frame(qv, hips, ankle, fist)
+    rest = {pb.name: pb.bone.matrix_local.to_quaternion() for pb in arm.pose.bones}
+    loc = R4.to_local(qw, rest)
+    for n in R4.ORDER:
+        pb = arm.pose.bones[n]
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = loc[n]
+    arm.pose.bones["hips"].location = rest["hips"].to_matrix().inverted() @ (hips - Vector(R4.BONES["hips"][1]))
+
+
+def figure(pose_dict, at=(0, 0, 0), facing=1, tilt=0.0, prop=None, ink=HERO, hero=False, name="Fig", fist=None):
     """A stickman as the game builds him: the rig's body in one flat ink, two white eyes on the
     head (FighterFactory.BuildEyes: from the head's centre towards the face, one each side;
     the hero's narrowed), the pose from one of the game's clips. facing -1 turns him round;
-    tilt (degrees, about the depth axis) throws the whole body (falls)."""
-    arm = B.build_armature()
-    body = B.build_mesh(arm)
+    tilt (degrees, about the depth axis) throws the whole body (falls). The body is V4 (RIG), its
+    hands closed (fist None) for the fighting hero and for anyone holding a prop, open otherwise."""
+    if RIG == "v1":
+        arm = B.build_armature()
+        body = B.build_mesh(arm)
+    else:
+        arm = R4.build_armature(name)
+        body = R4.build_mesh(arm, grey=ink)
     body.data.materials.clear()
     body.data.materials.append(flat(ink))
     arm.name = name
@@ -216,7 +258,10 @@ def figure(pose_dict, at=(0, 0, 0), facing=1, tilt=0.0, prop=None, ink=HERO, her
         eye.parent_bone = "head"
         bpy.context.view_layer.update()
         eye.matrix_world = mw
-    B.apply_pose(arm, pose_dict)
+    if RIG == "v1":
+        B.apply_pose(arm, pose_dict)
+    else:
+        v4_pose(arm, pose_dict, fist=(prop is not None or hero) if fist is None else fist)
     arm.location = at
     arm.rotation_euler = (0, math.radians(-tilt), 0 if facing > 0 else math.pi)
     if prop:

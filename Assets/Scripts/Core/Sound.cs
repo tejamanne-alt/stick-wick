@@ -172,6 +172,29 @@ namespace ProjectInk
             s.musRate = 1f / Mathf.Max(0.05f, fade);
         }
 
+        /// <summary>Carry the cue that is playing to `time` (seconds into its clip): it starts again from there on the
+        /// other source and crossfades over `fade` seconds, so a jump never clicks. For a score cut to a sequence the
+        /// player can step through (THE WHOLE STORY): the music stays with the moment on screen. A cue that has
+        /// already stopped (it ran out, not looping) is picked up again.</summary>
+        public static void MusicSeek(float time, float fade = 0.7f)
+        {
+            var s = Instance;
+            if (s == null || s.musA == null || s.musCue == null) return;
+            var from = s.musOnA ? s.musA : s.musB;
+            var clip = from.clip;
+            if (clip == null) return;
+            float want = s.musOnA ? s.musWantA : s.musWantB;
+            s.musOnA = !s.musOnA;
+            var to = s.musOnA ? s.musA : s.musB;
+            to.clip = clip;
+            to.loop = from.loop;
+            to.volume = 0f;
+            to.Play();
+            to.time = Mathf.Clamp(time, 0f, Mathf.Max(0f, clip.length - 0.05f));
+            if (s.musOnA) { s.musWantA = want; s.musWantB = 0f; } else { s.musWantB = want; s.musWantA = 0f; }
+            s.musRate = 1f / Mathf.Max(0.05f, fade);
+        }
+
         /// <summary>Let the score go, over `fade` seconds.</summary>
         public static void MusicStop(float fade = 2f)
         {
