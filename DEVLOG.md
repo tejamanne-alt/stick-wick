@@ -2418,3 +2418,9 @@ While a scene plays by itself (the hero locked, no prompt waiting), two buttons 
     - Breakable, standable tables (`BreakTable`, THROUGH THE TABLE).
     - Each is placed where the plans say it's clear and checked at runtime, or left out.
   - **The daily contract:** a level, a twist and a round to reach, the same for everyone each day. Fulfilled on consecutive days, it builds a streak.
+- **Fight mode's camera: every man in the fight in the shot, big enough to read** (`CameraDirector.FightFraming`, switched on by `StoryArena`).
+  - **Who is framed:** every man within 13 m of him, nearest first. A man still coming in from a far door gets the HUD's edge arrow until he's closer.
+  - **How far back:** at most 14.5 m, so a body stays about a sixth of the screen's height. Before, it pulled back to about 20 m in the street and the park to take in the doorways.
+  - **Past the zone's limits:** the camera may look up to 3 m past them. Every set continues there (the next room, more hall, more street), so the house's rooms and the warehouse's bays can hold a man at either end. They were held to 6–8 m by the zone's walls.
+  - **Lookouts:** a lookout at his post doesn't pull the shot.
+  - The story and the Tower keep their framing.

@@ -48,6 +48,7 @@ namespace ProjectInk
             WaveDirector.StoryBoss = true;                         // the bosses' entrances and ends are the arena's
             Enemy.StoryFinale = ArenaBossFinale;
             ArenaCine.Reset();
+            if (cam != null) cam.FightFraming(true);              // every man in the fight in the shot, big enough to read
             ArenaCine.Hero = hero;
             ArenaCine.IsRoundsLast = ArenaIsLast;
             if (chapter == 3) FindStreetProps();

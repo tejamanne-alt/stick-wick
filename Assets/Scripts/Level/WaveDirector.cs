@@ -421,7 +421,7 @@ namespace ProjectInk
             framed.Clear();
             // everyone still in the fight: the camera keeps as many in shot as it can, nearest first
             foreach (var e in Enemy.All)
-                if (e.Alive && !e.Fleeing) framed.Add(e.transform);
+                if (e.Alive && !e.Fleeing && !(ArenaMode && e.Unaware)) framed.Add(e.transform);   // (fight mode: a lookout at his post doesn't pull the shot)
             cam.SetFramed(framed);
         }
 

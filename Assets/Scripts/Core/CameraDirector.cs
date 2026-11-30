@@ -129,6 +129,22 @@ namespace ProjectInk
 
         float zoomGoal = 10.5f;
 
+        // FIGHT MODE framing (StoryArena: the story's places, 3-5 men on him at once): every man in the fight in the
+        // shot and big enough to read. Men within frameRadius of him are framed (nearest first); one still coming in
+        // from a far door gets the HUD's edge arrow until he's closer. The shot pulls back no further than
+        // maxDistance (a body stays about a sixth of the screen's height), and may look up to boundsSlack past the
+        // zone's limits (every set goes on past them: the next room, more hall, more street) so a small room can
+        // still hold a man at either end of it.
+        float frameRadius = float.PositiveInfinity, maxDistance2 = float.PositiveInfinity, boundsSlack;
+
+        /// <summary>Fight mode's framing on (or back to the story's and the Tower's).</summary>
+        public void FightFraming(bool on)
+        {
+            frameRadius = on ? 13f : float.PositiveInfinity;
+            maxDistance2 = on ? 14.5f : float.PositiveInfinity;
+            boundsSlack = on ? 3f : 0f;
+        }
+
         /// <summary>The building is the frame: the shot never shows past the side walls, below the
         /// floor or above the roof, which also caps how far it can pull back (so fighters never
         /// get tiny). Inside that limit it holds the hero, always, plus as many enemies as fit,
@@ -144,15 +160,16 @@ namespace ProjectInk
             float floorY = -0.9f, roofY = Fighter.RoofY + 0.3f;
             // the furthest it may pull back: the whole building from wall to wall, and no further (the
             // walls win over minDistance: in a small room the camera comes in rather than see outside)
-            float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (WallHi - WallLo) * 0.5f / tanH) - backZ;
-            dMax = Mathf.Max(dMax, 4f);
+            float wallLo = WallLo - boundsSlack, wallHi = WallHi + boundsSlack;
+            float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (wallHi - wallLo) * 0.5f / tanH) - backZ;
+            dMax = Mathf.Min(Mathf.Max(dMax, 4f), maxDistance2);
             float dMin = Mathf.Min(minDistance, dMax);
             float sx = tanH * SafeX, sy = tanV * SafeY;
 
             var h = hero.position;
             float loX = h.x, hiX = h.x, loY = h.y, hiY = h.y + BodyHeight;
             candidates.Clear();
-            foreach (var t in extras) if (t != null) candidates.Add(t);
+            foreach (var t in extras) if (t != null && Mathf.Abs(t.position.x - h.x) <= frameRadius) candidates.Add(t);
             candidates.Sort((a, b) => Score(a.position, h).CompareTo(Score(b.position, h)));
             foreach (var t in candidates)
             {
@@ -177,7 +194,7 @@ namespace ProjectInk
             cy = Mathf.Clamp(cy, h.y + BodyHeight - hyTop, h.y + hyBot);
             // ... and never look past the building (its extent at the back wall, where the view is widest)
             float halfW = (dist + backZ) * tanH, halfH = (dist + backZ) * tanV;
-            cx = halfW < (WallHi - WallLo) * 0.5f ? Mathf.Clamp(cx, WallLo + halfW, WallHi - halfW) : (WallLo + WallHi) * 0.5f;
+            cx = halfW < (wallHi - wallLo) * 0.5f ? Mathf.Clamp(cx, wallLo + halfW, wallHi - halfW) : (wallLo + wallHi) * 0.5f;
             cy = halfH < (roofY - floorY) * 0.5f ? Mathf.Clamp(cy, floorY + halfH, roofY - halfH) : (floorY + roofY) * 0.5f;
             center = new Vector3(cx, cy, 0f);
         }
