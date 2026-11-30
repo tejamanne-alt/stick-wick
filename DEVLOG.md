@@ -2626,3 +2626,38 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
   notch or one either side, the fighters at three spots (24,840 screens): no overlaps, nothing outside the safe area,
   every title, step and stamp fits (text measured with the fonts' own advance widths). Compiles; not yet seen on a device.
 - **Next pass:** the full audit (every aspect, free play, the band's dialogue, the arcade's training reel).
+- **The floor, first pass: thrown men, the men who go down with them, and the old mocap rest on it** (asked for: no floor
+  clipping anywhere).
+  - **Why:** every man thrown, slammed, choked out, cut down or kicked away (42 clips: the clinch's `_v` clips, the
+    far and near moves', CROSSFIRE's men, `cut_down`, `cut_down_back`) landed on v4_clinch's LIE / PRONE, made with
+    the first body's hip heights, so he ended 15-43 cm under the floor (the head 15 cm, the arms 24 cm) and then rose
+    9 cm while blending into the new `lie` / `prone`. The mocap carried over from the first body sank too: knockdown
+    belly -0.108, fall_face -0.082, getup_face head -0.138, getup_back hands -0.164 (a dead man lay with his head 9 cm
+    in the floor). Some throwers went through it where they land, kneel or post a hand (suplex and DDT hands -0.195,
+    spear knees -0.112, head_scissors head -0.128).
+  - **Now:** `tools/blender/v4_floor.py`, run last by v4_clips, re-makes those clips' frames from the engine's own:
+    - **Landings:** nothing moves while he's held or flying, except what would go through the floor. From the slam,
+      over the bounce (6 frames), he settles onto `lie`'s or `prone`'s first frame, keeping the clip's own slam,
+      bounce and arms. His last frame IS that frame at his endShift (0.0 mm on every joint), so the hand-over can
+      be a cut.
+    - **Settle (every frame, lift only):** the trunk, the head and a kneeling knee are raised onto the floor (feet
+      and hands keyed to a place stay there). An arm or a lying leg still under is laid on it. Contacts sit 3 mm up.
+    - **The four mocap clips:** settled the same way inside the carry-over (`build_stickman_v4.transfer`,
+      `v4_floor.guard_frame`). A hand or a foot already on the floor stays where it is; a hand hitting the floor
+      stops on it.
+    - 63 clips change (main 16, far 21, weapons 20, story 6); names, lengths, loops, hit frames, reach and endShift
+      are unchanged, as is every other clip. Lowest body point in each of them is now +0.002 to +0.003 m.
+      `check_v4_fbx.py` passes. Previews: `docs/previews/v4/floor_mocap.png` (before / after) and
+      `floor_victims_last.png` (each man's last frame beside his partner's).
+  - **The throws keep their grips** (hands and forearms on him while held: unchanged, 0.0 cm). Not yet right:
+    - **Held through the landing:** the grips move 4-15 cm (german_suplex 4 cm off him at f18; ddt,
+      takedown_choke and head_scissors 9-12 cm deeper).
+    - **Raised beside the thrower:** now at his true height, a man meets the thrower's legs or head where the sunk
+      body used to pass under them (suplex and lock_suplex head to head -0.30; reap, sweep, body_slam, spear knees
+      in his shins -0.08 to -0.13; the katana CROSSFIRE men's hands under the hero's shins at the end).
+    - **Feet:** the heel dip of every step (2-3 cm, `v4_pose._foot_step`) and air-foot keys keyed too low (up to
+      9 cm: advance, retreat, jump, rush_*, the pipe's swings) are untouched in this pass.
+  - **Game side (not changed):** `LandThrown` blends 0.12 s after moving the root by endShift, which shows the old
+    last frame a shift further on, then slides it back; it should cut when the landing clip has played out.
+  - **Not yet seen in play:** checked in Blender only (per-frame floor numbers from the exported FBX, the contact
+    check, the two sheets).
