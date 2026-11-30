@@ -30,7 +30,9 @@ namespace ProjectInk
         /// <summary>TEST checkpoints: 2 starts the ending at the search of the dead man.</summary>
         public static int EndingFrom;
 
-        void BeginEnding(Enemy boss)
+        /// <summary>`launched`: his finisher (TIMBER) has already sent him off his feet with its last blow: the flight picks
+        /// up from there (his fall a few frames in) instead of starting with a blow of its own.</summary>
+        void BeginEnding(Enemy boss, bool launched = false)
         {
             Enemy.StoryFinale = null;
             // his crane men, if any are still up, don't get to hit a frozen hero through the ending
@@ -39,10 +41,10 @@ namespace ProjectInk
             BossReached = false;
             phase = Phase.Ending;
             if (bossT >= 0f) StartCoroutine(CraneSettles());                // the hook, the loads, the box settle (StoryForeman)
-            StartCoroutine(Ending(boss));
+            StartCoroutine(Ending(boss, launched));
         }
 
-        IEnumerator Ending(Enemy boss)
+        IEnumerator Ending(Enemy boss, bool launched = false)
         {
             Sound.Tension(false);
             hero.CinePuppet();
@@ -78,7 +80,8 @@ namespace ProjectInk
             {
                 boss.Puppet();
                 boss.SetFacing(1);                                        // he will lie with his head towards the hero
-                boss.PuppetPlay("knockdown", 0.03f, 0.6f);
+                boss.PuppetPlay("knockdown", launched ? 0.08f : 0.03f, 0.6f);
+                if (launched) boss.body.Seek(0.2f);                       // already tipping back off his feet (fin_foreman_v's last frame)
             }
             if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.25f, 1.6f, 0.02f, 0.4f);
             Sound.Play(Sfx.Finisher, 1f);

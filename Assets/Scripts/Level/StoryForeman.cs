@@ -79,7 +79,7 @@ namespace ProjectInk
             // the cut into the scene), not left for the Foreman to land in
             float land = HookX + 0.19f * foreman.transform.localScale.x, hx = hero.transform.position.x;
             if (Mathf.Abs(hx - land) < 1.4f) hero.CinePose(new Vector3(land + (hx < land ? -1.4f : 1.4f), hero.transform.position.y, 0f));
-            Enemy.StoryFinale = EndIt((e, hit) => BeginEnding(e));
+            Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(ForemanFinish(e)));      // END IT, TIMBER, then the ending (Finishers.cs)
             HallCheckpoint = 3;
             BossReached = true;
         }

@@ -36,7 +36,7 @@ namespace ProjectInk
             { this.clip = clip; this.react = react; this.rate = rate; this.push = push; this.sfx = sfx; this.stop = stop; }
         }
 
-        enum FnEnd { Launch, Drop, Pass }
+        enum FnEnd { Launch, Drop, Pass, Down }          // Down: his own finisher left him on the floor already
 
         // the hands: a different string each time he's met (rounds 3, 6, 9 ...)
         static readonly FnBlow[][] FnFists =
@@ -129,6 +129,9 @@ namespace ProjectInk
 
             // ------------------------------------------------------------ B: the marks
             if (tc != null) tc.Clear();
+            // a boss with a finisher of his own (Finishers.cs): that, then the same fall, hold and out
+            var sig = FinFor(FnBossKey(), b);
+            if (sig != null) { yield return FinFight(b, sig, side); yield break; }
             var combo = FnCombo(out FnEnd end);
             float y0 = b.Grounded ? b.transform.position.y : Fighter.GroundY(b.transform.position);
             float scale = Mathf.Max(0.8f, b.transform.localScale.x);
@@ -249,10 +252,30 @@ namespace ProjectInk
             }
             else
             {
+                yield return FnFall(b, end, bossX, y0, side, arc, lastEntry, false);
+                if (b == null) { FnAbort(); yield break; }
+                landX = fnLandX;
+            }
+
+            yield return FnHoldOut(b, end, landX, y0, side, scale);
+        }
+
+        float fnLandX;
+
+        /// <summary>E, the fall (not the pass): thrown off his feet (Launch) or dropped where he stands (Drop), the camera
+        /// with him; then a little way on along the floor. `launched`: his own finisher already has him tipping back (its
+        /// last frame is knockdown's sixth): the fall picks up from there. Where he ends: fnLandX.</summary>
+        IEnumerator FnFall(Enemy b, FnEnd end, float bossX, float y0, int side, float arc, MoveSet.Entry lastEntry, bool launched)
+        {
+            var tc = TimeController.Instance;
+            float hx = hero.transform.position.x;
+            float landX = bossX;
+
                 // (about 1.8 real seconds in the air: slow enough to see, never a wait)
                 float L = end == FnEnd.Launch ? FnLaunch : 0.7f, H = end == FnEnd.Launch ? arc : 0.15f, T = end == FnEnd.Launch ? 0.55f : 0.42f;
                 if (tc != null) tc.SlowMo(end == FnEnd.Launch ? 0.3f : 0.35f, end == FnEnd.Launch ? 1.6f : 1.2f, 0.02f, 0.5f);
-                b.PuppetPlay("knockdown", 0.03f, end == FnEnd.Launch ? 0.9f : 1f);
+                b.PuppetPlay("knockdown", launched ? 0.08f : 0.03f, end == FnEnd.Launch ? 0.9f : 1f);
+                if (launched) b.body.Seek(0.2f);
                 float x0 = bossX, u = 0f, airT = 0f;
                 bool heroDone = false;
                 landX = x0 + side * L;
@@ -287,8 +310,14 @@ namespace ProjectInk
                 }
                 landX += side * 0.3f;
                 if (!heroDone) FnToRest(lastEntry, ref hx, y0, side);
-            }
+            
+            fnLandX = landX;
+        }
 
+        /// <summary>F, the hold, and G, out: the hero stands over him, his name with DOWN; he's a body; the score.</summary>
+        IEnumerator FnHoldOut(Enemy b, FnEnd end, float landX, float y0, int side, float scale)
+        {
+            float hx = hero.transform.position.x;
             // ------------------------------------------------------------ F: the hold
             fnTitleAt = Time.unscaledTime;
             Sound.Play(Sfx.CineHit, 0.9f);
@@ -341,6 +370,31 @@ namespace ProjectInk
             yield return FnLetGo();
             arBossDown = true;
         }
+
+        /// <summary>A boss with his own finisher (Finishers.cs), in fight mode: the iron out of his hand, the pair; then the
+        /// same fall (TIMBER launches him) or none (it left him down), the hold and out.</summary>
+        IEnumerator FinFight(Enemy b, FinSpec s, int side)
+        {
+            float y0 = b.Grounded ? b.transform.position.y : Fighter.GroundY(b.transform.position);
+            float scale = Mathf.Max(0.8f, b.transform.localScale.x);
+            FnDisarm(b, side);
+            yield return PlayFinisher(b, s);
+            if (b == null) { FnAbort(); yield break; }
+            side = hero.Facing;
+            float bossX = b.transform.position.x, landX = bossX;
+            var end = s.launches ? FnEnd.Launch : FnEnd.Down;
+            if (end == FnEnd.Launch)
+            {
+                float arc = Mathf.Clamp(FnHeadroom(bossX, y0) - 1.35f * scale - 0.4f, 0.15f, 0.75f);
+                yield return FnFall(b, end, bossX, y0, side, arc, hero.body.Current, true);
+                if (b == null) { FnAbort(); yield break; }
+                landX = fnLandX;
+            }
+            yield return FnHoldOut(b, end, landX, y0, side, scale);
+        }
+
+        /// <summary>Which boss this round's is (the chapters' set pieces: StoryArena.ArenaBossSetPiece).</summary>
+        string FnBossKey() => chapter == 1 ? "foreman" : chapter == 3 ? "driver" : chapter == 4 ? "silas" : chapter == 5 ? "handler" : chapter == 6 ? "warden" : "";
 
         // ================================================================ the pass (the katana)
 

@@ -2829,3 +2829,17 @@ From a phone screenshot of ARM BREAKER (19.5:9), every item fixed:
     - Only the story FBX and the JSON changed: two new clips, every other clip identical. `check_v4_fbx` passes.
   - **Preview:** `docs/previews/v4/fin_foreman.png`, both together, side view, every 2nd frame.
   - **Not yet in the game:** the code side (placing him, playing the pair, the launch) is separate.
+- **TIMBER, the Foreman's finisher, in the game** (`Level/Finishers.cs`), behind END IT in chapter 1 and his fight-mode
+  round.
+  - **The player:** `PlayFinisher` does the same for every boss:
+    - anything in the hero's hands goes down at his feet (the finishers are bare-handed);
+    - both are put on their marks (the cut to the first shot hides it), and both clips play at once;
+    - each blow lands on its frame with its sound, hit-stop, shake, slow-mo or flash;
+    - three shots: over his shoulder, in close on the two, then wide side on.
+  - **Chapter 1:** at the spinning back kick the existing ending takes over (`BeginEnding(b, launched: true)`): his
+    knockdown starts six frames in, where `fin_foreman_v` leaves him tipping back, and he flies under the skylight as
+    before.
+  - **Fight mode:** `BossFinish` plays the boss's own pair when it has one, in place of the string, then the same
+    fall, hold and out. ArenaFinish's E and F + G became their own steps (`FnFall`, `FnHoldOut`) so both paths share
+    them, and a new end, `FnEnd.Down`, is for a finisher that leaves him down already.
+  - `ClipPlayer.Seek` starts a clip partway through.

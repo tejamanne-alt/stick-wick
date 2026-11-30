@@ -228,6 +228,13 @@ namespace ProjectInk
             return entry;
         }
 
+        /// <summary>Jump the clip that's playing to `t` seconds into it (e.g. to start it a few frames in, where the clip
+        /// before it left the body).</summary>
+        public void Seek(float t)
+        {
+            if (current >= 0 && slot[current].IsValid()) slot[current].SetTime(Mathf.Max(0f, t));
+        }
+
         public void SetSpeed(float speed)
         {
             if (current >= 0 && slot[current].IsValid()) slot[current].SetSpeed(speed * slotRate[current]);
