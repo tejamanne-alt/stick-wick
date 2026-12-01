@@ -55,13 +55,16 @@ def report(only):
 # the weapons as the game mounts them (FighterFactory.Mount / Model: on the right hand bone from the wrist, along the
 # hand, scaled 0.8): (part, centre along the hand, (thickness, length, width)); for clips that say `prop`
 MOUNTED = {"sword": (("hilt", -0.04, (0.035, 0.2, 0.035)), ("guard", 0.07, (0.05, 0.025, 0.13)), ("blade", 0.55, (0.022, 0.95, 0.05))),
-           "knife": (("hilt", -0.02, (0.03, 0.11, 0.03)), ("blade", 0.13, (0.015, 0.22, 0.04)))}
+           "knife": (("hilt", -0.02, (0.03, 0.11, 0.03)), ("blade", 0.13, (0.015, 0.22, 0.04))),
+           # the pistol (its barrel along the hand; the grip off it along the hand's width, under the barrel when the
+           # forearm is turned palm in, twR 90): (part, centre along, (thickness, length, width), centre across)
+           "gun": (("barrel", 0.06, (0.045, 0.22, 0.06), -0.02), ("grip", -0.01, (0.04, 0.055, 0.12), 0.05))}
 
 
 def mount_props(arm, name):
     mat = bpy.data.objects[name + "Body"].data.materials[0]
     for kind, parts in MOUNTED.items():
-        for part, c, (t, l, w) in parts:
+        for part, c, (t, l, w), *off in parts:
             bpy.ops.mesh.primitive_cube_add(size=1)
             o = bpy.context.active_object
             o.name = f"{name}_{kind}_{part}"
@@ -69,14 +72,14 @@ def mount_props(arm, name):
             o.parent = arm
             o.parent_type = "BONE"
             o.parent_bone = "hand.R"
-            o.location = (0, c * 0.8 - r4.HAND, 0)            # bone children sit at the tail: back to the wrist
+            o.location = (0, c * 0.8 - r4.HAND, (off[0] if off else 0.0) * 0.8)   # bone children sit at the tail: back to the wrist
             o.data.materials.append(mat)
             o.hide_render = True
 
 
 def show_prop(name, kind):
     for k in MOUNTED:
-        for part, _c, _s in MOUNTED[k]:
+        for part, *_rest in MOUNTED[k]:
             bpy.data.objects[f"{name}_{k}_{part}"].hide_render = k != kind
 
 
