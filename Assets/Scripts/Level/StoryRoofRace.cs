@@ -26,66 +26,81 @@ namespace ProjectInk
     {
         // ================================================================ the numbers the clips set
 
-        /// <summary>THE ROOF RACE's clip-dependent numbers. The clips (race_*, vs_*, hero_edge_reach, katana_bind*,
-        /// katana_discard_big) are built in parallel: until a clip is on the body its scene plays on an existing
-        /// clip (named beside each use), and these numbers are what to tune when it lands. Frames at 30 fps;
-        /// metres at the body's own scale 1 (Voss's 1.04 is applied where he is placed). A clip's endShift is
-        /// read from its MoveSet entry when the import gives one; the guesses below stand in when it doesn't.</summary>
+        /// <summary>THE ROOF RACE's clip-dependent numbers, every one measured on the finished V4 clips
+        /// (tools/blender/v4_roof_race.py prints them; stickman_v4_clips.json holds frames / endShift / hitFrame).
+        /// Points are in a body's own clip frame: x along his facing, y to his LEFT, z up, metres at scale 1 (Voss's
+        /// 1.04 is applied where he is placed: ClipPt). A clip's endShift is read from its MoveSet entry; the measured
+        /// value below is only the fallback if an import ever drops it. Frames at 30 fps.</summary>
         static class RoofClips
         {
             // ---- I. the blade-lock: katana_bind (hero) + katana_bind_v (Voss), 40f loops, made as a pair
             public const string Bind = "katana_bind", BindV = "katana_bind_v";
-            public const float BindGap = 1.05f;            // root to root with the blades crossed
-            public const float BindCrossUp = 1.42f;        // the crossed blades' height over the stone (the sparks)
-            // ---- "Not yours.": katana_discard_big, 30f, the katana leaves his hand at f18
+            public const float BindGap = 1.062f;           // root to root (Voss x1.04, facing the hero)
+            public static readonly Vector3 BindCross = new Vector3(0.545f, -0.020f, 0.997f);    // the blades cross (the hero's frame)
+            // ---- "Not yours.": katana_discard_big, 30f: the katana leaves his hand at f18
             public const string DiscardBig = "katana_discard_big";
             public const int DiscardRelease = 18;
-            public const int DiscardReleaseOld = 11;       // (the stand-in katana_discard's, 22f)
+            public const int DiscardReleaseOld = 11;       // (the plain katana_discard's, 22f: the safe fallback)
+            public static readonly Vector3 DiscardHand = new Vector3(0.101f, -0.468f, 1.269f);  // hand.R at the release
+            public static readonly Vector3 DiscardVel = new Vector3(-10.237f, -13.623f, 4.407f);   // its velocity, m/s: out to his right, back, up
+            public static readonly Vector3 DiscardBlade = new Vector3(0.123f, -0.874f, 0.469f);   // the blade's direction at the release
             // ---- the race
             public const string Kneel = "race_kneel";      // 60f loop: down on one knee, a hand on the stone
-            public const string Rise = "race_rise";        // 14f, shift: up and away off the knee
-            public const float RiseShiftGuess = 0.55f;
-            public const string DiveGrab = "race_dive_grab";   // 36f, shift: the dive, the grab, up on one knee aiming
-            public const int GrabFrame = 14;               // the fingers close on the grip...
-            public const float GrabReach = 1.25f;          // ...hand.R on the floor this far ahead of the root
-            public const int AimUpFrame = 32;              // up on one knee, aiming
-            public const float DiveGrabShiftGuess = 1.05f;
-            public const string DiveMiss = "race_dive_miss";   // 30f: the dive that's a frame late
+            public const string Rise = "race_rise";        // 14f: up off the knee; its last frame is the run's f0 moved on by endShift
+            public const float RiseShift = 1.300f;
+            public const string DiveGrab = "race_dive_grab";   // 36f: the dive, the grab, a roll over the gun, up on the right knee aiming
+            public const int GrabFrame = 14;               // the fingers close on the grip
+            /// <summary>Under the palm at the grab (between the wrist (1.865, -0.082) and the fingers' base (1.887, -0.037)): where
+            /// the gun lies.</summary>
+            public static readonly Vector3 GrabPalm = new Vector3(1.876f, -0.060f, 0f);
+            public const float DiveGrabShift = 2.505f;     // its last frame is race_kneel_aim's f0 (a cut, no blend)
+            public const string DiveMiss = "race_dive_miss";   // 30f: the dive that's short; on his chest, a skid, up on both knees
             public const int SlapFrame = 15;               // the palm slaps the wet stone...
-            public const float SlapReach = 1.2f;           // ...this far ahead of the root
-            public const string KneelAim = "race_kneel_aim";   // 60f loop: on one knee, the pistol up in both hands
-            public const string Fire = "race_fire";        // 10f: the shot (on its first frames), the recoil
-            public const string Dodge = "race_dodge";      // 18f, shift: the roll off the line of the shot
-            public const float DodgeShiftGuess = 0.7f;
-            // ---- the shot
-            public const string ShoulderHit = "vs_shoulder_hit";   // 44f, shift: spun back by the shot, tipping over at the end
-            public const float ShoulderShiftGuess = -1.6f;
-            // ---- the fall: vs_hang_one + hero_edge_reach (90f loops, a pair), vs_let_go (40f)
+            public static readonly Vector3 SlapHand = new Vector3(1.825f, -0.129f, 0.061f);     // ...here
+            public static readonly Vector3 MissEndHand = new Vector3(1.995f, -0.129f, 0.061f);  // where the skid leaves it (f20 on)
+            public const int SkidEndFrame = 20;
+            public const float DiveMissShift = 1.712f;
+            public const string KneelAim = "race_kneel_aim";   // 60f loop: on the right knee, the pistol up (chest 0.75 up)
+            public static readonly Vector3 AimMuzzle = new Vector3(0.682f, -0.029f, 0.768f);
+            public const string Fire = "race_fire";        // 10f from race_kneel_aim: the shot on f1, the recoil
+            public const int FireFrame = 1;
+            public const string Dodge = "race_dodge";      // 18f from the run: a forward roll, up in a crouch
+            public const float DodgeShift = 1.686f;
+            // ---- the shot: vs_shoulder_hit, 44f: his RIGHT shoulder; three steps back; the third finds nothing
+            public const string ShoulderHit = "vs_shoulder_hit";
+            public const float ShoulderShift = -1.600f;
+            public const float HitLipBack = 1.45f;         // the lip this far behind where he stands when he's hit
+            public static readonly Vector3 HitEndWrist = new Vector3(-1.646f, 0.095f, 1.002f);  // hand.L at the last frame, up for the lip
+            // ---- the fall: hero_edge_reach + vs_hang_one (90f loops, a pair), vs_let_go (40f)
             public const string HangOne = "vs_hang_one", EdgeReach = "hero_edge_reach", LetGo = "vs_let_go";
-            public const int LetGoRelease = 5;             // vs_let_go: the fingers leave the stone
-            /// <summary>The hang frame (tools/blender/v4_hang.py: EDGE_X, H_TOP): his root under the lip by HangDrop and
-            /// out from its face by HangOut, facing the wall (x his scale).</summary>
-            public const float HangDrop = 1.6f, HangOut = 0.22f;
-            /// <summary>His holding hand's wrist (his right: he is shot in the left shoulder) from the lip point straight
-            /// above his root: (along the lip to his right, up, out from the face), at scale 1. The fingers curl over
-            /// the top: the wrist sits just under and outside the edge.</summary>
-            public static readonly Vector3 GripWrist = new Vector3(0.2f, -0.05f, -0.06f);
-            /// <summary>The dead arm's wrist from his root, hanging at his side (his left), at scale 1.</summary>
-            public static readonly Vector3 DeadWrist = new Vector3(-0.27f, 0.82f, -0.1f);
-            /// <summary>Where the fingers meet when he reaches (from the lip point over Voss's root): out over the drop,
-            /// a hand's length under the edge, on Voss's left.</summary>
-            public static readonly Vector3 Contact = new Vector3(-0.34f, -0.15f, -0.24f);
-            /// <summary>hero_edge_reach: flat on his front, his root (the hips) this far back from the lip, his head over
-            /// it; along the lip from Voss's root by HeroSide (his reaching right shoulder over the contact).</summary>
-            public const float HeroLipBack = 0.66f, HeroSide = -0.16f;
+            /// <summary>The pair's frame is the hero's: the lip along his y at x 0, its top z 0; the hero's root on it
+            /// (flat on his front, his head out over it). Voss's root (facing the hero, his scale already in it):</summary>
+            public static readonly Vector3 HangRootH = new Vector3(0.229f, -0.320f, -1.664f);
+            public static readonly Vector3 HangGripH = new Vector3(0.052f, -0.372f, 0.005f);   // his left wrist on the lip
+            public static readonly Vector3 TouchWristH = new Vector3(0.100f, -0.030f, -0.117f); // the hero's right wrist f30-60: the hands
+            public const int Touch = 30, Slip = 60, Dropped = 84, PairLen = 90;
+            public const int ArmStirs = 8;                 // vs_hang_one: the dead arm starts to come up (hold before it)
+            public const int HeroEmpty = 68;               // hero_edge_reach: the hand closed on nothing, still down over the lip
+            public const int LetGoRelease = 6;             // vs_let_go: the fingers leave the stone; the clip itself falls
+            public const int LetGoLen = 40;
+            /// <summary>vs_let_go's hips at its last frame are falling this fast (his frame, scale 1, m/s): the fall goes on
+            /// from there in code.</summary>
+            public static readonly Vector3 LetGoEndVel = new Vector3(-1.11f, 0f, -10.95f);
         }
 
         // ================================================================ the staging
 
-        const float GunX = 160.0f, GunZ = 0f;            // where the gun stops: in the lane, towards the broken end
-        const float StandoffHalf = 3.6f, RematchHalf = 2.3f;   // each man from the gun, kneeling
-        // the broken lip: the terrace's front edge (z -3.2) past the last battlement (x 162: build_fortress_set.py)
-        const float LipX = FortressPlan.EdgeX + 0.1f, LipZ = -3.2f, LipStand = 0.08f;
+        const float GunX = 160.4f, GunZ = 2.0f;          // where the gun stops: a lane 2 m in from the front edge
+        const float ThrownHalf = 3.6f;                     // how far each man is thrown from it
+        const float StandoffHalf = 5.1f;                   // each man's knee from the gun: the rise, 1.9 m of running, the dive
+        const float RematchGunDX = 0.3f, RematchHalf = 4.6f;   // the second race: the gun a little further on, shorter
+        /// <summary>The loser's dive is short: he lands on his knees this far (root to root) in front of the winner, up the
+        /// barrel (and never through the winner's roll: tools/blender v4_fin_warden's gap, 0.30 m at the closest).</summary>
+        const float DiveSep = 1.35f;
+        // the broken lip: the terrace's front edge (z -3.2) past the last battlement (x 162; the corner gargoyle's wing
+        // reaches x 162.26), short of the rubble (x >= 163.17 near z -1.4; build_fortress_set.py)
+        const float LipX = 163.0f, LipZ = -3.2f;
+        const float ShotMaxAngle = 20f;                   // Voss's facing at the shot off the edge's normal, at most
         const float BindAt = 0.88f, KataAt = 0.75f, GunAt = 0.35f;     // Voss's health: the blade-lock, the kata, the gun
         const float RaceScale = 0.45f, DiveScale = 0.15f;
         const float HeroKick = 1.1f, HeroDrag = 3f, HeroVMax = 6.2f, HeroVMin = 1.3f;   // the race, game m/s
@@ -105,6 +120,7 @@ namespace ProjectInk
         float floorGunSpin;
         Vector3 gunAt;
         Vector3 rrH;                                       // the hero's knee, aiming (THE SHOT)
+        float rrLipX = LipX;                               // the lip pair's origin along the edge (where his hand caught it)
         readonly List<Transform> lipStones = new List<Transform>();
         // the clock
         float rrScaleFrom = 1f, rrScaleTo = 1f, rrScaleAt, rrScaleDur;
@@ -119,6 +135,29 @@ namespace ProjectInk
         float VS => voss != null ? voss.transform.localScale.y : 1.04f;
         static float Fr(int f) => f / 30f;
         static Vector3 X => Vector3.right;
+
+        /// <summary>A point given in a body's clip frame (x along `fwd`, y his left, z up) at the body's scale `s`, in the world.</summary>
+        static Vector3 ClipPt(Vector3 root, Vector3 fwd, Vector3 c, float s = 1f)
+        {
+            fwd.y = 0f;
+            fwd.Normalize();
+            var left = Vector3.Cross(fwd, Vector3.up);                    // (facing +x: his left is +z)
+            return root + (fwd * c.x + left * c.y + Vector3.up * c.z) * s;
+        }
+
+        static Vector3 ClipPt(Fighter f, Vector3 c, float s = 1f) => ClipPt(f.transform.position, f.transform.right, c, s);
+
+        /// <summary>The root that puts clip point `c` (at scale `s`) on world point `at`, facing `fwd`.</summary>
+        static Vector3 RootFor(Vector3 at, Vector3 fwd, Vector3 c, float s = 1f)
+        {
+            var off = ClipPt(Vector3.zero, fwd, c, s);
+            return new Vector3(at.x - off.x, FortressPlan.RoofY, at.z - off.z);
+        }
+
+        /// <summary>The lip pair's frame: the hero flat at the lip facing out over it (-z), his root on its edge.</summary>
+        Vector3 LipOrigin => new Vector3(rrLipX, FortressPlan.RoofY, LipZ);
+        static Vector3 LipOut => Vector3.back;
+        Vector3 LipPt(Vector3 h) => ClipPt(LipOrigin, LipOut, h);
 
         // ================================================================ every frame
 
@@ -205,14 +244,15 @@ namespace ProjectInk
 
         /// <summary>A shift clip has ended: the root on by `shift` along his forward (any way he faces), the next clip
         /// in, the body held where the clip left it while the blend runs (so nothing jumps).</summary>
-        IEnumerator ShiftAlong(Fighter f, float shift, string next, float fade)
+        IEnumerator ShiftAlong(Fighter f, float shift, string next, float fade, bool cut = false)
         {
             if (f == null || f.body == null) yield break;
             var v = f.transform.right * shift;
             v.y = 0f;
             PoseAt(f, f.transform.position + v);
-            PlayOn(f, next, fade);
-            if (v.sqrMagnitude < 1e-6f) yield break;
+            // `cut`: the clip ended exactly on `next`'s first frame (moved on by its shift): no blend, nothing to hold
+            PlayOn(f, next, fade, 1f, cut);
+            if (cut || v.sqrMagnitude < 1e-6f) yield break;
             var rig = f.body.transform;
             var baseLocal = rig.localPosition;
             float ft = Mathf.Max(0.04f, fade * 1.25f);
@@ -294,15 +334,16 @@ namespace ProjectInk
             get
             {
                 var m = hero.pistol != null ? hero.pistol.transform.Find("Muzzle") : null;
-                return m != null ? m.position : hero.Chest + hero.transform.right * 0.6f + Vector3.up * 0.3f;
+                return m != null ? m.position : ClipPt(hero, RoofClips.AimMuzzle);
             }
         }
 
+        /// <summary>His right shoulder (vs_shoulder_hit is made for a shot there: the left hand goes onto it).</summary>
         Vector3 VossShoulder
         {
             get
             {
-                var b = voss != null && voss.body != null ? voss.body.Bone("upperarm.L") : null;
+                var b = voss != null && voss.body != null ? voss.body.Bone("upperarm.R") : null;
                 return b != null ? b.position : voss != null ? voss.Chest + Vector3.up * 0.3f : gunAt;
             }
         }
@@ -387,7 +428,8 @@ namespace ProjectInk
             voss.PuppetPose(vp0); voss.SetFacingNow(side);
             hero.body.Play(Pick(hero.body, RoofClips.Bind, "katana_block_high", "block_hold"), 0.05f);
             voss.PuppetPlay(Pick(voss.body, RoofClips.BindV, "katana_block_high", "block_hold"), 0.05f);
-            var cross = mid + Vector3.up * RoofClips.BindCrossUp;
+            // where the blades cross (the pair's measured point, from the hero's root): the sparks; it goes with the push
+            var cross = ClipPt(hero, RoofClips.BindCross);
             Sound.Play(Sfx.SwordClash, 1f, cross);
             Sound.Play(Sfx.MetalClang, 0.8f, cross, 0.8f);
             if (InkFx.Instance != null) { InkFx.Instance.Splash(cross, Vector3.up, 18, Color.white); InkFx.Instance.Burst(cross, 0.9f); }
@@ -421,6 +463,7 @@ namespace ProjectInk
                 lean = Mathf.MoveTowards(lean, (scProgress - 0.5f) * 0.32f, rdt * 0.6f);
                 hero.CinePose(hp0 - X * side * lean);
                 voss.PuppetPose(vp0 - X * side * lean);
+                cross = ClipPt(hero, RoofClips.BindCross);
                 if (!said && t > 1.2f) { said = true; Say("VOSS", "You still lead with your heart. I taught you better.", 2.8f, HeadOf(voss)); }
                 var vh = HeadOf(voss);
                 CineCam.Shot s;
@@ -485,13 +528,31 @@ namespace ProjectInk
             barsPx = 92f;
             voss.PuppetPlay(Pick(voss.body, "katana_guard", "idle"), 0.2f);
             bool big = hero.body.Has(RoofClips.DiscardBig);
+            // katana_discard_big flings the blade out to his RIGHT: facing +x that is over the front edge (-z), into the
+            // storm; facing -x it would go back across the roof into the tower. So for the throw he faces +x: if he is on
+            // Voss's right, the two swap places (the cut from the duel to this low shot hides it)
+            if (big && hero.Facing < 0)
+            {
+                var hp = hero.transform.position; var vp = voss.transform.position;
+                hero.CinePose(new Vector3(vp.x, hp.y, hp.z)); voss.PuppetPose(new Vector3(hp.x, vp.y, vp.z));
+                hero.SetFacingNow(1); voss.SetFacingNow(-1);
+            }
             string dc = big ? RoofClips.DiscardBig : "katana_discard";
             float rel = Fr(big ? RoofClips.DiscardRelease : RoofClips.DiscardReleaseOld);
             if (hero.body.Has(dc)) hero.body.Play(dc, 0.08f);
             Sound.Music("duel", 0.25f, true, 0.6f);
-            // (a) on him, low, three-quarters: he looks at the blade in his hands... and it goes
+            // (a) on him, low, three-quarters: he looks at the blade in his hands... and it goes (on the clip's own frame)
             int f = hero.Facing;
-            yield return Cut(rel, u => Static(HeroHead() + new Vector3(f * 1.5f, -0.45f, -2.1f), hero.Chest + Vector3.up * 0.25f, 34f), 0.01f);
+            System.Func<CineCam.Shot> onHim = () => Static(HeroHead() + new Vector3(f * 1.5f, -0.45f, -2.1f), hero.Chest + Vector3.up * 0.25f, 34f);
+            for (float t = 0f; t < rel + 1.5f && hero.body.Has(dc) && hero.body.CurrentName == dc && hero.body.Time < rel; )
+            {
+                if (SkipNow) break;
+                t += StoryDt;
+                var sh = onHim();
+                sh.pos += Sway(0.01f, 0.55f, 13f);
+                Cine(sh);
+                yield return null;
+            }
             Transform blade = null;
             if (hero.sword != null && hero.sword.activeInHierarchy)
             {
@@ -499,20 +560,37 @@ namespace ProjectInk
                 blade = Instantiate(hero.sword, src.position, src.rotation).transform;
                 blade.localScale = src.lossyScale;
                 foreach (var tr in blade.GetComponentsInChildren<TrailRenderer>()) tr.emitting = false;
-                // away behind him and out over the front edge: it clears the battlements and drops into the storm
-                StartCoroutine(FlyBlade(blade, new Vector3(-f * 1.2f, 3.2f, -5.8f), new Vector3(f, 0f, 0.4f).normalized));
+                // it leaves the hand as the clip throws it: the wrist's measured velocity (out to his right, back and up;
+                // 0.8 of it: the hand outruns the hilt it lets go of) turning end over end, about the axis square to the
+                // blade and its flight
+                var v = big ? ClipPt(Vector3.zero, hero.transform.right, RoofClips.DiscardVel) * 0.8f
+                            : new Vector3(-f * 1.2f, 3.2f, -5.8f);
+                var along = big ? ClipPt(Vector3.zero, hero.transform.right, RoofClips.DiscardBlade) : Vector3.up;
+                var axis = Vector3.Cross(along, v);
+                if (axis.sqrMagnitude < 1e-4f) axis = Vector3.forward;
+                StartCoroutine(FlyBlade(blade, v, axis.normalized));
             }
             hero.DiscardKatana();
             Sound.Play(Sfx.SlowmoIn, 0.8f);
             Sound.Play(Sfx.WhooshBig, 0.9f, hero.Chest);
             SlowTo(0.22f, 0.12f);
-            // (b) after it: the blade turning over and over, out past the edge into the rain; a strike lights it
+            // (b) after it: the blade turning over and over, out past the edge into the rain; a strike lights it. The
+            // camera rides behind it and off to the side of its flight, whichever way that goes
             var last = blade != null ? blade.position : hero.Chest;
+            var prev = last;
+            var chase = new Vector3(f, 0.25f, 1f).normalized;
             bool lit = false;
             yield return Cut(2.3f, u =>
             {
-                if (blade != null) last = blade.position;
-                return Static(last + new Vector3(f * 0.6f, 0.4f, 1.7f), last, 36f);
+                if (blade != null) { prev = last; last = blade.position; }
+                var d = last - prev; d.y = 0f;
+                if (d.sqrMagnitude > 1e-8f)
+                {
+                    d.Normalize();
+                    var want = (-d * 1.5f + Vector3.Cross(Vector3.up, d) * 0.7f + Vector3.up * 0.35f).normalized;
+                    chase = Vector3.Slerp(chase, want, 1f - Mathf.Exp(-4f * StoryDt));
+                }
+                return Static(last + chase * 1.8f, last, 36f);
             }, 0.008f, u => { if (!lit && u > 0.45f) { lit = true; Strike(0.9f, 0.5f); } });
             // (c) Voss: his eyes go with it, then come back to him
             var vrig = PuppetRig.On(voss.body);
@@ -635,10 +713,10 @@ namespace ProjectInk
             voss.PuppetPlay(Pick(voss.body, "elbow", "palm_strike", "jab"), 0.03f);
             SlowTo(0.35f, 0.1f);
             Sound.Play(Sfx.SlowmoIn, 0.7f);
-            float dE = FitDist(StandoffHalf + 0.95f, 1.05f, 40f);
+            float dE = FitDist(ThrownHalf + 0.95f, 1.05f, 40f);
             System.Func<float, CineCam.Shot> wideE = u => Static(gunAt + new Vector3(0f, 0.92f, -dE), gunAt + Vector3.up * 0.7f, 40f);
             var hA = hero.transform.position; var vA = voss.transform.position;
-            var hB = Roof(gunAt.x - StandoffHalf, GunZ); var vB = Roof(gunAt.x + StandoffHalf, GunZ);
+            var hB = Roof(gunAt.x - ThrownHalf, GunZ); var vB = Roof(gunAt.x + ThrownHalf, GunZ);
             var land = Stone(gunAt + new Vector3(0.55f, 0f, -0.35f));
             float gt = 0f, gunLand = 0.62f, gunStop = 1.55f, impact = 0.17f, bodyLand = 0.62f;
             bool hitDone = false, landed = false, gunDown = false;
@@ -704,8 +782,9 @@ namespace ProjectInk
                 yield return null;
             }
             if (floorGun != null) { floorGun.position = gunAt; floorGunSpin = 420f; }
-            hero.CinePose(hB); voss.PuppetPose(vB);
-            // (f) at the stone: the pistol turning to a stop in the rain (the two of them get up on one knee, out of shot)
+            // (f) at the stone: the pistol turning to a stop in the rain (the two of them get up on one knee, out of shot:
+            // each a little further back, where the race needs them: the rise, a run, the dive)
+            hero.CinePose(Roof(gunAt.x - StandoffHalf, GunZ)); voss.PuppetPose(Roof(gunAt.x + StandoffHalf, GunZ));
             SlowTo(1f, 1.2f);
             Sound.Play(Sfx.SlowmoOut, 0.6f);
             hero.SetFacingNow(1); voss.SetFacingNow(-1);
@@ -838,7 +917,27 @@ namespace ProjectInk
 
         bool rrHeroFirst;
 
-        /// <summary>TAP FAST: each tap a stride; he runs at his own pace, held close. Sets rrHeroFirst.</summary>
+        /// <summary>Where a man's dive starts if the gun is to be under his palm at the grab (race_dive_grab f14).</summary>
+        Vector3 GrabLaunch(Fighter f, Vector3 fwd) => RootFor(gunAt, fwd, RoofClips.GrabPalm, f == (Fighter)voss ? VS : 1f);
+
+        /// <summary>The run's playback rate in the last strides, so its loop comes round to its frame 0 (the left foot's
+        /// strike: race_dive_grab / race_dive_miss start on it) exactly as he reaches his launch: the dive goes in on a
+        /// cut, no blend, no skipped step. `rem` metres to go at `sp` m/s; `baseRate` the rate that keeps his feet planted.</summary>
+        static void LockRunPhase(ClipPlayer b, float rem, float sp, float baseRate)
+        {
+            var e = b != null ? b.Current : null;
+            if (e == null || !e.loop || sp < 0.1f) return;
+            float need = rem / sp;
+            if (need > 0.75f) { b.SetSpeed(baseRate); return; }
+            float len = e.Length, r1 = len - Mathf.Repeat(b.Time, len);
+            if (r1 < 0.02f) r1 += len;
+            float a = r1 / Mathf.Max(0.02f, need), c = (r1 + len) / Mathf.Max(0.02f, need);
+            float rate = Mathf.Abs(a - baseRate) <= Mathf.Abs(c - baseRate) ? a : c;
+            b.SetSpeed(Mathf.Clamp(rate, baseRate * 0.7f, baseRate * 1.45f));
+        }
+
+        /// <summary>TAP FAST: each tap a stride; he runs at his own pace, held close. Sets rrHeroFirst. Each runs to his
+        /// launch (GrabLaunch): race_rise carries him its endShift, the run the rest.</summary>
         IEnumerator Race(bool rematch, bool falseStart)
         {
             ScBegin(ScAsk.Own, "TAP FAST", M("ALTERNATE YOUR THUMBS", "TAP  E  FAST"));
@@ -846,12 +945,18 @@ namespace ProjectInk
             Sound.Music("duel", 0.75f, true, 0.2f);
             SlowTo(RaceScale, 0.25f);
             float vs = VS;
-            float hx0 = hero.transform.position.x, vx0 = voss.transform.position.x;
-            float hTot = Mathf.Max(0.2f, gunAt.x - RoofClips.GrabReach - hx0);
-            float vTot = Mathf.Max(0.2f, vx0 - (gunAt.x + RoofClips.GrabReach * vs));
+            var h0 = hero.transform.position; var v0 = voss.transform.position;
+            float hx0 = h0.x, vx0 = v0.x;
+            var hL = GrabLaunch(hero, X); var vL = GrabLaunch(voss, -X);
+            float hTot = Mathf.Max(0.2f, hL.x - hx0);
+            float vTot = Mathf.Max(0.2f, vx0 - vL.x);
             bool hRiseClip = hero.body.Has(RoofClips.Rise), vRiseClip = voss.body.Has(RoofClips.Rise);
-            float hRiseLen = LenOf(hero.body, RoofClips.Rise, 0.47f), vRiseLen = LenOf(voss.body, RoofClips.Rise, 0.47f);
-            float hRiseSh = ShiftOf(hero.body, RoofClips.Rise, RoofClips.RiseShiftGuess), vRiseSh = ShiftOf(voss.body, RoofClips.Rise, RoofClips.RiseShiftGuess);
+            float hRiseLen = LenOf(hero.body, RoofClips.Rise, Fr(14)), vRiseLen = LenOf(voss.body, RoofClips.Rise, Fr(14));
+            float hRiseSh = Mathf.Min(ShiftOf(hero.body, RoofClips.Rise, RoofClips.RiseShift), hTot);
+            float vRiseSh = Mathf.Min(ShiftOf(voss.body, RoofClips.Rise, RoofClips.RiseShift) * vs, vTot);
+            // (the palm's few cm to the side: each drifts onto his line over the run)
+            System.Func<float, float> hZ = p => Mathf.Lerp(h0.z, hL.z, Mathf.Clamp01(p / hTot));
+            System.Func<float, float> vZ = p => Mathf.Lerp(v0.z, vL.z, Mathf.Clamp01(p / vTot));
             // phases: 0 waiting, 1 rising (the clip moves him, the root holds), 2 running
             int hPh = 0, vPh = 0;
             float hT = 0f, vT = 0f, hp = 0f, vp = 0f, hv = 2.4f, vv = 2.4f, hStep = 0f, vStep = 0f;
@@ -884,16 +989,18 @@ namespace ProjectInk
                 }
                 if (hPh == 1)
                 {
-                    hT += dt * (1f + 0.4f * Mathf.Clamp01(hv / HeroVMax));
-                    hero.body.SetSpeed(1f + 0.4f * Mathf.Clamp01(hv / HeroVMax));
-                    if (hT >= hRiseLen) { hPh = 2; hp = hRiseSh; hero.CinePose(Roof(hx0 + hp, GunZ)); hero.body.Play("run", 0.06f, true, 1f, Mathf.Abs(hRiseSh) > 0.001f); }
+                    float rs = 1f + 0.4f * Mathf.Clamp01(hv / HeroVMax);
+                    hT += dt * rs;
+                    hero.body.SetSpeed(rs);
+                    // its last frame is the run's frame 0 moved on by the shift: the root on, the run in on a cut
+                    if (hT >= hRiseLen) { hPh = 2; hp = hRiseSh; hero.CinePose(Roof(hx0 + hp, hZ(hp))); hero.body.Play("run", 0.06f, true, 1f, hRiseSh > 0.001f); }
                 }
                 if (hPh == 2)
                 {
                     float sp = Mathf.Max(hv, HeroVMin);
-                    hp += sp * dt;
-                    hero.CinePose(Roof(hx0 + Mathf.Min(hp, hTot), GunZ));
-                    hero.body.SetSpeed(sp / RaceRunRate);
+                    hp = Mathf.Min(hp + sp * dt, hTot);
+                    hero.CinePose(Roof(hx0 + hp, hZ(hp)));
+                    LockRunPhase(hero.body, hTot - hp, sp, sp / RaceRunRate);
                     hStep += sp * dt;
                     if (hStep > 1.15f) { hStep = 0f; Sound.Play(Sfx.Splash, 0.3f, hero.transform.position, Random.Range(0.9f, 1.2f)); WaterUp(hero.transform.position, 4); }
                 }
@@ -913,13 +1020,13 @@ namespace ProjectInk
                 if (vPh == 1)
                 {
                     vT += dt;
-                    if (vT >= vRiseLen) { vPh = 2; vp = vRiseSh * vs; voss.PuppetPose(Roof(vx0 - vp, GunZ)); if (voss.body.Has("run")) voss.body.Play("run", 0.06f, true, 1f, Mathf.Abs(vRiseSh) > 0.001f); }
+                    if (vT >= vRiseLen) { vPh = 2; vp = vRiseSh; voss.PuppetPose(Roof(vx0 - vp, vZ(vp))); if (voss.body.Has("run")) voss.body.Play("run", 0.06f, true, 1f, vRiseSh > 0.001f); }
                 }
                 if (vPh == 2)
                 {
-                    vp += vv * dt;
-                    voss.PuppetPose(Roof(vx0 - Mathf.Min(vp, vTot), GunZ));
-                    voss.body.SetSpeed(vv / (RaceRunRate * vs));
+                    vp = Mathf.Min(vp + vv * dt, vTot);
+                    voss.PuppetPose(Roof(vx0 - vp, vZ(vp)));
+                    LockRunPhase(voss.body, vTot - vp, vv, vv / (RaceRunRate * vs));
                     vStep += vv * dt;
                     if (vStep > 1.2f) { vStep = 0f; Sound.Play(Sfx.Splash, 0.25f, voss.transform.position, Random.Range(0.85f, 1.1f)); WaterUp(voss.transform.position, 4); }
                 }
@@ -930,7 +1037,7 @@ namespace ProjectInk
                 var c = Static(new Vector3((hx + vx) * 0.5f, FortressPlan.RoofY + 0.85f, GunZ - camD), new Vector3((hx + vx) * 0.5f, FortressPlan.RoofY + 0.88f, GunZ), 44f);
                 c.pos += Sway(0.02f, 0.9f, 13f);
                 Cine(c);
-                bool hIn = hPh == 2 && hp >= hTot, vIn = vPh == 2 && vp >= vTot;
+                bool hIn = hPh == 2 && hp >= hTot - 0.001f, vIn = vPh == 2 && vp >= vTot - 0.001f;
                 if (hIn || vIn) { rrHeroFirst = hIn && (!vIn || rrHeroFrac >= rrVossFrac); break; }
                 yield return null;
             }
@@ -940,22 +1047,53 @@ namespace ProjectInk
 
         // ================================================================ THE DIVE
 
-        /// <summary>Both dive; time almost stops; the ring closes on the gun: TAP as it closes. Sets rrGot.</summary>
+        /// <summary>The gun skids across the stone from `a` to `b` (game seconds), spinning, slowing: knocked from under one
+        /// palm, it comes to rest at the other man's hand.</summary>
+        IEnumerator Squirt(Vector3 a, Vector3 b, float secs)
+        {
+            if (floorGun == null) yield break;
+            floorGun.gameObject.SetActive(true);
+            floorGunSpin = 0f;
+            Sound.Play(Sfx.MetalClang, 0.8f, a, 1.35f);
+            WaterUp(a, 6);
+            for (float t = 0f; t < secs && floorGun != null; t += Time.deltaTime)
+            {
+                float k = Mathf.Clamp01(t / secs), e = 1f - (1f - k) * (1f - k);
+                floorGun.position = Vector3.Lerp(a, b, e);
+                floorGun.Rotate(Vector3.up, Mathf.Lerp(1100f, 60f, k) * Time.deltaTime, Space.World);
+                yield return null;
+            }
+            if (floorGun != null) floorGun.position = b;
+            Sound.Play(Sfx.Shell, 0.6f, b);
+        }
+
+        /// <summary>Both dive; time almost stops; the ring closes on the gun: TAP as it closes. Sets rrGot.
+        /// The staging (every number the clips'): the leader dives from his launch, so the grab puts his palm on the gun;
+        /// the one behind dives short: his slap lands where race_dive_miss leaves him on his knees DiveSep in front of the
+        /// winner, up the barrel, and never through the winner's roll over the gun. If the leader's fingers close wrong
+        /// (the ring missed; the rematch's slip) his palm knocks the gun skidding into the other man's hand.</summary>
         IEnumerator Dive(bool heroFirst, bool rematch)
         {
             float vs = VS;
-            bool hGrabClip = hero.body.Has(RoofClips.DiveGrab), vGrabClip = voss.body.Has(RoofClips.DiveGrab);
-            string hDive = heroFirst ? Pick(hero.body, RoofClips.DiveGrab, "reach_grab", "slide_tackle") : Pick(hero.body, RoofClips.DiveMiss, "fall_face", "knockdown");
-            string vDive = heroFirst ? Pick(voss.body, RoofClips.DiveMiss, "fall_face", "knockdown") : Pick(voss.body, RoofClips.DiveGrab, "reach_grab", "slide_tackle");
-            hero.body.Play(hDive, 0.05f);
-            voss.PuppetPlay(vDive, 0.05f);
+            Fighter lead = heroFirst ? hero : (Fighter)voss, trail = heroFirst ? (Fighter)voss : hero;
+            float sL = heroFirst ? 1f : vs, sT = heroFirst ? vs : 1f;
+            var fL = heroFirst ? X : -X;                                           // the leader's forward
+            bool leadGrabs = !(rematch && !heroFirst);                            // (the rematch: Voss, ahead, slips)
+            // the marks (a cut from the race hides the trailer's step to his)
+            var lRoot = RootFor(gunAt, fL, RoofClips.GrabPalm, sL);
+            float slapU = DiveSep + (RoofClips.DiveGrabShift - RoofClips.GrabPalm.x) * sL - (RoofClips.SlapHand.x - RoofClips.DiveMissShift) * sT;
+            var slap = gunAt + fL * slapU;
+            var tRoot = new Vector3(slap.x + fL.x * RoofClips.SlapHand.x * sT, FortressPlan.RoofY, GunZ);
+            PoseAt(lead, lRoot); lead.SetFacingNow(heroFirst ? 1 : -1);
+            PoseAt(trail, tRoot); trail.SetFacingNow(heroFirst ? -1 : 1);
+            string lClip = Pick(lead.body, leadGrabs ? RoofClips.DiveGrab : RoofClips.DiveMiss, "reach_grab", "slide_tackle");
+            string tClip = Pick(trail.body, RoofClips.DiveMiss, "fall_face", "knockdown");
+            // both go in on their run's frame 0 (the launch's own): a cut, with the camera's
+            lead.body.Play(lClip, 0f, true, 1f, true);
+            trail.body.Play(tClip, 0f, true, 1f, true);
             Sound.Play(Sfx.WhooshBig, 0.9f, gunAt);
             Sound.Play(Sfx.SlowmoIn, 0.8f);
             SlowTo(DiveScale, 0.3f);
-            // the roots slide in to where each hand meets the gun on its frame
-            var hFrom = hero.transform.position; var vFrom = voss.transform.position;
-            var hTo = Roof(gunAt.x - (heroFirst ? RoofClips.GrabReach : RoofClips.SlapReach), GunZ);
-            var vTo = Roof(gunAt.x + (heroFirst ? RoofClips.SlapReach : RoofClips.GrabReach) * vs, GunZ);
             float grabT = Fr(RoofClips.GrabFrame);
             ScBegin(ScAsk.Own, heroFirst ? "TAP" : null, heroFirst ? M("AS THE RING CLOSES", "E  AS THE RING CLOSES") : null);
             rrUi = heroFirst ? 3 : 0;
@@ -963,16 +1101,21 @@ namespace ProjectInk
             rrRingHit = false;
             bool decided = false, good = false;
             float gt = 0f, rt = 0f;
-            float dD = FitDist(1.85f, 0.75f, 40f);
+            // (a) low, side on, both of them head to foot flying at it (the frame holds from the leader's heels to the
+            // trailer's); the pistol, still turning, comes round under the leader's hand
+            floorGunSpin = 0f;
+            float x0 = Mathf.Min(lRoot.x, tRoot.x) - 0.6f, x1 = Mathf.Max(lRoot.x, tRoot.x) + 0.6f;
+            float dD = Mathf.Min(FitDist((x1 - x0) * 0.5f, 0.8f, 50f), GunZ - LipZ - 0.15f);      // (never out past the front battlements)
+            var look = new Vector3((x0 + x1) * 0.5f, gunAt.y + 0.32f, gunAt.z);
+            var gunYaw = Quaternion.Euler(0f, Mathf.Atan2(fL.x, fL.z) * Mathf.Rad2Deg, 0f);    // its barrel along his hand
             yield return null;
-            // (a) low, at the stone, side on: the two of them flying at it
             while (gt < grabT + (heroFirst ? RingGrace * grabT : 0f))
             {
                 float dt = Time.deltaTime;
                 gt += dt; rt += StoryDt;
-                float k = Mathf.Clamp01(gt / 0.2f), e = k * k * (3f - 2f * k);
-                hero.CinePose(Vector3.Lerp(hFrom, hTo, e));
-                voss.PuppetPose(Vector3.Lerp(vFrom, vTo, e));
+                if (floorGun != null && gt < grabT)
+                    floorGun.rotation = Quaternion.RotateTowards(floorGun.rotation, gunYaw,
+                        Quaternion.Angle(floorGun.rotation, gunYaw) * Mathf.Clamp01(dt / Mathf.Max(dt, grabT - gt)));
                 if (heroFirst)
                 {
                     rrRingU = gt / grabT;
@@ -988,7 +1131,7 @@ namespace ProjectInk
                     }
                 }
                 else TapNow();
-                var s = Static(gunAt + new Vector3(0f, 0.26f, -dD * Mathf.Lerp(1.04f, 0.98f, rt / 3f)), gunAt + Vector3.up * 0.33f, 40f);
+                var s = Static(look + new Vector3(0f, -0.06f, -dD * Mathf.Lerp(1f, 0.96f, rt / 3f)), look, 50f);
                 s.pos += Sway(0.004f, 0.5f, 13f);
                 Cine(s);
                 yield return null;
@@ -998,41 +1141,70 @@ namespace ProjectInk
             ScEnd();
             rrUi = 0;
             rrRingU = -1f;
-            // (b) the hands: his fingers on the grip a frame before Voss's (or Voss's on it, his a frame late)
-            float hNow = gt, vNow = gt;
-            if (rrGot && !heroFirst)
+            // (b) the hands: the leader's fingers close on the grip... or his palm comes down on it wrong and knocks it away
+            bool leaderWins = leadGrabs && (!heroFirst || rrGot);
+            var squirtTo = gunAt;
+            if (!leaderWins && leadGrabs && lead.body.Has(RoofClips.DiveMiss))
             {
-                // the second race can't be lost: Voss slips on the wet stone, and the hero's hand finds it
-                hero.body.Play(Pick(hero.body, RoofClips.DiveGrab, "reach_grab"), 0.08f); if (hero.body.Has(RoofClips.DiveGrab)) hero.body.Seek(hNow);
-                voss.PuppetPlay(Pick(voss.body, RoofClips.DiveMiss, "fall_face", "knockdown"), 0.08f); if (voss.body.Has(RoofClips.DiveMiss)) voss.body.Seek(vNow);
+                // the ring missed: the launch is the same in both clips (to f12): on into the miss from here
+                float now = lead.body.Time;
+                lead.body.Play(RoofClips.DiveMiss, 0.08f); lead.body.Seek(now);
             }
-            else if (!rrGot && heroFirst)
+            var winner = leaderWins ? lead : trail;
+            var loser = leaderWins ? trail : lead;
+            float sW = winner == (Fighter)voss ? vs : 1f, sLo = loser == (Fighter)voss ? vs : 1f;
+            if (leaderWins)
             {
-                // too soon, or too slow: it turns under his fingers into Voss's hand
-                hero.body.Play(Pick(hero.body, RoofClips.DiveMiss, "fall_face", "knockdown"), 0.08f); if (hero.body.Has(RoofClips.DiveMiss)) hero.body.Seek(hNow);
-                voss.PuppetPlay(Pick(voss.body, RoofClips.DiveGrab, "reach_grab"), 0.08f); if (voss.body.Has(RoofClips.DiveGrab)) voss.body.Seek(vNow);
+                if (floorGun != null) floorGun.gameObject.SetActive(false);
+                if (winner == (Fighter)hero) hero.CineArm(FightStyle.Gun, 1); else ShowGun(true);
+                Sound.Play(Sfx.GunCock, 0.6f, gunAt, winner == (Fighter)hero ? 1.1f : 0.9f);
+                Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, slap);                      // the other palm on the wet stone, short
+                WaterUp(gunAt, 10);
             }
-            if (floorGun != null) floorGun.gameObject.SetActive(false);
-            floorGunSpin = 0f;
-            if (rrGot) { hero.CineArm(FightStyle.Gun, 1); Sound.Play(Sfx.GunCock, 0.6f, gunAt, 1.1f); }
-            else { ShowGun(true); Sound.Play(Sfx.GunCock, 0.6f, gunAt, 0.9f); }
-            Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, gunAt);                          // the other palm on the wet stone
-            WaterUp(gunAt, 10);
+            else
+            {
+                // from his slap (f15) to the other's hand where his skid leaves it (f20), a little after
+                var rest = Stone(ClipPt(winner, RoofClips.MissEndHand, sW) - fL * 0.06f);    // (stopping at his fingers)
+                squirtTo = rest;
+                float wait = Mathf.Max(0f, Fr(RoofClips.SlapFrame) - lead.body.Time);
+                StartCoroutine(SquirtAfter(wait, Stone(gunAt), rest, Fr(RoofClips.SkidEndFrame + 3 - RoofClips.SlapFrame)));
+                Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, slap);
+            }
             SlowTo(0.1f, 0.15f);
             yield return Cut(1.2f, u => Static(gunAt + new Vector3(0.04f, 0.24f, -0.62f), gunAt + Vector3.up * 0.05f, 32f), 0.002f);
-            // (c) up out of it: the winner rolls up onto one knee, aiming (the clip's own end), time comes back
+            // (c) up out of it: the winner up onto one knee, aiming (the grab's own end; from his knees after the skid, the
+            // gun up off the stone), the loser on his knees up the barrel; time comes back. Both in, head to foot
             SlowTo(1f, 1.4f);
             Sound.Play(Sfx.SlowmoOut, 0.6f);
-            var winner = rrGot ? (Fighter)hero : voss;
-            bool wClip = rrGot ? hGrabClip : vGrabClip;
-            float dU = FitDist(1.9f, 0.95f, 38f);
-            int ws = winner == (Fighter)hero ? -1 : 1;
-            yield return UntilDone(winner, 3.5f, u => Static(gunAt + new Vector3(ws * 0.9f, 0.55f, -dU), gunAt + new Vector3(ws * 0.3f, 0.62f, 0f), 38f));
-            // its end shift: the winner's root under him, aiming
-            float wsh = wClip ? ShiftOf(winner.body, RoofClips.DiveGrab, RoofClips.DiveGrabShiftGuess) : 0f;
+            bool wGrab = leaderWins;
+            var wEnd = winner.transform.position + winner.transform.right * ((wGrab ? RoofClips.DiveGrabShift : RoofClips.DiveMissShift) * sW);
+            var lEnd = loser.transform.position + loser.transform.right * (RoofClips.DiveMissShift * sLo);
+            float cx0 = Mathf.Min(wEnd.x, lEnd.x) - 0.7f, cx1 = Mathf.Max(wEnd.x, lEnd.x) + 0.7f;
+            float dU = Mathf.Min(FitDist((cx1 - cx0) * 0.5f, 0.95f, 38f), GunZ - LipZ - 0.15f);
+            var cLook = new Vector3((cx0 + cx1) * 0.5f, FortressPlan.RoofY + 0.6f, GunZ);
+            System.Func<float, CineCam.Shot> upShot = u => Static(cLook + new Vector3(0f, -0.05f, -dU), cLook, 38f);
+            yield return UntilDone(winner, 3.5f, upShot);
+            // its end shift: the winner's root under him, aiming; the loser's under him too, settling onto one knee
             string aim = Pick(winner.body, RoofClips.KneelAim, "gun_aim", "gun_idle");
-            yield return ShiftAlong(winner, wsh * (winner == (Fighter)voss ? vs : 1f), aim, 0.15f);
+            float wsh = ShiftOf(winner.body, wGrab ? RoofClips.DiveGrab : RoofClips.DiveMiss, wGrab ? RoofClips.DiveGrabShift : RoofClips.DiveMissShift) * sW;
+            float lsh = ShiftOf(loser.body, RoofClips.DiveMiss, RoofClips.DiveMissShift) * sLo;
+            if (!wGrab)
+            {
+                // the gun up off the stone into his hand as he comes up
+                if (floorGun != null) floorGun.gameObject.SetActive(false);
+                if (winner == (Fighter)hero) hero.CineArm(FightStyle.Gun, 1); else ShowGun(true);
+                Sound.Play(Sfx.GunCock, 0.6f, squirtTo, winner == (Fighter)hero ? 1.1f : 0.9f);
+            }
+            StartCoroutine(ShiftAlong(loser, lsh, Pick(loser.body, RoofClips.Kneel, "kneel_hand", "kneel_hold"), 0.35f));
+            yield return ShiftAlong(winner, wsh, aim, wGrab ? 0f : 0.3f, wGrab && winner.body.Has(RoofClips.KneelAim));
+            yield return Cut(0.5f, upShot, 0.006f);
             TimeBack();
+        }
+
+        IEnumerator SquirtAfter(float wait, Vector3 a, Vector3 b, float secs)
+        {
+            for (float t = 0f; t < wait; t += Time.deltaTime) yield return null;
+            yield return Squirt(a, b, secs);
         }
 
         // ================================================================ the dive lost: the shot, the roll, the tackle
@@ -1041,34 +1213,50 @@ namespace ProjectInk
         {
             float vs = VS;
             rrDuck = true;
-            // Voss up on one knee, the gun on the hero; the hero on the stone
+            // Voss up on one knee, the gun on the hero; the hero on one knee in front of him
             voss.LookAtXZ(hero.transform.position);
-            var hc = hero.Chest;
+            var hPos = hero.transform.position;
             SlowTo(0.3f, 0.3f);
-            System.Func<float, CineCam.Shot> ots = u => Static(voss.transform.position + new Vector3(0.7f, 1.25f * vs, -1.05f), hero.transform.position + Vector3.up * 0.35f, 38f);
+            System.Func<float, CineCam.Shot> ots = u => Static(voss.transform.position + new Vector3(0.7f, 1.05f * vs, -1.05f), hero.transform.position + Vector3.up * 0.55f, 38f);
             yield return Cut(0.9f, ots, 0.006f);
             StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(ots(1f))));
             SlowTo(0.2f, 0.2f);
             yield return SwipeTo("ROLL", 0, 1.8f);
             bool rolled = scOk;
-            // the shot: off the stone where he was
-            var spark = Stone(new Vector3(hc.x, 0f, hc.z)) + Vector3.up * 0.02f;
-            if (rolled) hero.body.Play(Pick(hero.body, RoofClips.Dodge, "dodge", "slip"), 0.04f);
+            // he throws himself forward and low (race_dodge: a roll along his facing), turned a little off the line so
+            // the roll goes under the barrel and past Voss's side (towards the front edge: the camera's side)
+            var toV = voss.transform.position - hPos; toV.y = 0f;
+            float dist = toV.magnitude;
+            toV.Normalize();
+            float off = Mathf.Clamp(Mathf.Asin(Mathf.Clamp01(0.7f / RoofClips.DodgeShift)) * Mathf.Rad2Deg, 15f, 32f);
+            var rollDir = Quaternion.AngleAxis(toV.x >= 0f ? off : -off, Vector3.up) * toV;      // (+x facing: towards -z)
+            bool dodge = rolled && hero.body.Has(RoofClips.Dodge);
+            if (dodge) hero.body.Play(RoofClips.Dodge, 0.12f);
+            else if (rolled) hero.body.Play(Pick(hero.body, "dodge", "slip"), 0.04f);
             else hero.body.Play(Pick(hero.body, "hit_front", "slip"), 0.04f);
+            // the shot, along his barrel: where the hero's chest was
+            voss.body.Play(Pick(voss.body, RoofClips.Fire, "gun_shoot"), 0.03f);
             var mz = VossMuzzle;
-            if (InkFx.Instance != null) { InkFx.Instance.Shot(mz, spark); InkFx.Instance.Splash(spark, Vector3.up, 20, Color.white); InkFx.Instance.ImpactFlash(0.05f); }
+            var aimAt = hPos + Vector3.up * 0.75f;
+            var miss = mz + (aimAt - mz).normalized * 14f;
+            if (InkFx.Instance != null) { InkFx.Instance.Shot(mz, rolled ? miss : aimAt); InkFx.Instance.ImpactFlash(0.05f); }
             Sound.Play(Sfx.GunshotIndoor, 1f, mz);
-            Sound.Play(Sfx.MetalClang, 0.9f, spark, 1.7f);                        // the ricochet off the stone
+            if (rolled) Sound.Play(Sfx.Whoosh, 0.7f, aimAt, 1.6f);                // it goes over him
             MayaFlinch(1.6f);
             if (!rolled) Say("VOSS", "Slow.", 1.0f, HeadOf(voss));
-            float dL = FitDist(1.6f, 0.8f, 38f);
-            var mid = (hero.transform.position + voss.transform.position) * 0.5f;
+            var mid = (hPos + voss.transform.position) * 0.5f;
+            float dL = Mathf.Min(FitDist(dist * 0.5f + 1.1f, 0.8f, 40f), GunZ - LipZ - 0.15f);
             SlowTo(0.55f, 0.8f);
-            System.Func<float, CineCam.Shot> lowL = u => Static(spark + new Vector3(-0.4f, 0.6f, -dL), (spark + mid) * 0.5f + Vector3.up * 0.3f, 38f);
-            yield return Cut(1.0f, lowL, 0.006f);
+            System.Func<float, CineCam.Shot> lowL = u => Static(new Vector3(mid.x, FortressPlan.RoofY + 0.55f, mid.z - dL), new Vector3(mid.x, FortressPlan.RoofY + 0.45f, mid.z), 40f);
+            yield return Cut(0.15f, lowL, 0.006f, u =>
+            {
+                // the turn onto the roll's line as he goes down (the blend from his knee into it hides it)
+                if (dodge) TurnTowards(hero, hero.transform.position + rollDir, 360f);
+            });
+            if (dodge) TurnTowards(hero, hero.transform.position + rollDir, 0f);
+            yield return Cut(0.85f, lowL, 0.006f);
             yield return UntilDone(hero, 1.6f, lowL);
-            float dsh = rolled ? ShiftOf(hero.body, RoofClips.Dodge, RoofClips.DodgeShiftGuess) : 0f;
-            if (Mathf.Abs(dsh) > 0.001f) yield return ShiftAlong(hero, dsh, Pick(hero.body, RoofClips.Kneel, "kneel_hand"), 0.1f);
+            if (dodge) yield return ShiftAlong(hero, ShiftOf(hero.body, RoofClips.Dodge, RoofClips.DodgeShift), Pick(hero.body, "crouch_idle", RoofClips.Kneel, "kneel_hand"), 0.12f);
             // the tackle: up off the stone and into him; the gun goes skidding away
             SlowTo(0.5f, 0.2f);
             int d = voss.transform.position.x >= hero.transform.position.x ? 1 : -1;
@@ -1081,7 +1269,7 @@ namespace ProjectInk
             Sound.Play(Sfx.BodyFall, 1f, voss.Chest);
             var g0 = vossGun != null ? vossGun.position : voss.Chest;
             ShowGun(false);
-            var g2 = Stone(Roof(GunX - 0.45f, GunZ));
+            var g2 = Stone(Roof(GunX + RematchGunDX, GunZ));
             FloorGunAt(g0, 0f);
             float dT = FitDist(2.4f, 1.0f, 40f);
             var gm = (g0 + g2) * 0.5f;
@@ -1115,10 +1303,33 @@ namespace ProjectInk
 
         // ================================================================ THE SHOT
 
-        Vector3 LipPoint(float x) => new Vector3(x, FortressPlan.RoofY, LipZ);
+        /// <summary>Where Voss stands for the shot: facing the hero (at most ShotMaxAngle off the edge's normal), the lip
+        /// exactly HitLipBack (x his scale) behind him, so vs_shoulder_hit's third step goes over it; and along the edge
+        /// so the left hand it ends reaching up with comes down on the pair's grip point (rrLipX). `step`: where that
+        /// third step goes over.</summary>
+        Vector3 ShotSpot(Vector3 from, out Vector3 face, out Vector3 step)
+        {
+            float vs = VS;
+            var grip = LipPt(RoofClips.HangGripH);
+            var w = ClipPt(Vector3.zero, Vector3.right, RoofClips.HitEndWrist, vs);          // (facing +x)
+            var S = new Vector3(rrLipX, FortressPlan.RoofY, LipZ + RoofClips.HitLipBack * vs);
+            face = Vector3.forward;
+            for (int i = 0; i < 5; i++)
+            {
+                var to = from - S; to.y = 0f;
+                if (to.sqrMagnitude < 1e-4f) break;
+                float ang = Mathf.Clamp(Vector3.SignedAngle(Vector3.forward, to.normalized, Vector3.up), -ShotMaxAngle, ShotMaxAngle);
+                face = Quaternion.AngleAxis(ang, Vector3.up) * Vector3.forward;
+                var wr = Quaternion.FromToRotation(Vector3.right, face) * w;                  // the end wrist from his root
+                // the edge (z) HitLipBack behind him along his back; along it, the wrist over the grip
+                S = new Vector3(grip.x - wr.x, FortressPlan.RoofY, LipZ + face.z * RoofClips.HitLipBack * vs);
+            }
+            step = S - face * RoofClips.HitLipBack * vs;
+            return S;
+        }
 
-        /// <summary>On one knee, aiming; Voss up and back to the broken edge, empty hands; HOLD, RELEASE: his shoulder.
-        /// He spins back onto the cracked stones at the lip; they give; he catches the edge with one hand.</summary>
+        /// <summary>On one knee, aiming; Voss up and back to the broken edge, empty hands; HOLD, RELEASE: his right shoulder.
+        /// He spins back, three steps; the third finds nothing past the lip; tipping, his left hand finds its edge.</summary>
         IEnumerator TheShot()
         {
             float vs = VS;
@@ -1126,17 +1337,14 @@ namespace ProjectInk
             Sound.MusicStop(1.2f);
             rrHeart = 0.6f;
             rrH = hero.transform.position;
+            rrLipX = LipX;
+            var S = ShotSpot(rrH, out var face, out var L);
+            rrLipStep = L;
             LipStones();
-            // where he will stand: on the line from the gun to the lip, the shot's spin back short of it (so the clip
-            // ends with his heels at the edge)
-            var L = new Vector3(LipX, FortressPlan.RoofY, LipZ + LipStand);
-            var dir = L - rrH; dir.y = 0f; dir.Normalize();
-            float back = Mathf.Abs(ShiftOf(voss.body, RoofClips.ShoulderHit, RoofClips.ShoulderShiftGuess));
-            if (back < 0.01f) back = Mathf.Abs(RoofClips.ShoulderShiftGuess);
-            back *= voss.body.Has(RoofClips.ShoulderHit) ? vs : 1f;
-            var S = L - dir * back;
+            var dir = -face;                                                       // the way the shot drives him
+            float back = RoofClips.HitLipBack * vs;
             // (a) over his shoulder, the pistol up: Voss gets up, and backs away to the broken edge, the hands open
-            voss.PuppetPlay(Pick(voss.body, "getup_face", "getup", "rise"), 0.2f);
+            voss.PuppetPlay(Pick(voss.body, "getup", "rise", "getup_face"), 0.3f);
             var v0 = voss.transform.position;
             float upT = Mathf.Min(1.1f, LenOf(voss.body, voss.body.CurrentName, 1.1f));
             bool backing = false;
@@ -1144,7 +1352,7 @@ namespace ProjectInk
             {
                 var to = voss.transform.position - rrH; to.y = 0f; to.Normalize();
                 var side = Vector3.Cross(Vector3.up, to);
-                return Static(rrH - to * 1.05f + side * 0.42f + Vector3.up * 1.12f, voss.Chest + Vector3.up * 0.1f, 40f);
+                return Static(rrH - to * 1.05f + side * 0.42f + Vector3.up * 1.0f, voss.Chest + Vector3.up * 0.1f, 40f);
             };
             float span = 3.3f;
             var vrig = PuppetRig.On(voss.body);
@@ -1167,17 +1375,20 @@ namespace ProjectInk
                 }
                 float k = Mathf.Clamp01((t - upT) / (span - upT));
                 voss.PuppetPose(Vector3.Lerp(v0, S, k * k * (3f - 2f * k)));
-                TurnTowards(voss, rrH, 360f);
+                // facing back at the hero as he goes; the last of it onto his mark's facing
+                var want = Vector3.Slerp((rrH - voss.transform.position).normalized, face, Mathf.SmoothStep(0f, 1f, (k - 0.7f) / 0.3f));
+                TurnTowards(voss, voss.transform.position + want, 360f);
             });
             voss.PuppetPose(S);
-            voss.LookAtXZ(rrH);
+            voss.LookAtXZ(S + face);
             voss.PuppetPlay(Pick(voss.body, "idle_loose", "idle"), 0.3f);
             // (b) him: the rain, the open hands
             var vh = HeadOf(voss);
             Say("VOSS", "Go on. I taught you that too.", 2.8f, vh);
             var toH = rrH - S; toH.y = 0f; toH.Normalize();
             var sideH = Vector3.Cross(Vector3.up, toH);
-            yield return Cut(2.9f, u => Static(vh.position + toH * 1.45f + sideH * 0.35f + Vector3.down * 0.12f, vh.position + Vector3.down * 0.12f, 30f), 0.006f);
+            yield return Cut(2.9f, u => Static(vh.position + toH * 1.45f + sideH * 0.35f + Vector3.down * 0.12f, vh.position + Vector3.down * 0.12f, 30f), 0.006f,
+                u => TurnTowards(hero, S, 90f));
             // (c) HOLD to aim: along the barrel at him; the sight steadies; RELEASE to fire
             ScBegin(ScAsk.Own, "HOLD TO AIM", M("PRESS AND HOLD  ·  LET GO TO FIRE", "HOLD  E  ·  LET GO TO FIRE"));
             rrUi = 4;
@@ -1209,7 +1420,7 @@ namespace ProjectInk
             ScEnd();
             rrUi = 0;
             rrHeart = 0f;
-            // the shot: his left shoulder
+            // the shot (race_fire: it goes off on its frame 1): his right shoulder
             hero.body.Play(Pick(hero.body, RoofClips.Fire, "gun_shoot"), 0.03f);
             var shoulder = VossShoulder;
             if (InkFx.Instance != null) { InkFx.Instance.Shot(HeroMuzzle, shoulder); InkFx.Instance.ImpactFlash(0.07f); InkFx.Instance.Splash(shoulder, dir, 24, voss.InkColor); }
@@ -1223,66 +1434,85 @@ namespace ProjectInk
             bool hitClip = voss.body.Has(RoofClips.ShoulderHit);
             voss.PuppetPlay(hitClip ? RoofClips.ShoulderHit : Pick(voss.body, "stumble_back", "hit_front"), 0.03f);
             SlowTo(0.22f, 0.06f);
-            // (d) side on to the line he goes back along: spun, back, back onto the cracked stones at the lip
-            float hitLen = LenOf(voss.body, voss.body.CurrentName, 1.4f);
+            // (d) side on to the line he goes back along (from the far end, over the rubble, looking back over the drop):
+            // spun, back, back, the third step past the lip
+            float hitLen = LenOf(voss.body, voss.body.CurrentName, Fr(44));
             var M0 = (S + L) * 0.5f;
             var perp = Vector3.Cross(Vector3.up, dir);
-            if (perp.x < 0f) perp = -perp;                                         // from the far end, looking back over the drop
+            if (perp.x < 0f) perp = -perp;
             float dH = FitDist(back * 0.5f + 0.8f, 1.05f, 38f);
             float gt = 0f;
             bool eased = false;
-            while (gt < hitLen)
+            var stand = voss.transform.position;
+            while (gt < hitLen && !(hitClip && voss.body.Finished))
             {
-                if (SkipNow) gt = hitLen;
+                if (SkipNow) break;
                 gt += Time.deltaTime;
                 if (!eased && gt > 0.28f) { eased = true; SlowTo(0.6f, 0.9f); }
-                if (!hitClip) voss.PuppetPose(Vector3.Lerp(S, L, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(gt / (hitLen * 0.85f)))));
+                if (!hitClip) voss.PuppetPose(Vector3.Lerp(stand, L, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(gt / (hitLen * 0.85f)))));
                 var s = Static(M0 + perp * dH + Vector3.up * 1.0f, M0 + Vector3.up * 0.9f, 38f);
                 s.pos += Sway(0.008f, 0.55f, 13f);
                 Cine(s);
                 yield return null;
             }
-            // (the V4 clip has carried his body back to the lip itself, the root still at S, its last frame held: he goes
-            // over from there, the root moved with him; the stand-in was slid there)
-            var r0 = voss.transform.position;
-            // (e) the stones under his heels give: low along the lip, they go, and he goes over
+            // (e) the stones under his heel give; he goes over, his left hand up: it comes down on the lip's edge. His last
+            // frame held, he falls about that hand (it drops straight onto the grip point; the body turns square to the wall
+            // round it, the last of his turn), low along the lip
             StartCoroutine(StonesGive(0, 3));
             Sound.Play(Sfx.Debris, 0.8f, L);
             Sound.Play(Sfx.Crate, 0.6f, L, 0.7f);
-            var over = L + new Vector3(0f, -0.95f, -0.55f);
-            yield return Cut(0.75f, u => Static(L + new Vector3(-1.7f, 0.2f, 0.45f), L + new Vector3(0.2f, 0.05f, -0.1f), 34f), 0.004f,
-                u => voss.PuppetPose(r0 + (over - L) * (u * u)));
-            // (f) the catch: one hand on the broken lip, the jolt down the arm
+            var grip = LipPt(RoofClips.HangGripH);
+            var hangFace = -LipOut;
+            var r0 = voss.transform.position;
+            var q0 = voss.transform.rotation;
+            var wEnd = hitClip ? ClipPt(voss, RoofClips.HitEndWrist, vs) : voss.Chest + Vector3.up * 0.5f;
+            var local = Quaternion.Inverse(q0) * (wEnd - r0);
+            var q1 = Quaternion.Euler(0f, Mathf.Atan2(-hangFace.z, hangFace.x) * Mathf.Rad2Deg, 0f);
+            float drop = Mathf.Max(0.05f, wEnd.y - grip.y);
+            float fallT = Mathf.Sqrt(2f * drop / 9.8f);
+            float ft = 0f;
+            var lowLip = new Vector3(L.x, FortressPlan.RoofY, LipZ);
+            yield return Cut(Mathf.Max(0.75f, fallT / 0.6f + 0.2f), u => Static(lowLip + new Vector3(-1.7f, 0.2f, 0.45f), lowLip + new Vector3(0.2f, 0.05f, -0.1f), 34f), 0.004f, u =>
+            {
+                ft = Mathf.Min(fallT, ft + Time.deltaTime);
+                float k = ft / fallT, e = k * k * (3f - 2f * k);
+                var wr = new Vector3(Mathf.Lerp(wEnd.x, grip.x, e), wEnd.y - drop * k * k, Mathf.Lerp(wEnd.z, grip.z, e));
+                var q = Quaternion.Slerp(q0, q1, e);
+                voss.transform.rotation = q;
+                voss.PuppetPose(wr - q * local);
+            });
+            // (f) the catch: hanging by the left hand from the lip, the shot arm dead; the jolt down the arm
             HangPose(true);
-            Sound.Play(Sfx.BodyFall, 0.8f, LipPoint(LipX));
-            Sound.Play(Sfx.EnemyEffort, 0.9f, LipPoint(LipX));
+            Sound.Play(Sfx.BodyFall, 0.8f, grip);
+            Sound.Play(Sfx.EnemyEffort, 0.9f, grip);
             if (cam != null) cam.Shake(0.16f, 0.25f);
-            StartCoroutine(StonesGive(3, 4));
             SlowTo(1f, 0.6f);
             yield return Cut(1.0f, u => HangWide(), 0.006f);
             TimeBack();
-            rrHanging = true;
         }
 
         // ================================================================ the broken lip
 
-        /// <summary>The cracked slabs at the broken lip: where his heels go over, and the one under his hand.</summary>
+        Vector3 rrLipStep = new Vector3(LipX - 0.35f, 0f, LipZ);
+
+        /// <summary>The cracked slabs at the broken lip: three where his heel goes over, one under his hand on the edge.
+        /// Laid flush (their tops a centimetre over the stone: the clips' feet and fingers rest on the roof's own skin).</summary>
         void LipStones()
         {
             if (lipStones.Count > 0) return;
             var mat = Flat(new Color(0.15f, 0.15f, 0.16f));
-            float[] xs = { LipX - 0.34f, LipX - 0.06f, LipX + 0.22f, LipX + 0.21f };
-            float[] zs = { LipZ + 0.16f, LipZ + 0.13f, LipZ + 0.18f, LipZ + 0.12f };
+            var g = LipPt(RoofClips.HangGripH);
+            float[] xs = { rrLipStep.x - 0.28f, rrLipStep.x, rrLipStep.x + 0.28f, g.x };
+            float[] zs = { LipZ + 0.16f, LipZ + 0.13f, LipZ + 0.17f, LipZ + 0.11f };
             for (int i = 0; i < xs.Length; i++)
             {
                 var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Destroy(c.GetComponent<Collider>());
                 c.name = "CrackedStone";
                 c.transform.localScale = new Vector3(0.26f + 0.03f * (i % 2), 0.06f, 0.24f);
-                c.transform.position = new Vector3(xs[i], FortressPlan.RoofY + 0.012f, zs[i]);
-                c.transform.rotation = Quaternion.Euler(Random.Range(-3f, 3f), Random.Range(-14f, 14f), Random.Range(-3f, 3f));
+                c.transform.position = new Vector3(xs[i], FortressPlan.RoofY - 0.02f, zs[i]);
+                c.transform.rotation = Quaternion.Euler(Random.Range(-1.5f, 1.5f), Random.Range(-10f, 10f), Random.Range(-1.5f, 1.5f));
                 c.GetComponent<Renderer>().sharedMaterial = mat;
-                if (i == 3) c.SetActive(false);                                    // (shown under his hand once he hangs)
                 lipStones.Add(c.transform);
             }
         }
@@ -1312,50 +1542,81 @@ namespace ProjectInk
             foreach (var s in go) if (s != null) s.gameObject.SetActive(false);
         }
 
-        Vector3 HangRoot => new Vector3(LipX, FortressPlan.RoofY - RoofClips.HangDrop * VS, LipZ - RoofClips.HangOut * VS);
-        Vector3 VossGripAt => LipPoint(LipX) + RoofClips.GripWrist * VS;
-        Vector3 ContactAt => LipPoint(LipX) + RoofClips.Contact;
-        Vector3 HeroLipRoot => new Vector3(LipX + RoofClips.HeroSide, FortressPlan.RoofY, LipZ + RoofClips.HeroLipBack);
+        Vector3 HangRoot => LipPt(RoofClips.HangRootH);
+        Vector3 VossGripAt => LipPt(RoofClips.HangGripH);
+        Vector3 ContactAt => LipPt(RoofClips.TouchWristH);
+        Vector3 HeroLipRoot => LipOrigin;
 
-        /// <summary>Voss hanging from the lip by his right hand, facing the wall, the shot arm hanging dead. `jolt`: he
-        /// has just caught it (the body drops the last of the way onto the straightening arm).</summary>
+        // the lip pair's clock: 0 Voss breathing on its first frames (the arm still dead), the hero still; 1 the reach
+        // playing (both on one clock, so the hands meet on f30); the hero stops on his empty hand (f68)
+        int rrPair;
+        float rrPairT, rrPairOff;
+
+        /// <summary>Voss hanging from the lip by his left hand, facing the wall, the shot arm hanging dead (vs_hang_one, held
+        /// on its first frames until the choice). `jolt`: he has just caught it.</summary>
         void HangPose(bool jolt)
         {
             voss.Puppet();
             var root = HangRoot;
-            voss.PuppetPose(root + (jolt ? Vector3.up * 0.3f : Vector3.zero));
-            voss.LookAtXZ(root + Vector3.forward);
-            voss.PuppetPlay(Pick(voss.body, RoofClips.HangOne, "hang"), jolt ? 0.04f : 0f);
+            voss.PuppetPose(root);
+            voss.LookAtXZ(root - LipOut);
+            bool pair = voss.body.Has(RoofClips.HangOne);
+            if (pair) { voss.body.Play(RoofClips.HangOne, 0f, true, 0f, true); voss.body.Seek(0f); }
+            else voss.PuppetPlay(Pick(voss.body, "hang"), 0f);
             var rig = PuppetRig.On(voss.body);
-            if (rig != null)
-            {
-                float s = VS;
-                rig.R.To(() => VossGripAt, () => Vector3.back + Vector3.right * 0.4f, 30f);
-                rig.L.To(() => voss.transform.position + new Vector3(RoofClips.DeadWrist.x * s, RoofClips.DeadWrist.y * s, RoofClips.DeadWrist.z * s), () => Vector3.back, 8f);
-                rig.nod = -18f;                                                    // looking up at the lip
-                rig.headRate = 4f;
-            }
+            if (rig != null) { rig.R.Off(30f); rig.L.Off(30f); rig.nod = 0f; rig.turn = 0f; }
             if (lipStones.Count > 3 && lipStones[3] != null)
             {
                 lipStones[3].gameObject.SetActive(true);
-                lipStones[3].position = new Vector3(LipX + 0.21f, FortressPlan.RoofY + 0.012f, LipZ + 0.12f);
+                var g = VossGripAt;
+                lipStones[3].position = new Vector3(g.x, FortressPlan.RoofY - 0.026f, LipZ + 0.11f);
             }
+            rrHanging = true;
+            rrPair = 0;
+            rrPairT = 0f;
+            StartCoroutine(PairClock());
             if (jolt) StartCoroutine(Jolt(root));
+        }
+
+        IEnumerator PairClock()
+        {
+            float idleT = 0f;
+            while (rrHanging && voss != null && voss.gameObject.activeInHierarchy)
+            {
+                float dt = Time.deltaTime;
+                float vT, hT;
+                if (rrPair == 0)
+                {
+                    idleT += dt * 0.3f;
+                    vT = Mathf.PingPong(idleT, Fr(RoofClips.ArmStirs - 2));
+                    hT = 0f;
+                    rrPairOff = vT;
+                }
+                else
+                {
+                    rrPairT += dt * 0.75f;                                          // touch at 1.33 s, the slip at 2.67 s
+                    float k = Mathf.Clamp01(rrPairT / 0.25f);
+                    vT = Mathf.Min(rrPairT + rrPairOff * (1f - k * k * (3f - 2f * k)), Fr(RoofClips.PairLen));
+                    hT = Mathf.Min(rrPairT, Fr(RoofClips.HeroEmpty));
+                }
+                if (voss.body.CurrentName == RoofClips.HangOne) voss.body.Seek(vT);
+                if (hero.body.CurrentName == RoofClips.EdgeReach) hero.body.Seek(hT);
+                yield return null;
+            }
         }
 
         IEnumerator Jolt(Vector3 root)
         {
-            var from = root + Vector3.up * 0.3f;
-            for (float t = 0f; t < 0.14f && voss != null; t += Time.deltaTime)
+            var from = root + Vector3.up * 0.06f;
+            for (float t = 0f; t < 0.1f && voss != null; t += Time.deltaTime)
             {
-                float u = t / 0.14f;
-                voss.PuppetPose(Vector3.Lerp(from, root, u * u));
+                float u = t / 0.1f;
+                voss.PuppetPose(Vector3.Lerp(from, root + Vector3.down * 0.03f, u * u));
                 yield return null;
             }
-            if (voss != null) voss.PuppetPose(root + Vector3.down * 0.04f);
             for (float t = 0f; t < 0.25f && voss != null; t += Time.deltaTime)
             {
-                voss.PuppetPose(root + Vector3.down * 0.04f * (1f - t / 0.25f));       // the arm takes him, a small bounce
+                voss.PuppetPose(root + Vector3.down * 0.03f * (1f - t / 0.25f));       // the arm takes him, a small bounce
                 yield return null;
             }
             if (voss != null) voss.PuppetPose(root);
@@ -1365,7 +1626,8 @@ namespace ProjectInk
         CineCam.Shot HangWide()
         {
             float vs = VS;
-            var look = new Vector3(LipX, FortressPlan.RoofY - 0.78f * vs, LipZ - 0.25f);
+            var r = HangRoot;
+            var look = new Vector3(r.x, FortressPlan.RoofY - 0.78f * vs, LipZ - 0.25f);
             float d = FitDist(0.6f, 1.0f * vs, 40f);
             var from = new Vector3(-0.88f, -0.05f, -0.48f).normalized;
             return Static(look + from * d, look, 40f);
@@ -1388,19 +1650,19 @@ namespace ProjectInk
             if (!rrHanging)
             {
                 // TEST (9): straight to him hanging at the lip, the hero on one knee with the pistol
-                rrH = Roof(GunX - 0.2f, GunZ);
+                rrH = Roof(GunX + 0.6f, GunZ);
+                rrLipX = LipX;
                 hero.CinePose(rrH);
                 hero.CineArm(FightStyle.Gun, 1);
                 hero.body.Play(Pick(hero.body, RoofClips.KneelAim, "gun_aim"), 0f);
                 LipStones();
                 HangPose(false);
-                hero.LookAtXZ(LipPoint(LipX));
-                rrHanging = true;
+                hero.LookAtXZ(LipPt(RoofClips.HangGripH));
             }
             Sound.Music("storm", 0.45f, true, 2f);
             // F1 him, hanging by one hand in the rain: along the wall
             yield return Cut(2.2f, u => HangWide(), 0.008f);
-            // F2 the pistol slips out of the hero's fingers onto the stone
+            // F2 the pistol slips out of the hero's fingers onto the stone (hero_edge_reach wants his right hand empty)
             var gp = Stone(rrH + hero.transform.right * 0.55f);
             hero.CineArm(FightStyle.Fists);
             FloorGunAt(gp + Vector3.up * 0.5f, Random.Range(0f, 360f));
@@ -1413,19 +1675,19 @@ namespace ProjectInk
                 floorGun.position = gp + Vector3.up * 0.5f * (1f - k * k);
                 if (!clank && k >= 1f) { clank = true; Sound.Play(Sfx.MetalClang, 0.6f, gp, 1.25f); WaterUp(gp, 4); }
             });
-            // F3 flat on his front at the lip, his head over it, looking down at him: the two of them
+            // F3 flat on his front at the lip, his head over it, looking down at him: the two of them (the pair, on one clock)
             hero.CinePose(HeroLipRoot);
-            hero.LookAtXZ(HeroLipRoot + Vector3.back);
-            hero.body.Play(Pick(hero.body, RoofClips.EdgeReach, "prone"), 0f);
+            hero.LookAtXZ(HeroLipRoot + LipOut);
+            bool pairH = hero.body.Has(RoofClips.EdgeReach);
+            if (pairH) { hero.body.Play(RoofClips.EdgeReach, 0f, true, 0f, true); hero.body.Seek(0f); }
+            else hero.body.Play(Pick(hero.body, "prone"), 0f);
             var hrig = PuppetRig.On(hero.body);
-            // his right hand on the lip's edge, ready (hero_edge_reach brings it; on the stand-in the IK puts it there)
-            System.Func<Vector3> rest = () => LipPoint(ContactAt.x) + new Vector3(0f, 0.02f, 0.04f);
-            if (hrig != null) hrig.R.To(rest, () => Vector3.up + Vector3.back * 0.3f, 10f);
+            if (hrig != null) { hrig.R.Off(30f); hrig.L.Off(30f); }
             var vh = HeadOf(voss);
-            var vrig = PuppetRig.On(voss.body);
+            var mid = (LipOrigin + HangRoot) * 0.5f;
             System.Func<float, CineCam.Shot> two = u =>
             {
-                var look = new Vector3(LipX - 0.05f, FortressPlan.RoofY - 0.6f, LipZ + 0.3f);
+                var look = new Vector3(mid.x, FortressPlan.RoofY - 0.6f, LipZ + 0.3f);
                 float d = FitDist(1.25f, 1.15f, 40f);
                 var from = new Vector3(-0.78f, 0.22f, -0.58f).normalized;
                 return Static(look + from * d * Mathf.Lerp(1.05f, 1f, u), look, 40f);
@@ -1434,82 +1696,96 @@ namespace ProjectInk
             Say("VOSS", "We're the same, you and me. You know we are.", 3.2f, vh);
             yield return Cut(3.2f, two, 0.008f);
             // F4 from under him: his face turned up, the hero over the edge against the storm
-            if (vrig != null) vrig.nod = -32f;
             Say("VOSS", "Give me your hand, son.", 2.4f, vh);
             yield return Cut(2.6f, u => Static(vh.position + new Vector3(0.45f, -0.55f, -1.05f), vh.position + new Vector3(-0.05f, 0.55f, 0.1f), 34f), 0.008f);
             StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(two(1f))));
             yield return ChooseFrom("REACH FOR HIM", "LET GO");
             reached = chosen == 0;
-            // the dead arm's lift to the meeting point (it can't hold)
-            System.Func<Vector3> deadHang = () => voss.transform.position + new Vector3(RoofClips.DeadWrist.x * vs, RoofClips.DeadWrist.y * vs, RoofClips.DeadWrist.z * vs);
+            var contact = ContactAt;
             if (reached)
             {
-                // R1 side on, close: his hand down to him; Voss's comes up, shaking; their fingers touch
-                float lift = 0f;
-                bool touched = false;
-                if (hrig != null) hrig.R.To(() => ContactAt + new Vector3(0f, 0.03f, 0.02f), () => Vector3.up + Vector3.back * 0.3f, 2.5f);
-                if (vrig != null) vrig.L.To(() => Vector3.Lerp(deadHang(), ContactAt + new Vector3(0f, -0.05f, -0.01f) + Random.insideUnitSphere * 0.006f, lift), () => Vector3.back + Vector3.left * 0.4f, 20f);
+                // R1 side on, close: his hand down to him; Voss's dead arm comes up, shaking; their hands touch (f30)
+                rrPair = 1;
+                bool touched = false, slid = false;
                 Say("YOU", "Take it.", 1.4f);
-                yield return Cut(2.0f, u => Static(ContactAt + new Vector3(-0.85f, 0.05f, -0.55f), ContactAt, 30f), 0.004f, u =>
+                yield return Cut(2.0f, u => Static(contact + new Vector3(-0.85f, 0.05f, -0.55f), contact, 30f), 0.004f, u =>
                 {
-                    lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.1f) / 0.65f));
-                    if (!touched && u > 0.78f) { touched = true; Sound.Play(Sfx.Cloth, 0.7f, ContactAt); Sound.Play(Sfx.Heartbeat, 0.9f); }
+                    if (!touched && rrPairT >= Fr(RoofClips.Touch)) { touched = true; Sound.Play(Sfx.Cloth, 0.7f, contact); Sound.Play(Sfx.Heartbeat, 0.9f); }
                 });
-                // R2 the fingers touch, and slide apart: the shot shoulder can't close them
+                // R2 the hands held; then the grip slides apart (f60): the shot shoulder can't close it
                 Say("VOSS", "...Good boy.", 1.8f, vh);
-                yield return Cut(2.0f, u => Static(ContactAt + new Vector3(-0.42f, 0.08f, -0.34f), ContactAt + Vector3.down * 0.05f, 26f), 0.003f,
-                    u => lift = Mathf.Lerp(1f, 0.55f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.25f) / 0.6f))));
+                yield return Cut(2.0f, u => Static(contact + new Vector3(-0.42f, 0.08f, -0.34f), contact + Vector3.down * 0.05f, 26f), 0.003f, u =>
+                {
+                    if (!touched && rrPairT >= Fr(RoofClips.Touch)) { touched = true; Sound.Play(Sfx.Cloth, 0.7f, contact); }
+                    if (!slid && rrPairT >= Fr(RoofClips.Slip)) { slid = true; Sound.Play(Sfx.Cloth, 0.5f, contact, 1.3f); }
+                });
             }
             else
             {
+                // (no reach: the pair stays on its first frames, the hands never near)
                 Say("YOU", "No. We're not.", 1.8f);
                 yield return Cut(2.0f, u => Static(HeroHead() + new Vector3(0.55f, -0.35f, -0.75f), HeroHead(), 30f), 0.008f);
                 Say("YOU", "I came home.", 2.4f);
                 yield return Cut(2.6f, u => Static(vh.position + new Vector3(0.4f, -0.5f, -1.0f), vh.position + new Vector3(0f, 0.4f, 0.1f), 32f), 0.008f);
             }
             // F5 the lightning finds the broken parapet; the stone under his hand gives
-            Lightning(1f, 1f, 0f);
-            if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(LipPoint(LipX) + new Vector3(2f, 40f, -4f), LipPoint(LipX) + Vector3.up * 0.2f, 0.9f);
-            nextStrike = Time.unscaledTime + 5f;
-            Sound.Play(Sfx.Boom, 1f, LipPoint(LipX));
-            if (cam != null) cam.Shake(0.3f, 0.5f);
-            if (InkFx.Instance != null) InkFx.Instance.Splash(VossGripAt, Vector3.up, 26, new Color(0.85f, 0.85f, 0.85f));
-            Sound.Play(Sfx.Debris, 0.9f, VossGripAt);
-            StartCoroutine(StonesGive(3, 4));
             var g0 = VossGripAt;
-            if (vrig != null) vrig.R.To(() => g0 + new Vector3(0f, -0.06f, -0.06f), () => Vector3.back + Vector3.right * 0.4f, 30f);
+            Lightning(1f, 1f, 0f);
+            if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(g0 + new Vector3(2f, 40f, -4f), g0 + Vector3.up * 0.2f, 0.9f);
+            nextStrike = Time.unscaledTime + 5f;
+            Sound.Play(Sfx.Boom, 1f, g0);
+            if (cam != null) cam.Shake(0.3f, 0.5f);
+            if (InkFx.Instance != null) InkFx.Instance.Splash(g0, Vector3.up, 26, new Color(0.85f, 0.85f, 0.85f));
+            Sound.Play(Sfx.Debris, 0.9f, g0);
+            StartCoroutine(StonesGive(3, 4));
             yield return Cut(0.9f, u => Static(g0 + new Vector3(0.55f, 0.18f, -0.6f), g0 + Vector3.up * 0.02f, 30f), 0.01f);
-            // F6 straight down from the lip: the hand reaching in the foreground, and him dropping away into the storm
-            if (hrig != null) hrig.R.To(() => ContactAt + new Vector3(0.02f, -0.02f, 0f), () => Vector3.up + Vector3.back * 0.3f, reached ? 6f : 9f);
-            if (vrig != null) { vrig.R.Off(16f); vrig.L.Off(10f); vrig.nod = -40f; }
-            voss.PuppetPlay(Pick(voss.body, RoofClips.LetGo, "hang_fall", "hit_launch"), 0.06f);
+            // (the reach: on until his arm has dropped and the hang is back on its first frame, where vs_let_go starts)
+            for (float w = 0f; reached && rrPairT < Fr(RoofClips.PairLen) && w < 3f; w += StoryDt) { Cine(Static(g0 + new Vector3(0.55f, 0.18f, -0.6f), g0 + Vector3.up * 0.02f, 30f)); yield return null; }
+            // F6 straight down from the lip: (his empty hand in the foreground) and him dropping away into the storm. The
+            // clip falls by itself (from f6) for its 40 frames; then the root goes on from its last speed
+            rrHanging = false;
+            bool letClip = voss.body.Has(RoofClips.LetGo);
+            if (letClip) voss.body.Play(RoofClips.LetGo, reached ? 0f : 0.1f, true, 1f, reached);
+            else voss.PuppetPlay(Pick(voss.body, "hang_fall", "hit_launch"), 0.06f);
             Sound.Play(Sfx.Wind, 0.6f);
             SlowTo(0.5f, 0.3f);
             var r0 = voss.transform.position;
-            var topCam = new Vector3(ContactAt.x - 0.42f, FortressPlan.RoofY + 0.62f, LipZ - 0.3f);
-            bool l1 = false, l2 = false;
-            float ft = 0f, rel = voss.body.Has(RoofClips.LetGo) ? Fr(RoofClips.LetGoRelease) : 0.05f;
+            var topCam = new Vector3(r0.x + 0.07f, FortressPlan.RoofY + 0.62f, LipZ - 0.3f);
+            var hips = voss.body.Bone("hips");
+            var v = ClipPt(Vector3.zero, voss.transform.right, RoofClips.LetGoEndVel, vs);
+            bool l1 = false, l2 = false, free = false;
+            float ft = 0f, rel = letClip ? Fr(RoofClips.LetGoRelease) : 0.05f, len = Fr(RoofClips.LetGoLen);
+            var rf = r0;
             for (float t = 0f; t < 3.2f; )
             {
                 if (SkipNow) t = 3.2f;
                 t += StoryDt;
                 float dt = Time.deltaTime;
                 ft += dt;
-                float fall = Mathf.Max(0f, ft - rel);
-                voss.PuppetPose(r0 + new Vector3(0f, -4.9f * fall * fall, -0.55f * fall));
+                if (letClip)
+                {
+                    // the clip's own fall to its last frame; then on in code from its speed there
+                    if (!free && voss.body.Time >= len - 0.001f) { free = true; rf = voss.transform.position; }
+                    if (free) { v += Vector3.down * 9.8f * dt; rf += v * dt; voss.PuppetPose(rf); }
+                }
+                else
+                {
+                    float fall = Mathf.Max(0f, ft - rel);
+                    voss.PuppetPose(r0 + new Vector3(0f, -4.9f * fall * fall, -0.55f * fall));
+                }
                 if (!l1 && t > 1.1f) { l1 = true; Lightning(0.8f, 0.8f, 0.4f); }
                 if (!l2 && t > 2.4f) { l2 = true; Lightning(0.6f, 0.7f, 0.9f); }
                 var s = new CineCam.Shot(topCam, topCam + Vector3.down * 10f, 52f) { up = Vector3.forward };
                 s.pos += Sway(0.004f, 0.5f, 13f);
                 Cine(s);
+                // (the shot ends before the ground under the lip comes up to meet him)
+                if (hips != null && hips.position.y < FortressPlan.Up + 2.2f) break;
                 yield return null;
             }
             voss.gameObject.SetActive(false);
             TimeBack();
             // F7 on him, flat at the lip in the rain, the arm still out over the edge; drawn back away from it
-            yield return Cut(2.6f, u => CineCam.DronePullAway(hero.transform.position + new Vector3(0f, 0.3f, -0.4f), u, 2.0f, 7f, 0.8f, 5f, 40f), 0.02f,
-                u => { if (u > 0.55f && hrig != null) hrig.R.Off(1.5f); });
-            if (hrig != null) { hrig.R.Off(3f); hrig.L.Off(3f); }
+            yield return Cut(2.6f, u => CineCam.DronePullAway(hero.transform.position + new Vector3(0f, 0.3f, 0.4f), u, 2.0f, 7f, 0.8f, 5f, 40f), 0.02f);
             foreach (var s in lipStones) if (s != null) Destroy(s.gameObject);
             lipStones.Clear();
             rrDuck = false;

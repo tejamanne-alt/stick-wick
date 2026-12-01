@@ -3634,3 +3634,41 @@ story. THE STUDENT stays in fight mode's table (`Finishers.Fins["voss"]`). The f
 - Test starts: 8 the duel, 11 (new, in the menu) the gun goes down, 9 the fall. Maya stays hidden in the doorway
   throughout.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-01: Chapter 6, the roof fight fitted to its real clips
+
+The roof sequence (`StoryRoofRace.cs`) was written against guessed clip numbers. It now uses the measured ones
+(`tools/blender/v4_roof_race.py` prints them). They all live in `StoryIntro.RoofClips`, as points in a body's own clip
+frame (x his facing, y his left, z up; `ClipPt` puts them in the world at his scale).
+
+- **Blade-lock.** The roots are 1.062 m apart, and the sparks are at the measured crossing (0.545, -0.02, 0.997).
+  The sparks follow the push.
+- **"Not yours."** The katana copy leaves the hand on the clip's own frame 18, from the hand. It flies at the wrist's
+  measured velocity (x0.8), spinning end over end around the axis square to the blade and its flight. The clip throws
+  out to his right, so for the throw he faces +x and the blade goes over the front edge; the two men swap places at
+  the cut if needed. The chase camera follows the blade's real flight.
+- **The race.** The gun is at x 160.4, in a lane 2 m in from the front edge (z 2). Each man kneels 5.1 m from it:
+  the rise (1.30 m endShift), about 1.9 m of run, then a launch point placed so the grab's palm lands on the gun.
+  In the last strides the run's playback is phase-locked so its frame 0 (where both dives start) arrives exactly at
+  the launch: the dive goes in on a cut.
+- **The dive.** `race_dive_grab` rolls the winner 0.64 m past the gun before he comes up aiming. A loser diving at the
+  same spot would go through him. So the man behind dives short: he lands on his knees 1.35 m (root to root) in front
+  of the winner, up the barrel (0.30 m clear at the closest, measured on the clips). When the leader's fingers close
+  wrong (ring missed, or the rematch slip), his palm knocks the gun skidding into the other man's hand, and that man
+  comes up aiming from his knees. The loser settles onto one knee.
+- **The lost dive.** Voss fires (`race_fire`). The hero's `race_dodge` is a forward roll, turned about 25 degrees off
+  the line so it goes under the barrel and past Voss's side, ending in a crouch. Then the tackle as before.
+- **The shot.** Voss is hit in the right shoulder (the clip's). He stands facing the hero, at most 20 degrees off the
+  edge's normal. The lip is exactly 1.45 x 1.04 m behind him, so the third step goes over it. Along the edge, his
+  last-frame left hand (reaching up) comes down on the lip pair's grip point (lip origin x 163.0: clear of the
+  gargoyle's wing at x 162.26 and of the rubble at x 163.17 and beyond). He falls about that hand, with the last of
+  his turn square to the wall, then cuts to the hang.
+- **The lip.** `hero_edge_reach` and `vs_hang_one` are placed exactly as measured: Voss 0.32 m to the hero's right,
+  1.664 m down, facing the wall. They run on one clock. Before the choice, Voss breathes on frames 0 to 6 (before his
+  arm stirs) and the hero holds frame 0. REACH plays the pair at 0.75: the hands meet on f30 under "Take it." and
+  hold, and the grip slides at f60 under "...Good boy." LET GO never leaves the first frames, so the hands never meet.
+  The pistol slips from his right hand first. All the IK is gone.
+- **The fall.** `vs_let_go` falls by itself from f6, with no code gravity under it. After f40 the root carries on
+  from the clip's last speed (11.4 m/s down, 1.15 m/s out). The camera looks straight down from the lip, and the shot
+  ends before the ground comes up.
+- Fight mode's Voss finisher is untouched. Compile check OK. Not run in Unity here.
