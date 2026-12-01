@@ -23,7 +23,7 @@ namespace ProjectInk
     /// Input is read from the Input System directly (pointer, touch and keyboard).</summary>
     public partial class StoryIntro
     {
-        enum ScAsk { None, Hold, Mash, Swipe, Choose, Tap, Drag }
+        enum ScAsk { None, Hold, Mash, Swipe, Choose, Tap, Drag, Own }   // Own: a scene's own prompt (it draws its own; the words here)
 
         ScAsk scAsk;
         string scTitle, scHow;
