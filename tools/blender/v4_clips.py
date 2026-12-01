@@ -597,3 +597,9 @@ CLIPS.update(v4_fin_voss.CLIPS)
 import v4_ep_home  # noqa: E402
 
 CLIPS.update(v4_ep_home.CLIPS)
+
+# chapter 6, the storm roof: the race for the gun, the shot, the lip, the blade lock (the escape's floor and limb IK, the
+# finishers' measuring kit)
+import v4_roof_race  # noqa: E402
+
+CLIPS.update(v4_roof_race.CLIPS)

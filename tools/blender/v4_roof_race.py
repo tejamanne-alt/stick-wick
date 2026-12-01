@@ -239,6 +239,40 @@ def tip_of(p, s="R"):
     return heads["fingers." + s] + q["fingers." + s] @ (Vector(r4.BONES["fingers." + s][2]) - Vector(r4.BONES["fingers." + s][1]))
 
 
+def arm_planar(p, s, wrist, want=80.0):
+    """The arm onto the wrist point with the forearm upright in the wrist's own x-z plane (no yaw: the hand, and a blade
+    along it, then stays in that plane); the upper arm takes whatever turn in or out it needs. want: the forearm's
+    side-plane angle preferred among the solutions."""
+    sh = E.shoulder(E.final(p), s)
+    w = Vector(wrist)
+
+    def el(a):
+        r = math.radians(a)
+        return w - Vector((math.sin(r), 0.0, -math.cos(r))) * E.FO
+
+    def g(a):
+        return (el(a) - sh).length - E.UP
+    roots = []
+    prev = g(-40.0)
+    for i in range(1, 121):
+        a = -40.0 + i * 2.0
+        cur = g(a)
+        if (prev > 0) != (cur > 0):
+            lo, hi = a - 2.0, a
+            for _ in range(30):
+                m = (lo + hi) / 2
+                if (g(lo) > 0) == (g(m) > 0):
+                    lo = m
+                else:
+                    hi = m
+            roots.append((lo + hi) / 2)
+        prev = cur
+    if not roots:
+        return E.arm_ik(p, s, w, Vector((-0.2, -1.0 if s == "R" else 1.0, -0.8)))
+    a = min(roots, key=lambda r: abs(r - want))
+    return E.place_arm(p, s, el(a), w)
+
+
 def hand_dir(p, s="R"):
     q, _h = E.bones_world(E.final(p))
     return q["hand." + s] @ Vector((0, 0, -1))
@@ -382,6 +416,7 @@ AIM_TRUNK = dict(hips=176.0, spine=173.0, spine_mid=171.0, chest=170.0, neck=168
 AIM_REACH = 0.47                           # the right wrist this far in front of the right shoulder (the elbow soft)
 AIM_RISE = 0.05                            # and this far over it (the arm a little up: at a standing man's chest)
 AIM_LEAD, AIM_BACK = 0.40, -0.25           # the feet from the hips
+AIM_UP = 5.0                               # the barrel this many degrees above level (a standing man's chest, a few metres off)
 
 
 def aim_pose(x=0.0, breath=0.0, sway=(0.0, 0.0), kick=0.0, lift=0.0):
@@ -397,8 +432,8 @@ def aim_pose(x=0.0, breath=0.0, sway=(0.0, 0.0), kick=0.0, lift=0.0):
     p["clR"] = (12.0 - 10.0 * kick, 2.0 + 3.0 * breath + 5.0 * kick)
     sh = E.shoulder(E.final(p), "R")
     w = Vector((sh.x + AIM_REACH - 0.07 * kick + sway[0], -0.03, sh.z + AIM_RISE + 0.03 * kick + sway[1]))
-    p = E.arm_ik(p, "R", w, Vector((-0.2, -0.8, -1.0)))
-    p["haR"] = p["faR"] + lift
+    p = arm_planar(p, "R", w, want=88.0)          # the forearm in the barrel's own upright plane: the gun points along +x
+    p["haR"] = 90.0 + AIM_UP + lift
     p["twR"], p["fiR"] = 90.0, 150.0
     wl = w + Vector((-0.045, 0.045, -0.055))
     p = E.arm_ik(p, "L", wl, Vector((-0.3, 0.5, -1.0)))
@@ -1043,10 +1078,404 @@ def _shoulder_hit():
 CLIPS["vs_shoulder_hit"] = make(VH_N, _shoulder_hit(), "Voss shot in the right shoulder: it snaps back, a quarter turn, three steps back, "
                                                          "the last past the lip: tipping over backwards", shift=True, hit=VH_HIT,
                                 view=(-0.75, 0.55, 3.2))
+CLIPS["vs_shoulder_hit"]["lip"] = (EDGE, 1)
+
+
+# ================================================================ VS_HANG_ONE / HERO_EDGE_REACH: the lip (a pair, both loops)
+# THE FRAME is the hero's: the roof's lip along y at x = 0, its top at z = 0 (the roof is x < 0; the wall drops at x = 0).
+# The hero lies on his front with his chest on the lip and reaches down over it with his RIGHT hand (the gun set down: the
+# game takes it out of his hand for this), the left forearm braced on the stone. Voss hangs on the outside by his LEFT hand, facing the wall (his clip faces +x as always; the game
+# turns him to face the hero: his root at x = LIP_D, LIP_Z below the lip, facing -x, his body scaled S_V). His right arm
+# is dead: it hangs, then comes up with everything he has left, and his right hand meets the hero's left at HANG_C
+# (beside his head, out from the wall), they hold till HANG_SLIP, the grip slides apart, and his arm drops back. The hands
+# are measured together on the two bodies as the game shows them (the finishers' kit): touching, not through.
+HANG_N, HANG_C, HANG_SLIP = 90, 30, 60
+LIP_EX, LIP_HT = 0.22, 1.6                 # the lip in Voss's own frame: in front of him, above his root
+LIP_D, LIP_Z = S_V * LIP_EX, -S_V * LIP_HT  # his root in the hero's frame (facing -x)
+LIP_Y = -0.32                              # and to the hero's right (the hero's -y: towards the camera), so the hero's head
+                                           # is clear of the hand on the lip and Voss's raised right hand comes up under
+                                           # the hero's right shoulder
+MEET = Vector((0.12, -0.03, -0.18))        # where the two hands meet (the hero's frame)
+V_GRIP = Vector((LIP_EX - 0.05, 0.05, LIP_HT + 0.005))   # his left wrist over the lip (his frame)
+
+
+def to_v(w):
+    """A point in the hero's frame -> Voss's own frame."""
+    return Vector(((LIP_D - w.x) / S_V, -(w.y - LIP_Y) / S_V, (w.z - LIP_Z) / S_V))
+
+
+def shapes_v(p, bones=None):
+    """Voss's shapes in the hero's frame (W.shapes, then lowered LIP_Z)."""
+    out = []
+    for sh in W.shapes(p, LIP_D, -1, S_V, bones):
+        if sh[1] == "e":
+            out.append((sh[0], "e", sh[2] + (0.0, LIP_Y, LIP_Z), sh[3], sh[4]))
+        else:
+            out.append((sh[0], "c", sh[2] + (0.0, LIP_Y, LIP_Z), sh[3] + (0.0, LIP_Y, LIP_Z), sh[4]))
+    return out
+
+
+def into_stone(shs):
+    """How far shapes reach into the roof's block (x < 0, z < 0) (m, > 0 inside), from points over their surfaces."""
+    import numpy as np
+    worst = -1.0
+    for sh in shs:
+        pts = W._samples(sh)
+        x, z = pts[:, 0], pts[:, 2]
+        d = np.where((x < 0) & (z < 0), np.minimum(-x, -z), -np.hypot(np.maximum(x, 0), np.maximum(z, 0)))
+        worst = max(worst, float(d.max()))
+    return worst
+
+
+def v_hang_body(f):
+    """Voss hanging by the left hand (his frame): swaying a little round under it, breathing, the legs loose."""
+    ph = TAU * f / HANG_N
+    sw = math.sin(ph)
+    b = 0.5 - 0.5 * math.cos(ph * 3)
+    p = P(hx=-0.03 + 0.012 * sw, hz=0.8, hips=182.0 + 1.5 * sw, spine=184.0, spine_mid=185.0 + 1.0 * b, chest=186.0 + 2.0 * b,
+          neck=184.0, head=196.0, tw_hips=8.0 + 5.0 * math.sin(ph + 0.6), tw_spine=6.0, tw_chest=4.0, tw_head=-6.0,
+          clL=(0.0, 30.0), clR=(-4.0, -4.0),
+          thL=8.0 + 5.0 * math.sin(ph + 1.2), shL=-4.0, thR=-2.0 + 5.0 * math.sin(ph + 2.0), shR=-14.0,
+          fpL=34.0, fpR=40.0, tpL=16.0, tpR=20.0, uaR=-3.0 + 2.0 * sw, faR=-6.0 + 3.0 * sw, haR=-4.0, fiR=50.0)
+    lo, hi = 0.5, 1.1                            # the hips' height that hangs him on a nearly straight left arm
+    for _ in range(24):
+        m = (lo + hi) / 2
+        d = (E.shoulder(E.final(dict(p, hz=m)), "L") - V_GRIP).length
+        if d > 0.493:
+            lo = m
+        else:
+            hi = m
+    p["hz"] = (lo + hi) / 2
+    p = E.arm_ik(p, "L", V_GRIP, Vector((-0.6, 0.6, 0.2)))
+    p["haL"] = p["faL"] + 38.0                   # the fingers hooked over the lip
+    p["fiL"], p["twL"] = 125.0, -10.0
+    return vp.solve(p)
+
+
+def h_edge_body(f):
+    """The hero on his front at the lip (the hero's frame): the chest on it, the head out over it looking down at Voss,
+    the right forearm braced on the stone with the gun in the fist, the legs back along the roof."""
+    ph = TAU * f / HANG_N
+    b = 0.5 - 0.5 * math.cos(ph * 3)
+    hx = -0.27
+    p = E.prone_pose(hx=hx, breath=b, wrists={"L": (0.24, 0.26), "R": (0.25, -0.24)})
+    p["neck"], p["head"], p["tw_head"], p["tw_neck"] = 96.0, 57.0 + 2.0 * b, 8.0, 0.0
+    p["tw_chest"], p["tw_spine_mid"] = 10.0, 5.0                  # the right shoulder pressed out over the lip
+    p["clR"] = (22.0, -12.0)
+    p["fiL"] = 40.0
+    return E.lower_onto_floor(vp.solve(p), ("hips", "spine", "spine_mid", "chest", "clavicle.L", "clavicle.R", "upperarm.L"))
+    return vp.solve(p)
+
+
+def _meet_hands():
+    """At HANG_C: the hero's left wrist over MEET and Voss's right wrist under it, moved together until the hands touch."""
+    H, V0 = h_edge_body(HANG_C), v_hang_body(HANG_C)
+
+    def hero_at(d):
+        q = E.arm_ik(dict(H), "R", MEET + Vector((-0.02, 0.0, d)), Vector((0.4, -1.0, 0.3)))
+        q["haR"], q["fiR"], q["twR"] = q["faR"], 100.0, 90.0
+        return vp.solve(q)
+
+    def v_at(d):
+        q = E.arm_ik(dict(V0), "R", to_v(MEET + Vector((0.02, 0.0, -d))), Vector((-0.4, -1.0, -0.6)))
+        q["haR"], q["fiR"], q["twR"] = q["faR"], 100.0, 90.0
+        return vp.solve(q)
+
+    def g(d):
+        return W.gap(W.shapes(E.final(hero_at(d)), bones=("hand.R", "fingers.R")),
+                     shapes_v(E.final(v_at(d)), bones=("hand.R", "fingers.R")))[0]
+    lo, hi = 0.0, 0.2
+    for _ in range(20):
+        m = (lo + hi) / 2
+        if g(m) > -0.002:
+            hi = m
+        else:
+            lo = m
+    d = hi
+    return MEET + Vector((-0.02, 0.0, d)), to_v(MEET + Vector((0.02, 0.0, -d))), d
+
+
+def _hang_pair():
+    WH, WV, _d = _meet_hands()
+    hero, man = [], []
+    hover = WH + Vector((0.01, 0.03, 0.15))
+    for f in range(HANG_N + 1):
+        # the hero: reaching, stretched down to the hand at HANG_C, holding, the grip sliding off, reaching again
+        p = h_edge_body(f)
+        if f <= HANG_C:
+            u = E.smooth(f / float(HANG_C))
+            w, fi = hover.lerp(WH, u), 15.0 + 25.0 * u
+        elif f <= HANG_SLIP:
+            w, fi = WH, 100.0 + 12.0 * E.smooth((f - HANG_C) / 6.0)
+        elif f <= HANG_SLIP + 8:
+            u = E.smooth((f - HANG_SLIP) / 8.0)
+            w, fi = WH + Vector((0.0, 0.0, -0.025 * u)), 112.0 + 50.0 * u              # the hand closing on nothing
+        else:
+            u = E.smooth((f - HANG_SLIP - 8) / float(HANG_N - HANG_SLIP - 8))
+            w, fi = (WH + Vector((0.0, 0.0, -0.025))).lerp(hover, u), 162.0 - 147.0 * u
+        q = E.arm_ik(dict(p), "R", w, Vector((0.4, -1.0, 0.3)))
+        q["haR"] = q["faR"] + 8.0 * (1.0 - min(1.0, fi / 100.0))
+        q["fiR"], q["twR"] = fi, 90.0
+        hero.append(vp.solve(q))
+        # Voss: the dead arm comes up from hanging, shaking, to the hand; held; it slides out and drops
+        v = v_hang_body(f)
+        if 8 <= f <= HANG_N - 6:
+            if f <= HANG_C:
+                u = E.smooth((f - 8) / float(HANG_C - 8))
+                tremble = Vector((0.0, 0.004 * math.sin(f * 2.3), 0.006 * math.sin(f * 3.1))) * (1.0 - u)
+                lim = E.joint(E.final(v), "hand.R")
+                tgt, wt = lim.lerp(WV, u) + tremble + Vector((0.03, 0.0, 0.06)) * math.sin(math.pi * u), 1.0
+                fiv = 50.0 + 50.0 * u
+            elif f <= HANG_SLIP:
+                tgt, wt, fiv = WV, 1.0, 100.0 + 10.0 * E.smooth((f - HANG_C) / 6.0)
+            else:
+                u = E.smooth((f - HANG_SLIP) / 10.0)
+                tgt = WV + Vector((0.0, 0.0, -0.07 * u))
+                wt = 1.0 - E.smooth((f - HANG_SLIP - 6) / float(HANG_N - 6 - HANG_SLIP - 6))
+                fiv = 110.0 - 60.0 * u
+            q = E.arm_ik(dict(v), "R", tgt, Vector((-0.4, -1.0, -0.6)))
+            q["haR"], q["fiR"], q["twR"] = q["faR"], fiv, 90.0
+            v = W.blend_arm(v, vp.solve(q), "R", wt) if wt < 1.0 else vp.solve(q)
+        man.append(v)
+    return finish_air(hero, loop=True), finish_air(man, loop=True)      # (the hero lies on the roof by prone_pose; his head is out over the lip)
+
+
+def finish_air(frames, loop=False):
+    """For a man off the ground (hanging, falling): solved as the engine bakes it, no floor under him."""
+    return [wrap(E.final(p)) for p in frames]
+
+
+_h, _v = _hang_pair()
+CLIPS["hero_edge_reach"] = make(HANG_N, _h, "on his front at the lip, the right hand down over it; it meets Voss's at f30, held to f60, slides off",
+                                loop=True, view=(0.1, -0.1, 2.8), hit=HANG_C,
+                                partner=("vs_hang_one", LIP_D, -1, 0, None, S_V, LIP_Z, LIP_Y))
+CLIPS["hero_edge_reach"]["lip"] = (0.0, -1)
+CLIPS["vs_hang_one"] = make(HANG_N, _v, "Voss hanging by the left hand, the right arm dead; it comes up to the hero's hand (f30-60) and drops",
+                            loop=True, hit=HANG_C, view=(0.0, 0.9, 2.6))
+CLIPS["vs_hang_one"]["lip"] = (50.0, 1)
+
+
+# ================================================================ VS_LET_GO: the fingers slide off the lip (his body, x1.04)
+# From vs_hang_one's first frame: the hooked fingers open as the weight drags them back over the lip (the wrist slides
+# off its edge), and he drops: falling free (g, from RELEASE), drifting back away from the wall, turning slowly onto his
+# back, the arms opening wide and the legs lifting a little, the head back: his eyes on the hero up at the lip all the way
+# down. He leaves the camera (looking down from the lip) by about f30 (3 m down).
+LG_N, RELEASE = 40, 6
+G_F = 9.81 / 900.0                         # gravity, m per frame per frame
+
+
+def _let_go():
+    V0 = CLIPS["vs_hang_one"]["baked"][0]
+    t0 = {k: V0[k] for k in TK + TW if k in V0}
+    keys = [(0, dict(t0)),
+            (RELEASE, dict(t0, hips=184.0, spine=186.0, chest=190.0, neck=188.0, head=204.0)),
+            (18, dict(hips=196.0, spine=200.0, spine_mid=203.0, chest=206.0, neck=204.0, head=222.0, tw_hips=4.0, tw_spine=2.0,
+                      tw_chest=0.0, tw_head=-4.0)),
+            (LG_N, dict(hips=224.0, spine=228.0, spine_mid=231.0, chest=234.0, neck=230.0, head=244.0, tw_hips=0.0, tw_spine=0.0,
+                        tw_chest=0.0, tw_head=0.0))]
+    limbs = [(RELEASE, dict(uaL=V0["uaL"], faL=V0["faL"], haL=V0["haL"], yw_uaL=V0.get("yw_uaL", 0.0), yw_faL=V0.get("yw_faL", 0.0),
+                            uaR=V0["uaR"], faR=V0["faR"], haR=V0["haR"], yw_uaR=V0.get("yw_uaR", 0.0), yw_faR=V0.get("yw_faR", 0.0),
+                            thL=V0["thL"], shL=V0["shL"], thR=V0["thR"], shR=V0["shR"], fiL=60.0, fiR=V0["fiR"])),
+             (16, dict(uaL=150.0, faL=166.0, haL=170.0, yw_uaL=40.0, yw_faL=30.0, uaR=40.0, faR=70.0, haR=80.0, yw_uaR=-50.0, yw_faR=-40.0,
+                       thL=30.0, shL=-10.0, thR=20.0, shR=-30.0, fiL=30.0, fiR=40.0)),
+             (LG_N, dict(uaL=120.0, faL=140.0, haL=146.0, yw_uaL=62.0, yw_faL=50.0, uaR=90.0, faR=120.0, haR=126.0, yw_uaR=-60.0,
+                         yw_faR=-50.0, thL=60.0, shL=10.0, thR=48.0, shR=-16.0, fiL=20.0, fiR=30.0))]
+    out = []
+    for f in range(LG_N + 1):
+        p = dict(V0)
+        p.update(body(keys, f))
+        t = max(0.0, f - RELEASE)
+        slide = E.smooth(f / float(RELEASE))
+        p["hz"] = V0["hz"] - 0.03 * slide - 0.5 * G_F * t * t
+        p["hx"] = V0["hx"] - 0.01 * slide - 0.011 * t - 0.0004 * t * t
+        if f <= RELEASE:                          # the fingers dragged back over the lip, opening
+            q = E.arm_ik(dict(p), "L", V_GRIP + Vector((-0.045 * slide, 0.0, -0.03 * slide)), Vector((-0.6, 0.6, 0.2)))
+            q["haL"] = q["faL"] + 38.0 * (1.0 - slide)
+            q["fiL"] = 125.0 - 80.0 * slide
+            p = vp.solve(q)
+        else:
+            k = E.smooth((f - RELEASE) / 6.0)
+            prev = out[RELEASE]
+            q = vp.solve(dict(p, **body(limbs, f)))
+            for s_ in ("L", "R"):
+                for c in ("fp", "tp", "_fp", "_tp"):
+                    q.pop(c + s_, None)
+                q["fp" + s_], q["tp" + s_] = 36.0, 18.0
+            if k < 1.0:
+                a = dict(q)
+                a.update({c: prev[c] for c in prev if c[:2] in ("ua", "fa", "ha", "yw", "tw", "fi", "cl") and c[-1] in "LR"
+                          and not c.startswith(("tw_", "yw_th", "yw_sh", "yw_ft"))})
+                q = W.blend_arm(W.blend_arm(a, q, "L", k), q, "R", k)
+            p = q
+        out.append(vp.solve(p))
+    return finish_air(out)
+
+
+CLIPS["vs_let_go"] = make(LG_N, _let_go(), "the fingers slide off the lip (f6): falling back and away, arms open, looking up at the hero",
+                          view=(-0.2, -0.6, 4.6))
+CLIPS["vs_let_go"]["lip"] = (50.0, 1)                     # (no floor drawn: he hangs off the roof)
+
+
+# ================================================================ KATANA_BIND / KATANA_BIND_V: the blade lock (a pair, both loops)
+# The hero's root at 0 facing +x, Voss's at BIND_D facing -x on his body scaled S_V (the finishers' frame). Both two-handed
+# on the hilt, the right hand at the guard, the left below it on the hilt; the blades crossed a hand above the guards at
+# chest height, flat on flat; both pushing in: the front knee bent, the rear leg driven out straight behind on the ball of
+# the foot, leaning into it, the forearms shaking with it. The lock sways SWAY m either way through the loop (the game
+# seeks / speeds it to show who's winning): both bodies and the crossed blades move together, so the blades never part.
+BIND_N = 40
+BIND_A = 128.0                             # the blades' angle (side plane: 90 forward, 180 up)
+BIND_W = Vector((0.36, 0.0, 0.84))         # the hero's right wrist (his frame) at the middle of the sway
+BIND_T = 0.2                               # where the blades cross: this far along each from its wrist
+SWAY = 0.03
+SWORD_MOUNT = 0.8
+BLADE = (0.55 * SWORD_MOUNT, 0.95 * SWORD_MOUNT / 2, 0.05 * SWORD_MOUNT / 2, 0.022 * SWORD_MOUNT / 2)   # centre, half length/width/thickness
+
+
+def blade_box(p, x0=0.0, face=1, s=1.0, baked=False):
+    """The katana's blade (FighterFactory's mount on hand.R) as a box in the hero's frame: centre, axes (along, width,
+    thickness) and half extents. baked: p is a clip's finished frame (already as the engine bakes it)."""
+    w, a, wd, th = E.weapon_axes(p if baked else E.final(p))
+    pl = lambda v: Vector((x0 + face * s * v.x, face * s * v.y, s * v.z))  # noqa: E731
+    fl = lambda v: Vector((face * v.x, face * v.y, v.z))  # noqa: E731
+    c = pl(w + a * BLADE[0])
+    return c, (fl(a), fl(wd), fl(th)), (BLADE[1] * s, BLADE[2] * s, BLADE[3] * s)
+
+
+def box_gap(A, B, step=0.004):
+    """The clearance between two boxes (< 0: how far one goes into the other), from points over each one's surface
+    (every `step` metres, at least 3 across a face)."""
+    def sdf(pt, bx):
+        c, ax, h = bx
+        d = pt - c
+        q = [abs(d.dot(ax[i])) - h[i] for i in range(3)]
+        out = math.sqrt(sum(max(v, 0.0) ** 2 for v in q))
+        return out + min(max(q[0], q[1], q[2]), 0.0)
+
+    def pts(bx):
+        c, ax, h = bx
+        res = []
+        for i in range(3):
+            for sg in (-1, 1):
+                j, k = [m for m in range(3) if m != i]
+                nj, nk = max(3, int(2 * h[j] / step) + 1), max(3, int(2 * h[k] / step) + 1)
+                for u in range(nj):
+                    for v in range(nk):
+                        uu, vv = -1 + 2 * u / (nj - 1), -1 + 2 * v / (nk - 1)
+                        res.append(c + ax[i] * (sg * h[i]) + ax[j] * (uu * h[j]) + ax[k] * (vv * h[k]))
+        return res
+    return min(min(sdf(p_, B) for p_ in pts(A)), min(sdf(p_, A) for p_ in pts(B)))
+
+
+B_STANCE = P(hx=0.0, hz=0.58, hips=176, spine=170, spine_mid=166, chest=163, neck=160, head=172, tw_hips=-10, tw_spine=-6,
+             tw_chest=-2, clL=(14, 6), clR=(16, 6), fL=(0.36, 0), fR=(-0.36, 44))
+
+
+def bind_body(f, y, mirror_s=1.0):
+    """One of the two locked men in his own frame at loop frame f: his blade wrist pushed `y` to his left (the lateral
+    place that lays the flats together). mirror_s: +1 the hero, -1 Voss (the sway goes the other way in his frame)."""
+    ph = TAU * f / BIND_N
+    sway = SWAY * math.sin(ph) * mirror_s
+    shake = 0.0025 * math.sin(ph * 7) + 0.0015 * math.sin(ph * 11 + 1.0)
+    b = 0.5 - 0.5 * math.cos(ph * 2)
+    p = P(B_STANCE, hx=0.8 * sway, hz=0.58 - 0.006 * abs(math.sin(ph)), chest=163 + 1.5 * b, spine=170 - 30 * sway)
+    w = BIND_W + Vector((sway, y, shake))
+    p = arm_planar(p, "R", w)
+    p["haR"], p["twR"], p["fiR"] = BIND_A, 0.0, 165.0       # the blade rises at BIND_A, in the wrist's own upright plane
+    d = E.weapon_axes(E.final(p))[1]
+    p = arm_planar(p, "L", E.joint(E.final(p), "hand.R") - d * 0.09)
+    p["haL"], p["twL"], p["fiL"] = BIND_A, 0.0, 165.0
+    return vp.solve(p)
+
+
+def _bind_pair():
+    # where Voss stands: his blade crossing the hero's BIND_T along each from the wrists (the sway's middle, f0)
+    H0 = bind_body(0, 0.0)
+    wh, dh = E.weapon_axes(E.final(H0))[0], E.weapon_axes(E.final(H0))[1]
+    X = wh + dh * BIND_T
+    V0 = bind_body(0, 0.0, -1.0)
+    wv, dv = E.weapon_axes(E.final(V0))[0], E.weapon_axes(E.final(V0))[1]
+    # his wrist + BIND_T S_V along his blade (mirrored) lands on X in x: D - S (wv.x + T dv.x) = X.x
+    D = X.x + S_V * (wv.x + BIND_T * dv.x)
+    # the lateral place: the hero's blade wrist y = -e, Voss's (his frame) y = -e too (in the world +S e). The blades stand
+    # upright in their wrists' planes, their widths across (y): the edges meet when the centres are the two half widths
+    # apart (less a millimetre's press)
+    e = 0.0
+    for _ in range(4):
+        ch = blade_box(bind_body(0, -e))[0].y
+        cv = blade_box(bind_body(0, -e, -1.0), D, -1, S_V)[0].y
+        e += (BLADE[2] * (1.0 + S_V) - 0.001 - (cv - ch)) / (1.0 + S_V)
+    hero = [bind_body(f, -e) for f in range(BIND_N + 1)]
+    man = [bind_body(f, -e, -1.0) for f in range(BIND_N + 1)]
+    return finish(hero, loop=True, chans=()), finish(man, loop=True, chans=()), D, e, X
+
+
+_h, _v, BIND_D, BIND_E, BIND_X = _bind_pair()
+CLIPS["katana_bind"] = make(BIND_N, _h, "the blade lock: crossed a hand above the guards at chest height, both pushing, the lock swaying",
+                            loop=True, view=(0.55, 0.75, 2.6), prop=("sword", 0, BIND_N),
+                            partner=("katana_bind_v", BIND_D, -1, 0, ("sword", 0, BIND_N), S_V))
+CLIPS["katana_bind_v"] = make(BIND_N, _v, "Voss's side of the lock (x1.04)", loop=True, prop=("sword", 0, BIND_N), view=(0.3, 0.75, 2.6))
+
+
+# ================================================================ KATANA_DISCARD_BIG: looked at, turned over, thrown away
+# From katana_guard: the left hand comes off the hilt; he brings the blade up before his face and looks at it; turns it
+# over in his hand (the wrist rolls, the flat to him, then the edge); a beat; the hand carries it across to his left
+# shoulder (the wind-up, the chest turning with it) and flings it backhand out to his right and up, into the rain:
+# RELEASE_K, the fingers opening as the arm whips out (the game lets the blade go there, spinning); the arm follows
+# through out and down, and he settles into the bare-handed guard (c4.GUARD, as katana_discard).
+DIS_N, RELEASE_K = 30, 18
+
+
+def _discard_big():
+    import v4_katana as K
+    KG = K.KG
+    G0 = c4.GUARD
+    arm_up = dict(uaR=72.0, faR=152.0, haR=176.0, yw_uaR=18.0, yw_faR=26.0, twR=0.0, fiR=165.0)
+    keys = [
+        (0, KG, "lin"),
+        (5, P(KG, hL=None, hR=None, uaL=24, faL=70, haL=60, fiL=50, tw_chest=0, head=176, neck=168, tw_head=-6, **arm_up), "smooth"),
+        (9, P(KG, hL=None, hR=None, uaL=22, faL=66, haL=58, fiL=50, tw_chest=2, head=170, neck=166, tw_head=-10,
+              **dict(arm_up, twR=-70.0, haR=168.0)), "smooth"),                                              # turned: the flat to him
+        (13, P(KG, hL=None, hR=None, uaL=22, faL=64, haL=56, fiL=50, tw_chest=4, head=171, neck=166, tw_head=-8,
+               **dict(arm_up, twR=30.0, haR=186.0)), "smooth"),                                              # and back: the edge
+        (15, P(KG, hx=-0.03, hR=None, hL=None, tw_hips=10, tw_spine=18, tw_spine_mid=24, tw_chest=32, head=174, neck=168, tw_head=-30,
+               uaL=30, faL=80, haL=70, fiL=60, uaR=66.0, faR=150.0, haR=138.0, yw_uaR=70.0, yw_faR=112.0, twR=40.0, fiR=170.0,
+               fR=(FRK[0], 20)), "smooth"),                                                                      # carried across: wound up
+        (RELEASE_K, P(KG, hx=0.02, hR=None, hL=None, tw_hips=-14, tw_spine=-22, tw_spine_mid=-28, tw_chest=-34, head=174, neck=168,
+                      tw_head=-40, uaL=34, faL=90, haL=86, fiL=60, uaR=128.0, faR=132.0, haR=118.0, yw_uaR=-74.0, yw_faR=-82.0,
+                      twR=-20.0, fiR=60.0, fR=(FRK[0], 40)), "in"),                                          # RELEASE: flung out to his right
+        (21, P(KG, hx=0.03, hR=None, hL=None, tw_hips=-20, tw_spine=-28, tw_spine_mid=-34, tw_chest=-40, head=175, neck=168,
+               tw_head=-36, uaL=36, faL=96, fiL=80, uaR=70.0, faR=74.0, haR=60.0, yw_uaR=-96.0, yw_faR=-96.0, twR=-30.0,
+               fiR=40.0, fR=(FRK[0], 40)), "out"),                                                           # the follow-through
+        (25, P(G0, tw_chest=-14, tw_head=-12, uaR=30, faR=120, haR=126, yw_uaR=-20.0, yw_faR=-20.0, fiR=120), "smooth"),
+        (DIS_N, G0, "smooth"),                                                                               # the fists up
+    ]
+    spec = c4.clip(DIS_N, keys, striker="R")
+    return [wrap(W.toe_guard(W.step_guard(E.final(p)))) for p in vp.frames(spec)]
+
+
+FRK = (-0.14, 34)                          # (katana_guard's rear foot)
+CLIPS["katana_discard_big"] = make(DIS_N, _discard_big(), "looked at, turned over, and flung backhand away into the rain (released f18); "
+                                                          "the fists come up", hit=RELEASE_K, prop=("sword", 0, RELEASE_K),
+                                   view=(0.2, 0.8, 2.4))
 
 
 # ================================================================ the report
+def _v(v):
+    return "(" + ", ".join(f"{x:+.3f}" for x in v) + ")"
+
+
+def baked_joint(p, name):
+    return E.bones_world(p)[1][name]
+
+
+def baked_dir(p, s="R"):
+    return E.bones_world(p)[0]["hand." + s] @ Vector((0, 0, -1))
+
+
 def report(only=None):
+    """Per clip: its length, endShift and the floor under it (the lowest point of the body; the clips off the roof say
+    so); then the numbers the game places things by (every one measured on the finished frames)."""
+    air = {"vs_hang_one", "vs_let_go", "hero_edge_reach"}
     for name, spec in CLIPS.items():
         if only and name not in only:
             continue
@@ -1054,4 +1483,50 @@ def report(only=None):
         lows = [W.floor_low(p) for p in fr]
         lo = min((min(r.values()), f, min(r, key=r.get)) for f, r in enumerate(lows))
         print(f"{name:18s} {spec['frames']:3d}f  endShift {fr[-1]['hx'] if spec.get('shift') else 0.0:+.3f}  "
-              f"floor: lowest {lo[0] * 1000:+.1f} mm @f{lo[1]} ({lo[2]})")
+              + ("(off the roof: no floor)" if name in air else f"floor: lowest {lo[0] * 1000:+.1f} mm @f{lo[1]} ({lo[2]})"))
+    C = CLIPS
+    g = C["race_dive_grab"]["baked"]
+    print(f"\nrace_rise: ends on the run's frame 0 moved by endShift {C['race_rise']['baked'][-1]['hx']:+.3f}")
+    print(f"race_dive_grab: GRAB f{GRAB}: hand.R (wrist) {_v(baked_joint(g[GRAB], 'hand.R'))}, fingertips' base "
+          f"{_v(baked_joint(g[GRAB], 'fingers.R'))}; endShift {g[-1]['hx']:+.3f}; at f{DV_N} hand.R "
+          f"{_v(baked_joint(g[DV_N], 'hand.R'))} (from the end hips: {_v(baked_joint(g[DV_N], 'hand.R') - Vector((g[DV_N]['hx'], 0, 0)))})")
+    a = C["race_kneel_aim"]["baked"][0]
+    mz = baked_joint(a, "hand.R") + baked_dir(a) * 0.16
+    print(f"race_kneel_aim f0: hand.R {_v(baked_joint(a, 'hand.R'))}, muzzle {_v(mz)}, barrel {_v(baked_dir(a))}")
+    fr = C["race_fire"]["baked"]
+    print(f"race_fire: the shot f{FIRE_HIT}: muzzle {_v(baked_joint(fr[FIRE_HIT], 'hand.R') + baked_dir(fr[FIRE_HIT]) * 0.16)}, "
+          f"barrel {_v(baked_dir(fr[FIRE_HIT]))}; the most kick f2: barrel {_v(baked_dir(fr[2]))}")
+    m = C["race_dive_miss"]["baked"]
+    print(f"race_dive_miss (his frame): the slap f{SLAP}: hand.R {_v(baked_joint(m[SLAP], 'hand.R'))}; ends hand.R "
+          f"{_v(baked_joint(m[-1], 'hand.R'))}; endShift {m[-1]['hx']:+.3f}")
+    print(f"race_dodge: endShift {C['race_dodge']['baked'][-1]['hx']:+.3f} (a forward roll along +x)")
+    h = C["vs_shoulder_hit"]["baked"]
+    print(f"vs_shoulder_hit (his frame): the lip {EDGE:+.2f} behind his start; endShift {h[-1]['hx']:+.3f}; left wrist at the end "
+          f"{_v(baked_joint(h[-1], 'hand.L'))}")
+    H, V = C["hero_edge_reach"]["baked"], C["vs_hang_one"]["baked"]
+    print(f"the lip pair (the hero's frame: the lip along y at x 0, its top z 0): the hero's root x 0; Voss's root at "
+          f"({LIP_D:+.3f}, {LIP_Y:+.3f}, {LIP_Z:+.3f}) facing -x, scale {S_V}")
+    for f in (0, HANG_C, (HANG_C + HANG_SLIP) // 2, HANG_SLIP, HANG_N):
+        gh = W.gap(W.shapes(H[f], bones=("hand.R", "fingers.R")), shapes_v(V[f], bones=("hand.R", "fingers.R")))[0]
+        gb = W.gap(W.shapes(H[f]), shapes_v(V[f]))
+        print(f"   f{f:2d}: the hands {gh * 1000:+6.1f} mm apart; the hero's right wrist {_v(baked_joint(H[f], 'hand.R'))}; "
+              f"bodies' nearest {gb[0] * 1000:+.1f} mm ({gb[1]}/{gb[2]}); into the stone: hero {into_stone(W.shapes(H[f])) * 1000:+.1f} mm, "
+              f"Voss {into_stone(shapes_v(V[f])) * 1000:+.1f} mm")
+    lg = C["vs_let_go"]["baked"]
+    print(f"vs_let_go (his frame, root as vs_hang_one): released f{RELEASE}; hips z f20 {lg[20]['hz']:+.2f}, f30 {lg[30]['hz']:+.2f}, "
+          f"f40 {lg[40]['hz']:+.2f} (x {lg[40]['hx']:+.2f})")
+    B, BV = C["katana_bind"]["baked"], C["katana_bind_v"]["baked"]
+    gaps = [box_gap(blade_box(B[f], baked=True), blade_box(BV[f], BIND_D, -1, S_V, baked=True)) for f in range(0, BIND_N + 1, 5)]
+    bh, bv = blade_box(B[0], baked=True), blade_box(BV[0], BIND_D, -1, S_V, baked=True)
+    ah, av = bh[1][0], bv[1][0]                    # the crossing: where the blades' centre lines meet (side view)
+    den = ah.x * av.z - ah.z * av.x
+    t = ((bv[0].x - bh[0].x) * av.z - (bv[0].z - bh[0].z) * av.x) / den
+    X = bh[0] + ah * t
+    print(f"katana_bind / _v: Voss's root {BIND_D:+.3f} from the hero's (facing -x, x{S_V}); the blades cross at {_v(X)} "
+          f"({(X - baked_joint(B[0], 'hand.R')).length:.2f} m up the hero's blade from his wrist); blade to blade "
+          f"{min(gaps) * 1000:+.1f}..{max(gaps) * 1000:+.1f} mm through the loop; the bodies' nearest "
+          f"{min(W.pair_gap(B[f], BV[f], BIND_D, S_V)[0] for f in range(0, BIND_N + 1, 10)) * 1000:+.0f} mm")
+    k = C["katana_discard_big"]["baked"]
+    vel = (baked_joint(k[RELEASE_K], "hand.R") - baked_joint(k[RELEASE_K - 1], "hand.R")) * 30.0
+    print(f"katana_discard_big: release f{RELEASE_K}: hand.R {_v(baked_joint(k[RELEASE_K], 'hand.R'))}, velocity {_v(vel)} m/s "
+          f"(direction {_v(vel.normalized())}, {vel.length:.1f} m/s); the blade along {_v(baked_dir(k[RELEASE_K]))}")

@@ -150,6 +150,7 @@ def preview(only, every):
             bpy.data.objects["HeroBlade"].hide_render = True
         pfr = None
         tgt.scale = (1.0, 1.0, 1.0)
+        tgt.location.z = tgt.location.y = 0.0
         if partner:
             pname, px, pface, poff, pprop = partner[:5]
             pfr = vp.frames(c4.CLIPS[pname])
@@ -158,6 +159,8 @@ def preview(only, every):
             tgt.location.x = px
             tgt.rotation_euler = (0, 0, 0 if pface > 0 else math.pi)
             tgt.scale = (partner[5],) * 3 if len(partner) > 5 else (1.0, 1.0, 1.0)      # a boss: his body scaled
+            tgt.location.z = partner[6] if len(partner) > 6 else 0.0                    # a man below (hanging off a lip)
+            tgt.location.y = partner[7] if len(partner) > 7 else 0.0                    # and to one side
         react = c4.CLIPS.get(spec.get("react") or "")
         rfr = vp.frames(react) if react else None
         if name.endswith("_v") and name[:-2] in c4.CLIPS:
@@ -186,8 +189,14 @@ def preview(only, every):
                 ppm = max(W, H) / cam.data.ortho_scale
                 y0 = H / 2 + cam.location.z * ppm
                 d = ImageDraw.Draw(img, "RGBA")
-                d.rectangle((0, y0, W, H), fill=(60, 110, 200, 70))
-                d.line((0, y0, W, y0), fill=(20, 60, 160, 255), width=1)
+                x0, x1 = 0, W
+                if spec.get("lip") is not None:            # a roof's lip (x, which side the roof is: -1 behind it, +1 ahead)
+                    xl = W / 2 + (spec["lip"][0] - cam.location.x) * ppm
+                    x0, x1 = (0, xl) if spec["lip"][1] < 0 else (xl, W)
+                x0, x1 = max(0, min(W, x0)), max(0, min(W, x1))
+                if x1 > x0:
+                    d.rectangle((x0, y0, x1, H), fill=(60, 110, 200, 70))
+                    d.line((x0, y0, x1, y0), fill=(20, 60, 160, 255), width=1)
             hit = f == spec.get("hit")
             ImageDraw.Draw(img).text((5, 3), f"f{f}" + ("  IMPACT" if hit else ""), fill=(200, 20, 20) if hit else (40, 40, 40), font=f1)
             tiles.append(img)
