@@ -55,13 +55,16 @@ def report(only):
 # the weapons as the game mounts them (FighterFactory.Mount / Model: on the right hand bone from the wrist, along the
 # hand, scaled 0.8): (part, centre along the hand, (thickness, length, width)); for clips that say `prop`
 MOUNTED = {"sword": (("hilt", -0.04, (0.035, 0.2, 0.035)), ("guard", 0.07, (0.05, 0.025, 0.13)), ("blade", 0.55, (0.022, 0.95, 0.05))),
-           "knife": (("hilt", -0.02, (0.03, 0.11, 0.03)), ("blade", 0.13, (0.015, 0.22, 0.04)))}
+           "knife": (("hilt", -0.02, (0.03, 0.11, 0.03)), ("blade", 0.13, (0.015, 0.22, 0.04))),
+           # the pistol (its barrel along the hand; the grip off it along the hand's width, under the barrel when the
+           # forearm is turned palm in, twR 90): (part, centre along, (thickness, length, width), centre across)
+           "gun": (("barrel", 0.06, (0.045, 0.22, 0.06), -0.02), ("grip", -0.01, (0.04, 0.055, 0.12), 0.05))}
 
 
 def mount_props(arm, name):
     mat = bpy.data.objects[name + "Body"].data.materials[0]
     for kind, parts in MOUNTED.items():
-        for part, c, (t, l, w) in parts:
+        for part, c, (t, l, w), *off in parts:
             bpy.ops.mesh.primitive_cube_add(size=1)
             o = bpy.context.active_object
             o.name = f"{name}_{kind}_{part}"
@@ -69,14 +72,14 @@ def mount_props(arm, name):
             o.parent = arm
             o.parent_type = "BONE"
             o.parent_bone = "hand.R"
-            o.location = (0, c * 0.8 - r4.HAND, 0)            # bone children sit at the tail: back to the wrist
+            o.location = (0, c * 0.8 - r4.HAND, (off[0] if off else 0.0) * 0.8)   # bone children sit at the tail: back to the wrist
             o.data.materials.append(mat)
             o.hide_render = True
 
 
 def show_prop(name, kind):
     for k in MOUNTED:
-        for part, _c, _s in MOUNTED[k]:
+        for part, *_rest in MOUNTED[k]:
             bpy.data.objects[f"{name}_{k}_{part}"].hide_render = k != kind
 
 
@@ -147,6 +150,7 @@ def preview(only, every):
             bpy.data.objects["HeroBlade"].hide_render = True
         pfr = None
         tgt.scale = (1.0, 1.0, 1.0)
+        tgt.location.z = tgt.location.y = 0.0
         if partner:
             pname, px, pface, poff, pprop = partner[:5]
             pfr = vp.frames(c4.CLIPS[pname])
@@ -155,6 +159,8 @@ def preview(only, every):
             tgt.location.x = px
             tgt.rotation_euler = (0, 0, 0 if pface > 0 else math.pi)
             tgt.scale = (partner[5],) * 3 if len(partner) > 5 else (1.0, 1.0, 1.0)      # a boss: his body scaled
+            tgt.location.z = partner[6] if len(partner) > 6 else 0.0                    # a man below (hanging off a lip)
+            tgt.location.y = partner[7] if len(partner) > 7 else 0.0                    # and to one side
         react = c4.CLIPS.get(spec.get("react") or "")
         rfr = vp.frames(react) if react else None
         if name.endswith("_v") and name[:-2] in c4.CLIPS:
@@ -183,8 +189,14 @@ def preview(only, every):
                 ppm = max(W, H) / cam.data.ortho_scale
                 y0 = H / 2 + cam.location.z * ppm
                 d = ImageDraw.Draw(img, "RGBA")
-                d.rectangle((0, y0, W, H), fill=(60, 110, 200, 70))
-                d.line((0, y0, W, y0), fill=(20, 60, 160, 255), width=1)
+                x0, x1 = 0, W
+                if spec.get("lip") is not None:            # a roof's lip (x, which side the roof is: -1 behind it, +1 ahead)
+                    xl = W / 2 + (spec["lip"][0] - cam.location.x) * ppm
+                    x0, x1 = (0, xl) if spec["lip"][1] < 0 else (xl, W)
+                x0, x1 = max(0, min(W, x0)), max(0, min(W, x1))
+                if x1 > x0:
+                    d.rectangle((x0, y0, x1, H), fill=(60, 110, 200, 70))
+                    d.line((x0, y0, x1, y0), fill=(20, 60, 160, 255), width=1)
             hit = f == spec.get("hit")
             ImageDraw.Draw(img).text((5, 3), f"f{f}" + ("  IMPACT" if hit else ""), fill=(200, 20, 20) if hit else (40, 40, 40), font=f1)
             tiles.append(img)

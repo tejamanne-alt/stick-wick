@@ -3525,3 +3525,39 @@ screen.
   width less 48 px a side. If it still does not fit, the letters close up, and longer text wraps. The style callout
   shrinks to fit too.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-01: Chapter 6, the storm roof's clips: the race for the gun, the shot, the lip, the blade lock
+
+New module `tools/blender/v4_roof_race.py` (story group). It has 14 clips for the rebuilt last fight with Voss, all at
+30 fps and facing +x. Each clip is made frame by frame: design keys run through a smooth spline, then the contacts are
+solved on the frame's own body (the escape's floor and limb IK, the finishers' measuring kit), then the clip is baked.
+`python v4_roof_race.py` prints the numbers the game places things by.
+
+- **race_kneel** (60, loop): on the right knee, fingertips on the stone, two hard breaths. **race_rise** (14, shift
+  1.30): out of the kneel, accelerating, onto the run's own frame 0 moved by its endShift.
+- **race_dive_grab** (36, shift 2.51): the right palm lands flat at f14. The wrist is at (1.865, -0.082, 0.096), about
+  1.9 m out, not the contract's 1.25: from a 4 m/s run the dive can't land that close. Then the head tucks, a rolling
+  forward roll (the contact point moves on by the turn, so nothing slides), and up on the knee aiming by f32. Its last
+  frame is **race_kneel_aim**'s first.
+- **race_kneel_aim** (60, loop) and **race_fire** (10, shot at f1): the barrel is level along +x, 5 degrees up. The
+  muzzle is at (0.68, -0.03, 0.77) from the root. On this body's chest kneeling that is 0.75 m, not the contract's
+  1.0 m.
+- **race_dive_miss** (30, shift 1.71): Voss's version. His right hand slaps the stone at f15, 4 cm short of the grab
+  in his own frame. He skids on his chest and comes up on his knees and the right hand, his head up.
+- **race_dodge** (18, shift 1.69): a forward roll along +x. A clip's travel is along its facing only, and the hips
+  can't leave the side plane, so a roll towards the camera would turn over on the spot.
+- **vs_shoulder_hit** (44, shift -1.60): Voss is shot in the shoulder. He snaps back, turns a quarter, and the left
+  hand goes to the wound. Three steps back. The last foot lands past the lip (1.45 m behind his start) and he tips
+  over backwards.
+- **vs_hang_one** / **hero_edge_reach** (90, loops, a pair): the lip is at x 0, its top at z 0. Voss's root is at
+  (+0.229, -0.32, -1.664), facing -x, at 1.04 scale. The hero reaches with his RIGHT hand, so the game takes the gun
+  out of it. Voss's dead right arm comes up, and the hands touch at f30 (-4 mm) and hold until f60. Then they slide
+  apart.
+- **vs_let_go** (40): the fingers slide off at f6. He falls freely and turns onto his back, arms open, looking up. His
+  hips are 2.3 m down by f30.
+- **katana_bind** / **katana_bind_v** (40, loops): Voss's root is 1.062 m away. The blades cross 0.23 m up from the
+  hero's wrist at chest height, edge on edge, 1 mm pressed, through the whole sway.
+- **katana_discard_big** (30): looked at, turned over, and flung backhand to his right. Release is at f18, at about
+  17.6 m/s, up and back. Ends in the fists' guard.
+- `v4_lab --preview`: the pistol is drawn in the hand. A partner can be placed below or to the side. A roof's lip is
+  drawn (no floor past it).
