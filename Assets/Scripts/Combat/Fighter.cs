@@ -220,12 +220,21 @@ namespace ProjectInk
             // walking: step up at most a stair's worth, so you pass under open stairs and slabs ...
             if (!LevelNav.Active) return GroundY(p);
             float g = GroundY(p, 0.35f);
+            // beside a stair that stands past the lane: on the floor, by it, unless he's taking it or is up on it already. (Its
+            // ramp lifted everyone who walked past its foot: the men of the courtyard stuck there, half on it, half off)
+            if (LevelNav.AsideFlight(p.x, p.y, out float tread, out float under, out _) && Mathf.Abs(g - tread) < 0.15f && tread > under + 0.02f
+                && !TakingStair && p.y < under + 0.32f)
+                g = Physics.Raycast(new Vector3(p.x, Mathf.Min(g, tread) - 0.03f, p.z), Vector3.down, out var past, 40f, ~0, QueryTriggerInteraction.Ignore) && past.point.y > under - 0.5f
+                    ? past.point.y : under;
             // ... except onto a crate, which anyone can step up on (and stand on to fight)
             if (Physics.Raycast(p + Vector3.up * 0.9f, Vector3.down, out var crateHit, 1.3f, ~0, QueryTriggerInteraction.Ignore) &&
                 crateHit.point.y > g && crateHit.collider.GetComponentInParent<Crate>() != null)
                 g = crateHit.point.y;
             return g;
         }
+
+        /// <summary>He means to climb the stair he's at the foot of (LevelNav.AsideFlight).</summary>
+        protected virtual bool TakingStair => false;
 
         /// <summary>Move by velocity, apply gravity, land on the ground and follow stairs.
         /// Returns the wall side (-1/+1) if the fighter was stopped by the arena edge.</summary>

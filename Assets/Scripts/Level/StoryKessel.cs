@@ -15,6 +15,7 @@ namespace ProjectInk
         bool kesselDark, bellCut, bellRung;
         Vector3 kSafe;                                        // where he last stood on a floor of this level
         int kSafeLevel = -1;
+        float kClimbHintAt;
         float kx0, kx1, nextGust, nextBarrel, nextDrop, kBarkAt;
         readonly List<Enemy> kWatch = new List<Enemy>();
         readonly List<(Transform t, bool torn)> shoji = new List<(Transform, bool)>();
@@ -231,6 +232,18 @@ namespace ProjectInk
             {
                 kBarkAt = Time.unscaledTime + Random.Range(7f, 12f);
                 Say("THUG", KesselBarks[Random.Range(0, KesselBarks.Length)], 2.0f);
+            }
+            // by a ladder or a ledge with nobody near: how to go up it
+            if (Time.unscaledTime > kClimbHintAt && hero.Grounded && !hero.CinematicLock && director != null && Time.unscaledTime > director.BannerUntil)
+            {
+                var hp = hero.transform.position;
+                bool near = false;
+                foreach (var e in Enemy.All) if (e != null && e.Alive && Mathf.Abs(e.transform.position.x - hp.x) < 5f) near = true;
+                if (!near && LevelNav.LedgeFor(hp, LevelNav.PlatformAt(hp), 1.4f) >= 0)
+                {
+                    kClimbHintAt = Time.unscaledTime + 25f;
+                    director.ShowBanner(Application.isMobilePlatform ? "SWIPE UP: CLIMB" : "W: CLIMB", 1.5f);
+                }
             }
             switch (kLevel)
             {

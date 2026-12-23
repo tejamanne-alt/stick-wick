@@ -468,6 +468,7 @@ namespace ProjectInk
 
         int navPlatform = -1;
         int stairDir;          // while on a flight of stairs: the way we are going
+        protected override bool TakingStair => stairDir != 0 && state == State.Approach;
 
         /// <summary>Get to the hero's level: walk, climb the next ledge on the route, or drop
         /// through the floor (fighters with an attack token pounce straight onto the hero instead).
@@ -482,6 +483,8 @@ namespace ProjectInk
 
             int me = LevelNav.PlatformAt(p);
             if (me >= 0) stairDir = 0;
+            // knocked up onto a stair beside the lane: down it, unless he's up there (under him, the men paced to and fro over his head)
+            if (me < 0 && stairDir == 0 && LevelNav.AsideFlight(p.x, p.y, out _, out _, out int climbs)) { Walk(dy > 0.8f ? climbs : -climbs); return; }
             if (me < 0) { Walk(stairDir != 0 ? stairDir : Mathf.Sign(dx)); return; }   // on a flight of stairs: keep going
             var step = LevelNav.Next(me, p.x, hero.Platform, hero.transform.position.x);
             if (step.kind == LevelNav.StepKind.None)
@@ -497,7 +500,9 @@ namespace ProjectInk
             if (step.kind == LevelNav.StepKind.Stairs)
             {
                 // walk to the foot (or head) of the flight, then straight on up (or down) it
-                if (Mathf.Abs(d) > 0.2f && Mathf.Sign(d) != step.dir) { Walk(Mathf.Sign(d)); return; }
+                // (already on its first treads, still within the floor's height: on up. He turned back for the foot there, for ever)
+                bool begun = LevelNav.AsideFlight(p.x, p.y, out float tread, out float under, out _) && p.y > under + 0.03f && Mathf.Abs(p.y - tread) < 0.3f;
+                if (!begun && Mathf.Abs(d) > 0.2f && Mathf.Sign(d) != step.dir) { Walk(Mathf.Sign(d)); return; }
                 stairDir = step.dir;
                 Walk(step.dir);
                 return;

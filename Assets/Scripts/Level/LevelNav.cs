@@ -244,6 +244,36 @@ namespace ProjectInk
             return 0f;
         }
 
+        /// <summary>At x, a flight that stands beside the lane, the floor it starts from running on past it (Kessel Hill: the
+        /// hay loft's stair, the minstrels'): the height of its treads there, that floor's, and which way it climbs. People walk
+        /// by it on the floor; it's climbed on purpose (Fighter.Probe).</summary>
+        public static bool AsideFlight(float x, float y, out float tread, out float floor, out int upDir, float past = 0f)
+        {
+            tread = floor = 0f; upDir = 0;
+            if (stairs == null || platforms != KesselPlan.Platforms) return false;
+            foreach (var s in stairs)
+            {
+                float lo = Mathf.Min(s.x0, s.x1), hi = Mathf.Max(s.x0, s.x1);
+                if (x < lo - past || x > hi + past) continue;
+                if (y < s.y0 - 0.6f || y > s.y1 + 0.6f) continue;
+                var b = platforms[s.bottom];
+                if (b.x0 > lo + 0.05f || b.x1 < hi - 0.05f) continue;                 // the floor ends at the foot: the way on
+                tread = Mathf.Lerp(s.y0, s.y1, Mathf.Clamp01((x - s.x0) / (s.x1 - s.x0)));
+                floor = s.y0;
+                upDir = s.UpDir;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Within `reach` of the foot of a stair that stands beside the lane.</summary>
+        public static bool NearFoot(float x, float y, float reach)
+        {
+            foreach (var s in stairs)
+                if (Mathf.Abs(x - s.x0) < reach && Mathf.Abs(y - s.y0) < 0.6f) return true;
+            return false;
+        }
+
         /// <summary>Does a flight of stairs, up or down, lead on from this end of a floor (its edge at x, its height y) that way?</summary>
         public static bool StairFrom(float edge, float y, int dir)
         {

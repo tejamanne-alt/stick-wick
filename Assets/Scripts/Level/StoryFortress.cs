@@ -740,7 +740,7 @@ namespace ProjectInk
             if (fBlackout && (fZone <= 3 || kesselDark) && cardAt < 0f)
             {
                 bool lit = LightningSwap.Instance != null && LightningSwap.Instance.Lit;
-                Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0.01f, lit ? 0.05f : 0.82f));
+                Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0.01f, lit ? 0.05f : 0.6f));
             }
             if (lensRain > 0.01f && cardAt < 0f) Rain(w, h, lensRain);
             if (phase == Phase.Fortress && fClear && fZone < 4 && Time.unscaledTime < fGoUntil && !hero.CinematicLock)

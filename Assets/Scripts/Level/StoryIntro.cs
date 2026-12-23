@@ -71,6 +71,7 @@ namespace ProjectInk
         int spawned;
         float blueUntil, blueStrength, glitchUntil, clearedAt = -1f;
         int flashFrames;
+        float flashWhite = 1f;                                 // how white: a strike over the play is a pale wash, not a blank screen
         float subBottom;                 // how much of the screen's bottom the bar and the words take
         float barsPx = Bar, promptAlpha, chipUntil, footAt;
         float walkFromX;
@@ -244,6 +245,7 @@ namespace ProjectInk
         void Lightning(float strength, float thunderVol, float thunderDelay)
         {
             flashFrames = strength > 0.6f ? 2 : 0;
+            flashWhite = barsPx > 1f ? 0.7f : 0.3f;
             blueStrength = strength;
             blueUntil = Time.unscaledTime + 0.45f;
             if (thunderVol > 0f)
@@ -991,7 +993,7 @@ namespace ProjectInk
             HallGUI(w, h);
 
             // lightning: two white frames, then a blue afterglow
-            if (flashFrames > 0) { Fill(new Rect(0, 0, w, h), Color.white); if (repaint) flashFrames--; }
+            if (flashFrames > 0) { Fill(new Rect(0, 0, w, h), new Color(1f, 1f, 1f, flashWhite)); if (repaint && --flashFrames <= 0) flashWhite = 1f; }
             else if (Time.unscaledTime < blueUntil)
             {
                 float k = (blueUntil - Time.unscaledTime) / 0.45f;

@@ -296,7 +296,7 @@ namespace ProjectInk
             });
 
             // ---------------------------------------------------------------- 6 BANG
-            flashFrames = 3;
+            flashFrames = 3; flashWhite = 1f;
             backGlow = 2.5f;
             MuzzleFlash();
             Sound.Play(Sfx.GunshotIndoor, 1f);
@@ -447,7 +447,7 @@ namespace ProjectInk
             yield return Hold(1.6f, handsShot);
             // he knows it: a flash of his own hand turning it
             Sound.Play(Sfx.FlashCut, 0.8f);
-            flashFrames = 2;
+            flashFrames = 2; flashWhite = 1f;
             Say("YOU", "No... that's MY key.", 2.0f);
             yield return Hold(2.2f, handsShot);
             Say("YOU", "They searched me when they dumped me here. And he kept it.", 3.0f);

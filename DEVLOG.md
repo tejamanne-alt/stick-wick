@@ -3929,3 +3929,16 @@ and stood at the passage's start again.
   that starts at the edge (`LevelNav.StairFrom`) is walked on to, whatever its slope.
 - **A fall puts him back where he last stood**, not at the level's start.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The courtyard: the men stuck at the loft's stair, no climbing with the katana
+
+- **The stair stands beside the lane, but its ramp was across it** (the hay loft's here, the minstrels' in the great hall):
+  whoever walked past the foot was lifted onto it. Half on it, a man was on no floor, then on one, then on none: he never
+  fought and never got by, and the rest queued behind him. `LevelNav.AsideFlight` + `Fighter.Probe`: people pass by it on the
+  floor; a man climbs it only when he's going up after him, the hero when he swipes up at its foot (then holds). A man knocked
+  up onto it comes down it. One starting up no longer turns back for the foot he'd just left.
+- **A swipe up at a ladder, a ledge or a stair's foot climbs, whatever's in his hands** (nobody within 2.6 m): with the katana
+  or the pipe it was always a cut. SWIPE UP: CLIMB shows by a ladder when it's quiet.
+- **Seen in the dark:** the blackout's veil 0.82 to 0.6. A strike's flash was a blank white screen: a pale wash over the play
+  (0.3), 0.7 in a cutscene.
+- Compile check OK. Not run in Unity here.

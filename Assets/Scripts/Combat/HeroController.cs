@@ -877,6 +877,7 @@ namespace ProjectInk
         {
             GestureInput.HeroHolding = state == State.Clinch;
             float dt = Time.deltaTime;
+            UpdateStairUp();
             stateTime += dt;
             V3Always();
             if (Grounded && !OnLedge && !CinematicLock)
@@ -1681,6 +1682,7 @@ namespace ProjectInk
         {
             if (InRampage) { RampageStrike(Facing); return; }
             if (!Grounded) return;
+            if (Contact && TryClimbHere()) return;
             var p = transform.position;
 
             // the tower: a ledge in reach above, climb it (jump, hang by the hands, pull up)
@@ -1973,6 +1975,37 @@ namespace ProjectInk
         }
 
         // ------------------------------------------------------------------ ledge
+
+        // the stair beside the lane he's taking (swiped up at its foot): until he's up it, or walks off from it
+        int stairUp;
+        protected override bool TakingStair => stairUp != 0;
+
+        void UpdateStairUp()
+        {
+            if (stairUp == 0) return;
+            var p = transform.position;
+            if (!LevelNav.AsideFlight(p.x, p.y, out _, out float floor, out int up, 1.4f) || up != stairUp || (AxisDir == -stairUp && p.y < floor + 0.1f)) stairUp = 0;
+        }
+
+        /// <summary>Something to climb right here (a ledge or a ladder, the foot of a stair), and nobody at arm's length: he
+        /// climbs it, whatever's in his hands. With the katana or the pipe a swipe up was always the blade's, and he couldn't.</summary>
+        bool TryClimbHere()
+        {
+            if (!Grounded || !LevelNav.Active || (state != State.Idle && state != State.Traverse)) return false;
+            foreach (var e in Enemy.All)
+                if (e != null && e.Targetable && Mathf.Abs(e.transform.position.x - transform.position.x) < 2.6f && FloorDy(e) < 1f) return false;
+            var p = transform.position;
+            int k = LevelNav.LedgeFor(p, LevelNav.PlatformAt(p), 1.5f);
+            if (k >= 0) { traverse = null; running = false; GoToLedge(k); return true; }
+            if (LevelNav.AsideFlight(p.x, p.y, out _, out float floor, out int up, 1.4f) && p.y < floor + 0.32f && LevelNav.NearFoot(p.x, p.y, 1.4f))
+            {
+                stairUp = up;
+                SetFacing(up);
+                if (WaveDirector.Instance != null) WaveDirector.Instance.ShowBanner("HOLD: UP THE STAIR", 1.2f);
+                return true;
+            }
+            return false;
+        }
 
         int navLedge = -1;      // the tower ledge being run at (-1: the classic hall's ledge)
 
