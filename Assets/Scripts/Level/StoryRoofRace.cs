@@ -1365,6 +1365,32 @@ namespace ProjectInk
             return S;
         }
 
+        RoofGlow roofGlow;
+
+        /// <summary>The storm's pale glow in the rain behind Voss, square to this shot: he's black, and so is the sky over the
+        /// drop. Gone by itself the frame after the last shot that asks for it.</summary>
+        CineCam.Shot Glow(CineCam.Shot s, float behind, float w, float h)
+        {
+            if (voss == null) return s;
+            if (roofGlow == null)
+            {
+                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                Destroy(q.GetComponent<Collider>());
+                q.name = "RoofGlow";
+                var qr = q.GetComponent<Renderer>();
+                qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                qr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = Radial(128, false), color = new Color(0.42f, 0.45f, 0.52f, 0.78f), renderQueue = 2950 };
+                roofGlow = q.AddComponent<RoofGlow>();
+            }
+            var f = (voss.Chest - s.pos).normalized;
+            var t = roofGlow.transform;
+            t.position = voss.Chest + f * behind;
+            t.rotation = Quaternion.LookRotation(f);
+            t.localScale = new Vector3(w, h, 1f);
+            roofGlow.Asked();
+            return s;
+        }
+
         /// <summary>On one knee, aiming; Voss up and back to the broken edge, empty hands; HOLD, RELEASE: his right shoulder.
         /// He spins back, three steps; the third finds nothing past the lip; tipping, his left hand finds its edge.</summary>
         IEnumerator TheShot()
@@ -1389,7 +1415,7 @@ namespace ProjectInk
             {
                 var to = voss.transform.position - rrH; to.y = 0f; to.Normalize();
                 var side = Vector3.Cross(Vector3.up, to);
-                return Static(rrH - to * 1.05f + side * 0.42f + Vector3.up * 1.0f, voss.Chest + Vector3.up * 0.1f, 40f);
+                return Glow(Static(rrH - to * 1.05f + side * 0.42f + Vector3.up * 1.0f, voss.Chest + Vector3.up * 0.1f, 40f), 6f, 16f, 9f);
             };
             float span = 3.3f;
             var vrig = PuppetRig.On(voss.body);
@@ -1424,7 +1450,7 @@ namespace ProjectInk
             Say("VOSS", "Go on. I taught you that too.", 2.8f, vh);
             var toH = rrH - S; toH.y = 0f; toH.Normalize();
             var sideH = Vector3.Cross(Vector3.up, toH);
-            yield return Cut(2.9f, u => Static(vh.position + toH * 1.45f + sideH * 0.35f + Vector3.down * 0.12f, vh.position + Vector3.down * 0.12f, 30f), 0.006f,
+            yield return Cut(2.9f, u => Glow(Static(vh.position + toH * 1.75f + sideH * 0.4f + Vector3.up * 0.02f, vh.position + Vector3.up * 0.12f, 30f), 6f, 16f, 9f), 0.006f,
                 u => TurnTowards(hero, S, 90f));
             // (c) HOLD to aim: along the barrel at him; the sight steadies; RELEASE to fire
             ScBegin(ScAsk.Own, "HOLD TO AIM", M("PRESS AND HOLD  ·  LET GO TO FIRE", "HOLD  E  ·  LET GO TO FIRE"));
@@ -1449,7 +1475,9 @@ namespace ProjectInk
                 var eye = HeroHead();
                 var to = sh - eye; to.y = 0f; to.Normalize();
                 var sd = Vector3.Cross(Vector3.up, to);
-                var c = Static(eye + sd * 0.2f + Vector3.up * 0.02f - to * 0.25f, sh + Vector3.down * 0.15f, Mathf.Lerp(34f, 22f, rrSteady));
+                // beside his head, just ahead of it (behind it, his own head was half the picture, and over Voss); Voss whole
+                // under the words, the glow behind him
+                var c = Glow(Static(eye + sd * 0.24f + Vector3.up * 0.05f + to * 0.12f, sh + Vector3.up * Mathf.Lerp(0.10f, 0.16f, rrSteady), Mathf.Lerp(34f, 27f, rrSteady)), 6f, 16f, 9f);
                 c.pos += Sway(0.02f * (1f - rrSteady) + 0.002f, 1.4f, 7f);
                 Cine(c);
                 yield return null;
@@ -1488,7 +1516,8 @@ namespace ProjectInk
                 gt += Time.deltaTime;
                 if (!eased && gt > 0.28f) { eased = true; SlowTo(0.6f, 0.9f); }
                 if (!hitClip) voss.PuppetPose(Vector3.Lerp(stand, L, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(gt / (hitLen * 0.85f)))));
-                var s = Static(M0 + perp * dH + Vector3.up * 1.0f, M0 + Vector3.up * 0.9f, 38f);
+                // (the glow far back: nearer, it cuts a line across the floor)
+                var s = Glow(Static(M0 + perp * dH + Vector3.up * 1.0f, M0 + Vector3.up * 0.9f, 38f), 15f, 40f, 17f);
                 s.pos += Sway(0.008f, 0.55f, 13f);
                 Cine(s);
                 yield return null;
@@ -1896,5 +1925,19 @@ namespace ProjectInk
                 if (rrSteady >= AimReady) Fill(new Rect(p.x - 2, p.y - 2, 4, 4), red);
             }
         }
+    }
+
+    /// <summary>Shown only while a shot asks for it, every frame.</summary>
+    public class RoofGlow : MonoBehaviour
+    {
+        int asked;
+        Renderer rend;
+        public void Asked()
+        {
+            asked = Time.frameCount;
+            if (rend == null) rend = GetComponent<Renderer>();
+            rend.enabled = true;
+        }
+        void LateUpdate() { if (rend != null && Time.frameCount > asked + 1) rend.enabled = false; }
     }
 }

@@ -3966,3 +3966,10 @@ or katana, men in the way or not, even out of a punch or a swing. Everything tha
 passage's stones, the chandeliers (story and fight mode), the Foreman's crane loads. The roll goes as far as it takes to be
 clear; at a wall or an edge with no way clear he goes out by the other side. A hint shows until he's done it once (3 times
 at most). Otherwise swipes are as they were. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The last roof, THE SHOT: Voss in plain sight
+
+The aiming camera was behind the hero's head: his own head was half the picture, and over Voss; Voss was black on a black sky.
+The camera is beside his head now, Voss whole under the words and the sight on his shoulder; a pale storm glow stands behind
+him in all four shots (`Glow`); the close-up before it no longer cuts his head off. Previewed offline with the real figure and
+set, before and after. Compile check OK. Not run in Unity here.
