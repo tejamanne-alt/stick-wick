@@ -83,7 +83,7 @@ namespace ProjectInk
                 Q("HER|Promise me you'll always come home."),
                 T("PROMISE"), learned: L(2)),
             Card(0, "SIX YEARS AGO", "6 YRS AGO", "\"I'M OUT, VOSS.\"", "Story/Flash/voss_1", 0.4f, 0.45f,
-                N("Their daughter, Maya, was born.",
+                N("Elena was expecting a child.",
                   "He laid his gun on Voss's desk, and walked away from that life."),
                 Q("YOU|I'm out, Voss."),
                 T("V", "PROMISE"), learned: L(2, 3)),
@@ -124,9 +124,9 @@ namespace ProjectInk
                 Q("YOU|If my hand opens it... then I'll open it first."),
                 T("BOOK", "V"), chapter: 1, fin: "TIMBER"),
             Card(2, "CHAPTER 2  ·  9:00 AM", "9 AM", "THE RING", "@open", 0.5f, 0.5f,
-                N("At nine, he opened box 417 himself, and took the book.",
-                  "A ring gave him back his wife, Elena. A passport, his daughter, Maya."),
-                Q("HIS LETTER|They'll come for E. and M. Fourteen Alder Lane. Get them out."),
+                N("At nine, he opened box 417, and took the book.",
+                  "A ring gave him back his wife, Elena. A deed, the way home."),
+                Q("HIS LETTER|If you're reading this, I'm dead. They'll come for E. Get them out."),
                 T("BOOK", "PROMISE"), chapter: 2),
             Card(2, "CHAPTER 2  ·  THE STREET", "", "\"WE GOT THERE FIRST.\"", "Story/Recap/street", 0.32f, 0.55f,
                 N("A clerk phoned V., and Voss's men came for the book.",
@@ -134,7 +134,7 @@ namespace ProjectInk
                 Q("THE DRIVER|We got there first."),
                 T("V", "BOOK"), chapter: 2, fin: "THE LAST FARE"),
             Card(2, "CHAPTER 3  ·  DUSK", "DUSK", "HOME", "Story/Memories/maya_3", 0.42f, 0.4f,
-                N("He got home too late. Elena lay on the kitchen floor; Maya was gone.",
+                N("A photo gave him back his daughter, Maya. Elena lay dead; Maya was gone.",
                   "Behind the family photo was an old one: himself at twenty, beside Voss.",
                   "Maya's walkie-talkie was gone. He kept its twin."),
                 Q("YOU|...I'm home."),
@@ -1260,7 +1260,7 @@ namespace ProjectInk
                     }
                 case "@open":
                     {
-                        // box 417 open, from above: the book, three passports, the ring, the letter
+                        // box 417 open, from above: the book, two passports, the ring, the deed and the letter on it
                         Fill(bg, new Color(0.05f, 0.05f, 0.055f, a));
                         var bx = new Rect(r.x + r.width * 0.22f, r.y + r.height * 0.08f, r.width * 0.7f, r.height * 0.84f);
                         Fill(bx, new Color(0.2f, 0.2f, 0.21f, a));
@@ -1272,9 +1272,9 @@ namespace ProjectInk
                         Fill(new Rect(book.xMax - 4f, book.y + 3f, 3f, book.height - 6f), new Color(0.7f, 0.69f, 0.65f, a));
                         Fill(new Rect(book.x + 5f, book.y, 3f, book.height), new Color(0.12f, 0.12f, 0.13f, a));
                         var m0 = GUI.matrix;
-                        for (int i = 0; i < 3; i++)
+                        for (int i = 0; i < 2; i++)
                         {
-                            var pp = new Rect(inner.x + inner.width * (0.42f + i * 0.07f), inner.y + inner.height * (0.1f + i * 0.04f), inner.width * 0.2f, inner.height * 0.42f);
+                            var pp = new Rect(inner.x + inner.width * (0.42f + i * 0.12f), inner.y + inner.height * (0.1f + i * 0.04f), inner.width * 0.2f, inner.height * 0.42f);
                             GUIUtility.RotateAroundPivot(-8f + i * 7f, (Vector2)GUI.matrix.MultiplyPoint3x4(pp.center));
                             Fill(pp, new Color(0.26f, 0.26f, 0.28f, a));
                             Fill(new Rect(pp.x + 3, pp.y + 3, pp.width - 6, pp.height - 6), new Color(0.32f, 0.32f, 0.34f, a));
@@ -1287,12 +1287,21 @@ namespace ProjectInk
                         }
                         rcCap.alignment = TextAnchor.MiddleLeft;
                         var env = new Rect(inner.x + inner.width * 0.45f, inner.y + inner.height * 0.6f, inner.width * 0.34f, inner.height * 0.3f);
+                        var deed = new Rect(env.x + env.width * 0.32f, env.y - env.height * 0.16f, env.width * 1.12f, env.height * 1.3f);
+                        GUIUtility.RotateAroundPivot(-5f, (Vector2)GUI.matrix.MultiplyPoint3x4(deed.center));
+                        Fill(deed, new Color(0.68f, 0.67f, 0.62f, a));
+                        rcCap.alignment = TextAnchor.UpperRight;
+                        rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(deed.height * 0.09f));
+                        rcCap.normal.textColor = new Color(0.15f, 0.15f, 0.16f, a);
+                        GUI.Label(new Rect(deed.x, deed.y + deed.height * 0.03f, deed.width * 0.95f, deed.height * 0.16f), "14 ALDER LANE", rcCap);
+                        rcCap.alignment = TextAnchor.MiddleLeft;
+                        GUI.matrix = m0;
                         GUIUtility.RotateAroundPivot(4f, (Vector2)GUI.matrix.MultiplyPoint3x4(env.center));
                         Fill(env, new Color(0.86f, 0.85f, 0.8f, a));
                         Fill(new Rect(env.x, env.y + env.height * 0.42f, env.width, 1.5f), new Color(0.65f, 0.64f, 0.6f, a));
                         st.fontSize = Mathf.Max(6, Mathf.RoundToInt(env.height * 0.2f));
                         st.normal.textColor = new Color(0.1f, 0.1f, 0.13f, a);
-                        GUI.Label(new Rect(env.x + env.width * 0.1f, env.y + env.height * 0.5f, env.width * 0.8f, env.height * 0.4f), "— to me", st);
+                        GUI.Label(new Rect(env.x + env.width * 0.1f, env.y + env.height * 0.5f, env.width * 0.8f, env.height * 0.4f), "to my lawyer", st);
                         GUI.matrix = m0;
                         if (ring != null)
                         {

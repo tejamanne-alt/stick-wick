@@ -66,6 +66,10 @@ namespace ProjectInk
             yield return RealWait(2.0f);
             Say("YOU", "You raised me.", 2.0f);
             yield return RealWait(2.2f);
+            Say("YOU", "And I walked out. Six years ago...", 2.6f);
+            yield return RealWait(2.8f);
+            Say("YOU", "...For her.", 2.0f);                                      // (Maya is six: the last line of the letter's "them")
+            yield return RealWait(2.4f);
             Say("YOU", "And the boy behind you... who's he?", 2.6f);
             yield return RealWait(2.8f);
             vPhotoAt = -1f;

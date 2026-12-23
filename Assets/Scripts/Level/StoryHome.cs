@@ -36,6 +36,8 @@ namespace ProjectInk
         static readonly int[] HomeCaps = { 3, 3, 3, 3 };
         static readonly float[] MayaDur = { 2.8f, 2.6f, 2.6f, 2.6f, 2.6f, 3.4f };
         const float MayaSeconds = 16.6f;
+        /// <summary>When Elena's words come up on the photo: after he has seen there's a girl in it.</summary>
+        const float PhotoWordsAt = 6.0f;
 
         int hRoom = -1, hQueued;
         bool hReady, hClear, hRoomsDone, hClimbing;
@@ -289,7 +291,7 @@ namespace ProjectInk
                 hero.CinePuppet();
                 if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
                 yield return Move(4.2f, u => CineCam.OverheadRotation(new Vector3(-2.2f, 0f, 0.15f), u, 3.4f, -8f, 26f, 48f),
-                    u => { if (u > 0.3f && u - StoryDt / 4.2f <= 0.3f) Say("YOU", "...Three.", 2.2f); });
+                    u => { if (u > 0.3f && u - StoryDt / 4.2f <= 0.3f) Say("YOU", "One, two, three... A child's game.", 2.6f); });
 
                 // ------------------------------------------------ H4 the door, ajar: a slow dolly in on it
                 hero.CinePose(new Vector3(-1.4f, PorchTop, 0f));             // on the porch's top step, not sunk into it
@@ -319,11 +321,15 @@ namespace ProjectInk
                 yield return WaitTap("THE DESK", Application.isMobilePlatform ? "TAP" : "TAP  /  CLICK", () => Cine(CineCam.DollyIn(desk, new Vector3(0.2f, -0.35f, 1f), 1f, 3.6f, 1.9f, 38f)));
                 photoAt = Time.unscaledTime;
                 Sound.Play(Sfx.MusicNote, 0.8f);
-                yield return RealWait(4.2f);
-                Say("YOU", "Elena... and Maya.", 2.6f);
-                yield return RealWait(2.8f);
-                yield return PhotoOfV();
-                // ------------------------------------------------ H6 the memory: Maya
+                yield return RealWait(1.8f);
+                Say("YOU", "Elena.", 1.8f);
+                yield return RealWait(2.2f);
+                Say("YOU", "...And a little girl.", 2.4f);
+                yield return RealWait(PhotoWordsAt - 4.0f + 0.8f);                         // Elena's words on it come up
+                Sound.Play(Sfx.Heartbeat, 0.6f);
+                Say("YOU", "\"Maya. Six today.\"", 2.4f);
+                yield return RealWait(2.6f);
+                // ------------------------------------------------ H6 the memory: Maya (he learns here that he has a daughter)
                 mayaAt = Time.unscaledTime;
                 Sound.Play(Sfx.MemoryMaya, 0.9f);
                 float mt = 0f;
@@ -331,11 +337,27 @@ namespace ProjectInk
                 while (mt < MayaSeconds)
                 {
                     mt += StoryDt;
+                    if (mt > 1.2f) photoAt = -1f;                                         // (the memory covers it by now)
                     if (!l1 && mt > 0.6f) { l1 = true; Say("HER", "She has your frown.", 2.0f); }
                     if (!l2 && mt > MayaSeconds - 2.8f) { l2 = true; Say("MAYA", "Papa! Look!", 2.2f); }
                     yield return null;
                 }
                 mayaAt = -1f;
+                photoAt = -1f;
+                System.Action onHim = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.6f, 0.05f, -1.1f), HeroHead(), 30f));
+                yield return Hold(0.8f, onHim);
+                Say("YOU", "...Maya.", 2.0f);
+                yield return Hold(2.2f, onHim);
+                Say("YOU", "I have a daughter.", 2.4f);
+                Sound.Play(Sfx.Heartbeat, 0.7f);
+                yield return Hold(2.8f, onHim);
+                Say("YOU", "\"Get them out.\" ...Them.", 2.8f);                            // his letter, in the bank
+                yield return Hold(3.0f, onHim);
+                // the photo again, and what is behind it
+                System.Action onDesk = () => Cine(CineCam.DollyIn(desk, new Vector3(0.2f, -0.35f, 1f), 1f, 3.6f, 1.9f, 38f));
+                photoAt = Time.unscaledTime - PhotoWordsAt - 1f;
+                yield return Hold(1.0f, onDesk);
+                yield return PhotoOfV();
                 yield return RealWait(0.6f);
             }
             if (from <= 2)
@@ -944,7 +966,7 @@ namespace ProjectInk
                 GUI.color = o;
             }
             var style = new GUIStyle(sub) { font = markerFont != null ? markerFont : sub.font, fontSize = Mathf.RoundToInt(ph * 0.075f), alignment = TextAnchor.MiddleCenter };
-            style.normal.textColor = new Color(0.12f, 0.12f, 0.14f, a * Mathf.Clamp01((t - 1.4f) / 0.8f));
+            style.normal.textColor = new Color(0.12f, 0.12f, 0.14f, a * Mathf.Clamp01((t - PhotoWordsAt) / 0.8f));
             GUI.Label(new Rect(r.x, r.yMax + 2, r.width, 30), "Maya, 6 today.  Our whole world.  — E.", style);
             GUI.matrix = m0;
         }

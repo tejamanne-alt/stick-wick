@@ -8,9 +8,10 @@ namespace ProjectInk
     /// the key's mark is carved over MERIDIAN TRUST's doors. He walks in (you walk him), slides the
     /// key under the glass; the clerk's screen flags the box; Harrow takes him down through the gate
     /// and the round door; two keys turn; box 417. While he is alone, upstairs the clerk makes a
-    /// call. In the box (you open it): three passports with three names and one face, a ring (his
-    /// wedding comes back, and her: Elena), an envelope in her hand with cash and an address. He
-    /// walks out into the white morning, and across the road a black car's door opens.</summary>
+    /// call. In the box (you open it): two passports (him and a woman), a ring (his
+    /// wedding comes back, and her: Elena), the book, a letter he wrote to his lawyer for after his death ("Get them
+    /// out." Them?), and the deed to a house: the number comes back over its door, and he knows it's home. (That he has
+    /// a daughter is kept for chapter 3.) He walks out into the white morning, and across the road a black car's door opens.</summary>
     public partial class StoryIntro
     {
         int chapter = 1;
@@ -78,7 +79,7 @@ namespace ProjectInk
         float tapAt = -1f;
         string walkTitle;
         float walkAlpha;
-        int bankUi;                        // 0 none, 1 the clerk's screen, 2 the passports, 3 the ring, 4 the memory, 5 the envelope, 6 the title
+        int bankUi;                        // 0 none, 1 the clerk's screen, 2 the passports, 3 the ring, 4 the memory, 5 the letter, 6 the title, 7 the book, 8 the deed, 9 the house
         float bankUiAt;
         string titleBig, titleSmall;
         Texture2D[] memories;
@@ -520,13 +521,13 @@ namespace ProjectInk
             }
             yield return Hold(1.0f, boxShot);
 
-            // ------------------------------------------------------------ B14 the passports: three names, one face
+            // ------------------------------------------------------------ B14 the passports: him, and a woman
             bankUi = 2; bankUiAt = Time.unscaledTime;
             Sound.Play(Sfx.Cloth, 0.5f, null, 1.4f);
             yield return Hold(1.8f, boxShot);
-            Say("YOU", "Three passports. New names, all of them...", 2.4f);
+            Say("YOU", "Two passports. New names, both of them...", 2.4f);
             yield return Hold(2.5f, boxShot);
-            Say("YOU", "Me... a woman... and a baby.", 2.6f);
+            Say("YOU", "Me... and a woman.", 2.6f);
             yield return Hold(2.8f, boxShot);
             Say("YOU", "I was getting someone out.", 2.2f);
             yield return Hold(2.4f, boxShot);
@@ -569,16 +570,14 @@ namespace ProjectInk
             Sound.Play(Sfx.Breath, 0.6f, null, 0.9f);
             Say("YOU", "...Elena.", 2.6f);
             yield return Hold(2.8f, () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), 28f));
-            // the passports again: her face; and the child's
+            // the passports again: her face
             bankUi = 2; bankUiAt = Time.unscaledTime - 2f;
             Sound.Play(Sfx.Cloth, 0.4f, null, 1.3f);
-            Say("YOU", "It's her. Elena.", 2.0f);
-            yield return Hold(2.2f, boxShot);
-            passportFocus = 2;
+            passportFocus = 1;
             Sound.Play(Sfx.MusicNote, 0.5f);
-            Say("YOU", "And the baby... \"Maya.\"", 2.4f);
-            yield return Hold(2.6f, boxShot);
-            Say("YOU", "...I have a daughter.", 2.4f);
+            Say("YOU", "It's her.", 2.0f);
+            yield return Hold(2.4f, boxShot);
+            Say("YOU", "...I have a wife.", 2.4f);
             Sound.Play(Sfx.Heartbeat, 0.6f);
             yield return Hold(2.8f, () => EndShot(HeadC() + new Vector3(0.3f, 0.0f, -0.7f), HeadC(), 27f));
             bankUi = 0; passportFocus = -1;
@@ -617,28 +616,52 @@ namespace ProjectInk
                 EndShot(hp + new Vector3(0.1f, 0.15f, -0.55f), hp, 24f);
             });
 
-            // ------------------------------------------------------------ B19 play: the envelope; an address in her hand
+            // ------------------------------------------------------------ B19 play: the letter, written to be read once he was dead
+            System.Func<float, System.Action> onHim = fov => () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), fov);
             yield return WaitTap("THE LETTER", "TAP", boxShot);
             Sound.Play(Sfx.Cloth, 0.7f, null, 1.5f);
             bankUi = 5; bankUiAt = Time.unscaledTime;
-            yield return Hold(2.4f, boxShot);
-            Say("YOU", "A letter. From me... to me.", 2.4f);
-            yield return Hold(2.6f, boxShot);
-            Say("YOU", "\"If you're reading this, it went wrong.\"", 2.6f);
+            yield return Hold(1.6f, boxShot);
+            Say("YOU", "My handwriting. But it isn't to me.", 2.6f);
             yield return Hold(2.8f, boxShot);
-            // (why he wrote home its own address: he knew how they work)
-            Say("YOU", "\"They hit hard. If they've knocked it out of you, start here.\"", 3.6f);
-            yield return Hold(3.8f, boxShot);
-            Say("YOU", "\"They'll come for E. and M.\"", 2.4f);
-            yield return Hold(2.6f, boxShot);
-            Say("YOU", "\"Fourteen Alder Lane. Get them out.\"", 2.8f);
-            Sound.Play(Sfx.Heartbeat, 0.8f);
+            Say("YOU", "\"If you're reading this, I'm dead.\"", 2.8f);
+            Sound.Play(Sfx.Drone, 0.35f);
             yield return Hold(3.0f, boxShot);
-            Say("YOU", "...Elena. Maya.", 2.2f);
-            yield return Hold(2.4f, () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), 28f));
-            Say("YOU", "Home.", 1.8f);
-            yield return Hold(2.2f, boxShot);
+            Say("YOU", "\"Give the book to the police.\"", 2.4f);
+            yield return Hold(2.6f, boxShot);
+            Say("YOU", "\"They'll come for E. Get them out.\"", 2.8f);
+            yield return Hold(3.0f, boxShot);
             bankUi = 0;
+            Sound.Play(Sfx.Heartbeat, 0.8f);
+            Say("YOU", "Get... \"them\"?", 2.0f);
+            yield return Hold(2.4f, onHim(28f));
+            Say("YOU", "Who else is there?", 2.2f);
+            yield return Hold(2.6f, onHim(27f));
+
+            // ------------------------------------------------------------ B19b play: the paper under it: the deed to a house
+            yield return WaitTap("THE LAST PAPER", "TAP", boxShot);
+            Sound.Play(Sfx.Cloth, 0.7f, null, 1.2f);
+            bankUi = 8; bankUiAt = Time.unscaledTime;
+            yield return Hold(1.8f, boxShot);
+            Say("YOU", "A deed. To a house.", 2.2f);
+            yield return Hold(2.4f, boxShot);
+            Say("YOU", "Two names signed it. Mine... and hers.", 2.8f);
+            yield return Hold(3.0f, boxShot);
+            Say("YOU", "\"Fourteen, Alder Lane.\"", 2.4f);
+            yield return Hold(2.4f, boxShot);
+            // the day they moved in, once more: and this time, the number over the door
+            Sound.Play(Sfx.FlashCut, 0.7f);
+            Sound.Play(Sfx.Tinnitus, 0.25f);
+            bankUi = 9; bankUiAt = Time.unscaledTime;
+            yield return Hold(0.9f, boxShot);
+            Say("HER", "Welcome home.", 2.0f);
+            yield return Hold(HouseSeconds - 0.9f, boxShot);
+            bankUi = 0;
+            Sound.Play(Sfx.FlashCut, 0.5f);
+            Sound.Play(Sfx.Breath, 0.6f, null, 0.9f);
+            yield return Hold(0.7f, onHim(28f));
+            Say("YOU", "...Home.", 2.0f);
+            yield return Hold(2.4f, onHim(27f));
             Sound.Play(Sfx.Cloth, 0.6f);
 
             }
@@ -789,7 +812,7 @@ namespace ProjectInk
                 g.GetComponent<Renderer>().material = new Material(unlit) { color = c };
                 return g.transform;
             }
-            // box 417: a long steel box with a hinged lid; inside, three passports, a velvet pouch, an envelope
+            // box 417: a long steel box with a hinged lid; inside, two passports, a velvet pouch, the letter, the deed under it
             depositBox = new GameObject("Box417").transform;
             depositBox.position = Box417 + new Vector3(0f, 0f, 0.33f);        // in the wall, its face flush with the others
             var steel = new Color(0.32f, 0.33f, 0.34f);
@@ -803,9 +826,10 @@ namespace ProjectInk
             hinge.localPosition = new Vector3(0f, 0.12f, 0.3f);
             boxLid = hinge;
             Part(hinge, "Lid", new Vector3(0f, 0.01f, -0.31f), new Vector3(0.47f, 0.02f, 0.63f), steel * 1.15f);
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 2; i++)
                 Part(depositBox, "Passport", new Vector3(-0.1f + i * 0.015f, -0.1f + i * 0.008f, 0.12f), new Vector3(0.09f, 0.006f, 0.13f), new Color(0.07f + i * 0.02f, 0.07f, 0.075f));
             pouch = Part(depositBox, "Pouch", new Vector3(0.1f, -0.08f, 0.1f), new Vector3(0.09f, 0.05f, 0.11f), new Color(0.04f, 0.04f, 0.045f));
+            Part(depositBox, "Deed", new Vector3(0.02f, -0.108f, -0.13f), new Vector3(0.34f, 0.004f, 0.24f), new Color(0.7f, 0.69f, 0.65f));
             Part(depositBox, "Envelope", new Vector3(0f, -0.105f, -0.12f), new Vector3(0.3f, 0.01f, 0.18f), new Color(0.82f, 0.81f, 0.78f));
             // the two keys in box 417's door (the bank's guard key, his key), shown when they go in
             Transform Key(string n, Vector3 at)
@@ -1020,6 +1044,8 @@ namespace ProjectInk
                 case 4: MemoryGUI(w, h, t); break;
                 case 5: EnvelopeGUI(w, h, t); break;
                 case 7: BookGUI(w, h, t); break;
+                case 8: DeedGUI(w, h, t); break;
+                case 9: HouseGUI(w, h, t); break;
             }
             PalmGUI(w, h);
             PromptsGUI(w, h);
@@ -1088,18 +1114,18 @@ namespace ProjectInk
             GUI.Label(flag, Spaced("FLAG") + "  :  " + Spaced("NOTIFY ON ACCESS"), cap);
         }
 
-        /// <summary>B14: three passports, three names, the same grainy face.</summary>
+        /// <summary>B14: two passports, his and a woman's, in new names (hers isn't her own: "E." is the ring's to tell).</summary>
         void PassportsGUI(float w, float h, float t)
         {
             float bh = barsPx * (h / 720f);
             float ph = Mathf.Min(h - bh * 2f - 70f, 330f), pw = ph * 0.72f;
-            string[] names = { "DANIEL REYES", "ELENA REYES", "MAYA REYES" };
-            string[] lands = { "CANADA", "CANADA", "CANADA" };
-            for (int i = 0; i < 3; i++)
+            string[] names = { "DANIEL REYES", "ANNA REYES" };
+            string[] lands = { "CANADA", "CANADA" };
+            for (int i = 0; i < 2; i++)
             {
                 float a = Mathf.Clamp01((t - i * 0.5f) / 0.35f);
                 if (a <= 0f) continue;
-                float x = w * 0.5f + (i - 1) * (pw + 24f) - pw * 0.5f;
+                float x = w * 0.5f + (i - 0.5f) * (pw + 30f) - pw * 0.5f;
                 var r = new Rect(x, (h - ph) * 0.5f + (1f - a) * 30f, pw, ph);
                 if (passportFocus >= 0 && passportFocus != i) a *= 0.35f;
                 Fill(new Rect(r.x - 4, r.y - 4, r.width + 8, r.height + 8), new Color(0.05f, 0.05f, 0.055f, a));
@@ -1113,7 +1139,7 @@ namespace ProjectInk
                 var photo = new Rect(r.x + pw * 0.2f, r.y + 12 * u, pw * 0.6f, pw * 0.6f * 1.22f);
                 var face = i == 0 ? Portrait() : PassportFace(i);
                 if (i == 0 || face == null) GUI.DrawTexture(photo, i == 0 || face == null ? Portrait() : face);
-                else GUI.DrawTextureWithTexCoords(photo, face, i == 1 ? new Rect(0.38f, 0.3f, 0.24f, 0.5f) : new Rect(0.4f, 0.12f, 0.22f, 0.48f));
+                else GUI.DrawTextureWithTexCoords(photo, face, new Rect(0.49f, 0.265f, 0.155f, 0.336f));
                 GUI.color = o;
                 cap.fontSize = Mathf.RoundToInt(5.2f * u);
                 cap.normal.textColor = new Color(0.08f, 0.08f, 0.09f, a);
@@ -1177,7 +1203,7 @@ namespace ProjectInk
             if (vig != null) { var o = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.6f * a); GUI.DrawTexture(new Rect(-w * 0.05f, -h * 0.05f, w * 1.1f, h * 1.1f), vig); GUI.color = o; }
         }
 
-        /// <summary>B19: the envelope: banded notes, and on its face, in her hand, the way home.</summary>
+        /// <summary>B19: the letter, in his own hand, to his lawyer, to be read once he's dead; the cash behind it.</summary>
         void EnvelopeGUI(float w, float h, float t)
         {
             float a = Mathf.Clamp01(t / 0.45f);
@@ -1203,12 +1229,121 @@ namespace ProjectInk
                 style.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a * Mathf.Clamp01((t - at) / 0.8f));
                 GUI.Label(new Rect(r.x, r.y + eh * (mid - 0.1f), ew, eh * 0.2f), words, style);
             }
-            Line("If you're reading this, it went wrong.", 0.12f, 0.075f, 0.5f);
-            Line("They hit hard.", 0.26f, 0.07f, 1.3f);
-            Line("If they've knocked it out of you, start here.", 0.36f, 0.07f, 1.7f);
-            Line("They'll come for E. and M.", 0.51f, 0.075f, 2.6f);
-            Line("14 ALDER LANE", 0.69f, 0.13f, 3.4f);
-            Line("Get them out.", 0.87f, 0.095f, 4.2f);
+            Line("TO MY LAWYER", 0.13f, 0.075f, 0.4f);
+            Line("If you're reading this, I'm dead.", 0.32f, 0.085f, 1.2f);
+            Line("Give the book to the police.", 0.48f, 0.085f, 2.2f);
+            Line("They'll come for E.", 0.64f, 0.085f, 3.2f);
+            Line("Get them out.", 0.84f, 0.125f, 4.2f);
+        }
+
+        /// <summary>B19b: the deed to the house: a legal paper, its address, the registry's stamp, and two names signed at
+        /// the foot of it, hers and his.</summary>
+        void DeedGUI(float w, float h, float t)
+        {
+            float a = Mathf.Clamp01(t / 0.45f);
+            float bh = barsPx * (h / 720f);
+            float ph = Mathf.Min(h - bh * 2f - 60f, 370f), pw = ph * 1.32f;
+            var r = new Rect((w - pw) * 0.5f, (h - ph) * 0.5f - 6f + (1f - a) * 24f, pw, ph);
+            var ink = new Color(0.1f, 0.1f, 0.12f, a);
+            Fill(new Rect(r.x + 6, r.y + 8, r.width, r.height), new Color(0f, 0f, 0f, 0.5f * a));
+            Fill(r, new Color(0.84f, 0.83f, 0.78f, a));
+            // a double rule round it, and the folds it has lain in for years
+            var b1 = new Rect(r.x + pw * 0.025f, r.y + pw * 0.025f, pw * 0.95f, ph - pw * 0.05f);
+            Border(b1, 2f, new Color(0.25f, 0.25f, 0.26f, a));
+            Border(new Rect(b1.x + 5, b1.y + 5, b1.width - 10, b1.height - 10), 1f, new Color(0.25f, 0.25f, 0.26f, 0.7f * a));
+            for (int i = 1; i < 3; i++)
+            {
+                Fill(new Rect(r.x, r.y + ph * i / 3f, pw, 1.5f), new Color(0f, 0f, 0f, 0.16f * a));
+                Fill(new Rect(r.x, r.y + ph * i / 3f + 1.5f, pw, 1.5f), new Color(1f, 1f, 1f, 0.3f * a));
+            }
+            // its heading and its lines of small print
+            int capWas = cap.fontSize, bigWas = big.fontSize;
+            big.fontSize = Mathf.RoundToInt(ph * 0.1f);
+            big.normal.textColor = ink;
+            GUI.Label(new Rect(r.x, r.y + ph * 0.055f, pw, ph * 0.13f), Spaced("DEED OF PROPERTY"), big);
+            for (int i = 0; i < 3; i++)
+                Fill(new Rect(r.x + pw * 0.12f, r.y + ph * (0.215f + i * 0.04f), pw * (i == 2 ? 0.5f : 0.76f), 2f), new Color(0f, 0f, 0f, 0.28f * a));
+            cap.fontSize = Mathf.RoundToInt(ph * 0.042f);
+            cap.normal.textColor = new Color(0.3f, 0.3f, 0.31f, a);
+            GUI.Label(new Rect(r.x, r.y + ph * 0.345f, pw, ph * 0.06f), Spaced("THE HOUSE KNOWN AS"), cap);
+            big.fontSize = Mathf.RoundToInt(ph * 0.165f);
+            GUI.Label(new Rect(r.x, r.y + ph * 0.39f, pw, ph * 0.2f), "14 ALDER LANE", big);
+            for (int i = 0; i < 2; i++)
+                Fill(new Rect(r.x + pw * 0.12f, r.y + ph * (0.625f + i * 0.04f), pw * (i == 1 ? 0.44f : 0.76f), 2f), new Color(0f, 0f, 0f, 0.28f * a));
+            // the registry's stamp
+            var sc = new Vector2(r.x + pw * 0.5f, r.y + ph * 0.8f);
+            float sr = ph * 0.105f;
+            var m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(-12f, (Vector2)GUI.matrix.MultiplyPoint3x4(sc));
+            DrawRing(sc, sr, new Color(0.3f, 0.3f, 0.33f, 0.75f * a));
+            cap.fontSize = Mathf.RoundToInt(ph * 0.032f);
+            cap.normal.textColor = new Color(0.3f, 0.3f, 0.33f, 0.8f * a);
+            GUI.Label(new Rect(sc.x - sr * 1.5f, sc.y - ph * 0.03f, sr * 3f, ph * 0.06f), "REGISTERED", cap);
+            GUI.matrix = m0;
+            // signed: her name, and his, a scrawl nobody could read
+            if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
+            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, fontSize = Mathf.RoundToInt(ph * 0.085f), alignment = TextAnchor.LowerCenter, wordWrap = false };
+            var pen = new Color(0.08f, 0.08f, 0.12f, a);
+            style.normal.textColor = pen;
+            float sy = r.y + ph * 0.86f, sw = pw * 0.24f;
+            GUI.Label(new Rect(r.x + pw * 0.66f, sy - ph * 0.14f, sw, ph * 0.14f), "Elena", style);
+            var sx = r.x + pw * 0.115f;
+            for (int i = 0; i < Scrawl.Length - 1; i++)
+                Stroke(new Vector2(sx + Scrawl[i].x * sw * 0.8f, sy - Scrawl[i].y * ph * 0.1f), new Vector2(sx + Scrawl[i + 1].x * sw * 0.8f, sy - Scrawl[i + 1].y * ph * 0.1f), ph * 0.009f, pen);
+            Fill(new Rect(r.x + pw * 0.09f, sy, sw, 1.5f), new Color(0f, 0f, 0f, 0.5f * a));
+            Fill(new Rect(r.x + pw * 0.66f, sy, sw, 1.5f), new Color(0f, 0f, 0f, 0.5f * a));
+            cap.fontSize = capWas; big.fontSize = bigWas;
+        }
+
+        static readonly Vector2[] Scrawl =
+        {
+            new Vector2(0f, 0.2f), new Vector2(0.1f, 0.95f), new Vector2(0.16f, 0.15f), new Vector2(0.27f, 0.6f), new Vector2(0.33f, 0.2f),
+            new Vector2(0.44f, 0.5f), new Vector2(0.5f, 0.22f), new Vector2(0.62f, 0.42f), new Vector2(0.7f, 0.25f), new Vector2(1f, 0.55f),
+        };
+
+        static void Border(Rect r, float th, Color c)
+        {
+            Fill(new Rect(r.x, r.y, r.width, th), c);
+            Fill(new Rect(r.x, r.yMax - th, r.width, th), c);
+            Fill(new Rect(r.x, r.y, th, r.height), c);
+            Fill(new Rect(r.xMax - th, r.y, th, r.height), c);
+        }
+
+        /// <summary>A pen stroke from a to b, its ends a little over so the next one joins it.</summary>
+        static void Stroke(Vector2 a, Vector2 b, float th, Color c)
+        {
+            var d = b - a;
+            var m0 = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, (Vector2)GUI.matrix.MultiplyPoint3x4(a));
+            Fill(new Rect(a.x - th * 0.4f, a.y - th * 0.5f, d.magnitude + th * 0.8f, th), c);
+            GUI.matrix = m0;
+        }
+
+        const float HouseSeconds = 4.4f;
+
+        /// <summary>The day they moved in, come back (the memory's fifth still): the view goes to the door and her face under it, and the number on
+        /// its plate, blank the first time he remembered it, comes up: 14.</summary>
+        void HouseGUI(float w, float h, float t)
+        {
+            var tex = PassportFace(1);                                    // (the same still her passport's face is cut from)
+            Fill(new Rect(0, 0, w, h), Color.black);
+            if (tex == null) return;
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 3.2f)), zoom = Mathf.Lerp(1.05f, 1.8f, u);
+            float iw = w * zoom, ih = iw * 9f / 16f;
+            if (ih < h * zoom) { ih = h * zoom; iw = ih * 16f / 9f; }
+            // the plate over the door, on the picture; the view slides so it comes to the middle, never past the picture's edge
+            var plate = new Rect(0.6325f, 0.215f, 0.062f, 0.055f);
+            float x = Mathf.Clamp(w * 0.5f - Mathf.Lerp(0.5f, plate.center.x - 0.05f, u) * iw, w - iw, 0f);
+            float y = Mathf.Clamp(h * 0.5f - Mathf.Lerp(0.5f, plate.center.y + 0.14f, u) * ih, h - ih, 0f);
+            GUI.DrawTexture(new Rect(x, y, iw, ih), tex);
+            int bigWas = big.fontSize;
+            big.fontSize = Mathf.RoundToInt(ih * plate.height * 0.95f);
+            big.normal.textColor = new Color(0.1f, 0.1f, 0.11f, Mathf.Clamp01((t - 1.3f) / 0.9f));
+            float grow = ih * 0.03f;                                      // (the label's own box a little over the plate: nothing clipped)
+            GUI.Label(new Rect(x + plate.x * iw - grow, y + plate.y * ih - grow, plate.width * iw + grow * 2f, plate.height * ih + grow * 2f), "14", big);
+            big.fontSize = bigWas;
+            if (vig != null) { var o = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.6f); GUI.DrawTexture(new Rect(-w * 0.05f, -h * 0.05f, w * 1.1f, h * 1.1f), vig); GUI.color = o; }
+            Fill(new Rect(0, 0, w, h), new Color(1f, 1f, 1f, 0.8f * Mathf.Clamp01(1f - t / 0.3f)));        // in on a white flash
         }
     
         // ---------------------------------------------------------------- story v2: the palm, the faces, the book
@@ -1221,9 +1356,8 @@ namespace ProjectInk
         {
             if (passportFaces == null)
             {
-                passportFaces = new Texture2D[3];
+                passportFaces = new Texture2D[2];
                 passportFaces[1] = Resources.Load<Texture2D>("Story/Memories/wed_5");
-                passportFaces[2] = Resources.Load<Texture2D>("Story/Memories/maya_2");
             }
             return passportFaces[i];
         }

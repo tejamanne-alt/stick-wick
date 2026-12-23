@@ -3722,3 +3722,17 @@ The beam is about twice as strong, its light on the ground about two and a half 
 A player could ask why he wrote himself his own address. The letter now says: "They hit hard. If they've knocked it out
 of you, start here." He speaks it, and it's on the paper (six lines, laid out again to fit). Compile check OK. Not run in
 Unity here.
+
+## 2026-12-23: One reveal a chapter: him, his wife, his daughter
+
+The bank gave Maya away (her passport, "E. and M."), so chapter 3 had nothing left to tell. And he had written his own
+address to himself, which nobody believed.
+- **The bank** gives him Elena and a home, no more. Two passports (hers no longer shows her real name before the ring asks
+  who E. is; her photo is cut to her face, it used to miss it). The letter is to his **lawyer**, to be read once he's
+  dead: "Get them out." "Them? Who else is there?" The address is on the **deed** to the house (new screen), and the
+  moving-day memory comes back with the number on the door's plate, blank until now: 14.
+- **Home** gives him Maya by clues: the chalk game, the small raincoat, the photo ("...And a little girl."), Elena's words
+  on it, the memory, "I have a daughter." "...Them." The photo with Voss now comes after, and he understands why he left
+  him six years ago: she was on the way. The kitchen follows.
+- The recap's cards match, with the same number of words, so its music still fits.
+- Story docs and the checkpoint list updated. Compile check OK. Not run in Unity here.

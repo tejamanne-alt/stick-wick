@@ -219,7 +219,7 @@ namespace ProjectInk
             ("CHAPTER 2  ·  THE BANK", "Start  ·  the street", () => Ch2(0)),
             ("CHAPTER 2  ·  THE BANK", "At the counter", () => Ch2(1)),
             ("CHAPTER 2  ·  THE BANK", "The vault  ·  the standing instruction, the palm", () => Ch2(2)),
-            ("CHAPTER 2  ·  THE BANK", "The box  ·  passports, ring, the book, the letter", () => Ch2(3)),
+            ("CHAPTER 2  ·  THE BANK", "The box  ·  passports, ring, the book, the letter, the deed", () => Ch2(3)),
             ("CHAPTER 2  ·  THE BANK", "Walk out  ·  \"Yes, Mr. V\"", () => Ch2(4)),
             ("CHAPTER 2  ·  THE STREET", "\"The book. Hand it over.\"", () => Street(0)),
             ("CHAPTER 2  ·  THE STREET", "The market street", () => Street(1)),

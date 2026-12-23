@@ -28,10 +28,10 @@ This replaces `story_arc.md` as the source of truth. The sets, fights and bosses
 
 - **His past:** for fifteen years he was the best of VOSS's men. Voss took him in off the street at nineteen and taught him everything: to fight, to wait, to kill.
 - **His insurance:** he kept a record of every job Voss ever gave him: names, dates, payments, in Voss's own hand on the orders. This is **THE BOOK**. It is enough to bury Voss, and him with it.
-- **The family:** he met Elena, and Maya was born. Six years ago he told Voss: **"I'm out, Voss."**
+- **The family:** he met Elena. Six years ago, when she was expecting Maya, he told Voss: **"I'm out, Voss."**
 - **The deal (the dead-man's switch):** he left the book in **box 417 at Meridian Trust**.
   - Only his living palm opens it: the scanner checks for a pulse.
-  - The box carries a standing instruction: if he dies, his lawyer takes the box, and the book goes to the police.
+  - The box carries a standing instruction: if he dies, his lawyer takes the box (his letter in it is to the lawyer), and the book goes to the police.
   - So Voss can't kill him without burying himself. That deal kept them all alive for six years.
 - **Voss's son:** VOSS has a real son, **SILAS**, raised in the hero's shadow ("He'd have done it cleaner"). The hero trained him. Silas is THE CLEANER.
 - **The trigger (why now):** a detective, **HARROW** of Organised Crime, has been closing in on Voss. He has found out the hero exists and has twice come to the house. Elena wanted him to call Harrow back. Voss fears the hero will trade the book for immunity, so he strikes first.
@@ -53,8 +53,8 @@ This replaces `story_arc.md` as the source of truth. The sets, fights and bosses
 | Ch | He learns | He now asks |
 |---|---|---|
 | 1 | I'm a killer. They need me alive for box 417. | What's in the box? |
-| 2 | I have a wife and a daughter. The box holds a book of my crimes, and someone wants it badly. | Where are they? |
-| 3 | Elena is dead, killed by Silas, Voss's son, against Voss's order. Maya was taken. V raised me. | Where is Maya? |
+| 2 | I have a wife, Elena, and a home. The box holds a book of my crimes, and someone wants it badly. | Get *them* out: who else is there? |
+| 3 | I have a daughter, Maya. Elena is dead, killed by Silas, Voss's son, against Voss's order. Maya was taken. V raised me. | Where is Maya? |
 | 4 | Maya is alive and talking to me. She's at Kessel Hill. The boss is Voss. | Can I get her back? |
 | 5 | (the road) Who his daughter is: brave, funny, his. | Will I be the father she needs? |
 | 6 | Everything. Voss did it to make me come back. | What am I now? |
@@ -146,11 +146,12 @@ Morning, no rain. Keep the set, the street fights and the Driver.
 |---|---|---|---|
 | 2.1 | (as built) the key's mark matched to the stone above the doors | **YOU:** "Nine o'clock. They'll be here at nine." He checks the bank's clock: **8:41**. The clock stays on screen as a quiet timer for the bank part. | |
 | 2.2 | The clerk at the counter, over his shoulder | **CLERK:** "Box four-one-seven... Of course, sir. You haven't been in for six years." "The standing instruction is still in place: if anything happens to you, the box goes to your lawyer." "Palm on the glass, please." | **HOLD** the palm on the scanner. Lines run up his hand and the box unlocks. |
-| 2.3 | Top-down on the open box | The box holds, in order: the ring, three passports (him, Elena, a baby; new names, made the year he got out), a thick black **book**, and an envelope with a letter. | **TAP** each item. |
+| 2.3 | Top-down on the open box | The box holds two passports (him and Elena, in new names, made the year he got out; Maya wasn't born), the ring, a thick black **book**, the letter with the cash, and under it the deed to the house. Everything in it has one purpose: if he dies, his family gets away. | **TAP** each item. |
 | 2.4 | The ring | **The wedding memory** (stills as built). **HER · A MEMORY:** "Promise me you'll always come home." **YOU:** "...Elena." | |
-| 2.5 | A child's passport, the photo | **YOU:** "Me... a woman... and a baby." "And the baby... *Maya.*" (the passports were made the year he left; she is six now) The name on it: **MAYA.** | |
+| 2.5 | The passports | **YOU:** "Me... and a woman." After the ring: "It's her." "...I have a wife." **Nothing here tells of Maya: that is chapter 3's.** | |
 | 2.6 | The book, opened at random | A page of names and dates in his own hand, with a payment beside each. Every order is signed **V.** **YOU:** "...Forty-one names." "I didn't keep this to remember them. I kept it so he'd leave us alone." | **DRAG** to turn one page. |
-| 2.7 | The letter | His own words, to himself: *"If you're reading this, it went wrong. They hit hard. If they've knocked it out of you, start here. They'll come for E. and M. 14 Alder Lane. Get them out."* | |
+| 2.7 | The letter | In his own hand, **to his lawyer** (who gets the box if he dies): *"If you're reading this, I'm dead. Give the book to the police. They'll come for E. Get them out."* **YOU:** "Get... *them*?" "Who else is there?" | **TAP** |
+| 2.7b | The deed | *DEED OF PROPERTY · 14 ALDER LANE*, signed by the two of them. The moving-day memory comes back, and this time the number comes up over the door: **14**. **YOU:** "...Home." | **TAP** |
 | 2.8 | Through the glass: the clerk on the phone | **CLERK** (low): "Yes, Mr. V... He's here. He opened it." Cut to him, who heard. **YOU:** "...Mr. V." | |
 | 2.9 | (as built) the street; the black car | **DRIVER:** "The book. Hand it over." | (fight) |
 | 2.10 | The Driver, beaten, in the gutter | **DRIVER:** "I used to drive you, you know. Every job." "You don't remember? Then you don't know what's waiting at home." "We got there first." | **CHOOSE:** "Who's V?" / "What's at home?" The Driver answers the first with a laugh ("Ask him yourself"), the second with silence. Either way he runs. |
@@ -162,9 +163,9 @@ Dusk. Keep the house, the fights and the Cleaner. The order changes so the grief
 
 | # | Shot | What happens / is said | Player |
 |---|---|---|---|
-| 3.1 | (as built) Alder Lane at dusk, No. 14; the black car | A child's chalk hopscotch on the path: **1 2 3**. **YOU:** "...She counts to three." | |
+| 3.1 | (as built) Alder Lane at dusk, No. 14; the black car | A child's chalk hopscotch on the path: **1 2 3**. **YOU:** "One, two, three... A child's game." (the first clue) | |
 | 3.1b | The hall table | Harrow's business card, with a note in Elena's hand: *"He came again. Says you'd be safe if you talk. Call him?"* **YOU:** "...Someone came asking. That's why." | **TAP** the card. |
-| 3.2 | The study; the photo on the desk | The family photo (him, Elena, Maya with her red ribbon). | **DRAG** to turn it over: on the back, another photo slipped behind it: him at twenty beside a man in a long coat, and a sullen boy half hidden behind them. *"To my best student. — V."* **YOU:** "...You. You raised me." Flash 2: **"I'm out, Voss."** (voss_1, his gun on the desk). **YOU:** "Voss." Now he has the name. |
+| 3.2 | The study; the photo on the desk | The family photo (him, Elena, a little girl). **YOU:** "Elena." "...And a little girl." Elena's words come up on it: *"Maya, 6 today."* The Maya memory. **YOU:** "...Maya. I have a daughter." "*Get them out.* ...Them." Then the photo again. | **DRAG** to turn it over: on the back, another photo slipped behind it: him at twenty beside a man in a long coat, and a sullen boy half hidden behind them. *"To my best student. — V."* **YOU:** "...You. You raised me." Flash 2: **"I'm out, Voss."** (voss_1, his gun on the desk). **YOU:** "Voss." Now he has the name. |
 | 3.3 | Maya's room | A pair of toy walkie-talkies on the shelf, with one gone. A drawing: three stick figures and a sun. **YOU:** "She took one with her." | **TAP** the walkie, the drawing. |
 | 3.4 | The kitchen, the back door; a high wide shot, then slowly closer | Plastic sheeting on the floor, a bleach bottle, the work half done. **YOU:** "...Someone's been cleaning." Elena on the floor by the open back door (white flash only, as agreed). He kneels. **YOU:** "...I'm home." | **HOLD** to close her eyes. The music drops out entirely. |
 | 3.5 | A voice from the hall, soft; Silas steps into the doorway, peeling off a glove | **THE CLEANER:** "You're early. I wasn't finished." "They always come home." Rage begins (as built: red edges). | |
@@ -391,7 +392,7 @@ Preview without Unity: `tools/ui_audit/recap_preview.py` (`docs/previews/recap_c
 | 8 | II | That night · 14 Alder Lane | SILAS | Elena sending Maya out | VOSS: "Bring them to me. All of them. Alive." SILAS: "He said bring her. ...I didn't feel like it." |
 | 9 | II | That night · the playground | SHE LEFT A TRAIL | carried off | MAYA (walkie): "I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost." |
 | 10 | III | Chapter 1 · 3:12 AM | THE HITMAN (TIMBER) | the key and V.'s note (drawn) | YOU: "If my hand opens it... then I'll open it first." |
-| 11 | III | Chapter 2 · 9:00 AM | THE RING | the open box (drawn) | HIS LETTER: "They'll come for E. and M. Fourteen Alder Lane. Get them out." |
+| 11 | III | Chapter 2 · 9:00 AM | THE RING | the open box (drawn) | HIS LETTER: "If you're reading this, I'm dead. They'll come for E. Get them out." |
 | 12 | III | Chapter 2 · the street | "WE GOT THERE FIRST." (THE LAST FARE) | the street | THE DRIVER: "We got there first." |
 | 13 | III | Chapter 3 · dusk | HOME | the family photo | YOU: "...I'm home." |
 | 14 | III | Chapter 3 · the kitchen | "HELLO, SON." (SLEEPER) | the phone on the floor (drawn) | V. (on the phone): "...Bring me the book. Then we're even." |
@@ -405,7 +406,7 @@ Preview without Unity: `tools/ui_audit/recap_preview.py` (`docs/previews/recap_c
 
 ## Corrections from the whole-game story review
 - The bank: the clerk sends him down with **Mr. Pell** (Harrow is the detective).
-- The box hasn't been opened for six years, so the passports show **a baby**; Maya is six now.
+- He left Voss, and filled the box, six years ago, when Elena was expecting Maya: so there is no passport for her, and the letter's "them" is Elena and the child. Maya is six now.
 - Voss on the roof: **"Six years out, and you still walk like one of mine."**
 - Voss's men keep his rule (he needs the hero's hand alive, for the box):
   - the training ground's turn to the real fight: **"Boss said breathing. Nobody said walking."**
