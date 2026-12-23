@@ -3698,3 +3698,15 @@ out about 20 degrees wide), with the cards' edges and creases showing from most 
 - `node tools/light_preview.js OUT_DIR` draws old against new without Unity, from the game's own light maths and numbers.
 - SceneVersion 61 (the road scene must rebuild). Compile check OK, the shaders' HLSL checked. Not run in Unity here: how
   bright it sits on the real baked sets wants an eye on the phone.
+
+## 2026-12-23: Searchlights and floodlights get the same soft light
+
+Every searchlight and floodlight still built from flat painted cards now uses the volume from the torches
+(`LightBeam.Lamp` holds the numbers; `RoadBuilder.BeamKit`/`Beam` put them up):
+- chapter 5: the fortress's nine wall floods, its two sweeping searchlights, the floodlights at the stop and on the road;
+- the fortress road's and courtyard's poles (same names, so the blackout still puts them out);
+- chapter 1's helicopter, its light on the yard now following its beam and showing the ground in it;
+- the two that sweep past the tower's skylight.
+Searchlights are wider than they were but still shafts, as real ones are. The poles have no light pool added: theirs is
+in the bakes. `_Level` in LightBeam.shader keeps a turning beam above level ground. SceneVersion 62. Compile check OK.
+Not run in Unity here.

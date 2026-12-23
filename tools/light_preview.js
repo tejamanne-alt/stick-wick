@@ -17,7 +17,16 @@ const HD = num('HeadDip'), TD = 14;
 const dirOf = (yaw, dip) => { const y = yaw * Math.PI / 180, d = dip * Math.PI / 180; return [Math.cos(y) * Math.cos(d), -Math.sin(d), Math.sin(y) * Math.cos(d)]; };
 const torch = (x, z, yaw) => ({ p: [x, 1.0, z], d: dirOf(yaw, TD), old: 0 });
 const car = s => ({ p: [2.37, 0.645, 0.6 * s], d: dirOf(0, HD), old: 1 });
+const spec = n => { const m = cs.match(new RegExp('Lamp ' + n + ' = new Lamp\\(([^)]*)\\)')); const [lens, k, len, hot, pow] = m[1].split(',').map(parseFloat); return { lens, k, flat: 1, len, hot, pow, lift: 0, sheen: 0 }; };
+const HE = { ...spec('Heli'), lift: num('HeliLift'), sheen: num('HeliSheen') };
+const at = (p, d, w0, w1, len, tint) => ({ p, d: d.map(v => v / Math.hypot(...d)), old: 1, card: [w0, w1, len, tint] });
+const turn = (yaw, up) => { const y = yaw * Math.PI / 180, u = up * Math.PI / 180; return [Math.cos(y) * Math.cos(u), Math.sin(u), Math.sin(y) * Math.cos(u)]; };
 const SHOTS = {
+  flood: { L: spec('Flood'), lamps: [at([0, 6.2, -1], [0, -1, 0.25], 0.6, 6.5, 7, 0.32)], men: [[-1.2, 0], [1.6, 0]], cam: [-5, 1.8, 9], look: [0, 2.6, 0], fov: 46, wall: -5 },
+  wall_floods: { L: spec('WallFlood'), lamps: [at([-12, 17, -20], [0, -16, 14], 0.5, 9, 24, 0.24), at([10, 17, -20], [0, -16, 14], 0.5, 9, 24, 0.24)], men: [], cam: [-30, 6, 60], look: [0, 9, -10], fov: 30, wall: -22 },
+  search: { L: spec('Search'), lamps: [at([10, 27, -40], turn(60, 58), 0.8, 16, 140, 0.29), at([-20, 36, -50], turn(115, 64), 0.8, 16, 140, 0.29)], men: [], cam: [-60, 4, 130], look: [0, 60, -20], fov: 46, wall: -60 },
+  skylight: { L: spec('Skylight'), lamps: [at([-3, 9.5, 1.7 - 2.4], [0.25, -1, 0], 2.2, 2.2, 9.5, 0.44), at([3.5, 9.5, 1.7 - 2.4], [-0.25, -1, 0], 2.2, 2.2, 9.5, 0.44)], men: [[-0.5, 0.8], [2, 0.8]], cam: [0, 2.4, 14], look: [0, 4, 0], fov: 42, wall: -1.4 },
+  heli: { L: HE, lamps: [at([22, 28, -2], [-14, -28, -6], 0.6, 7, 40, 1)], men: [], cam: [-12, 20, 42], look: [0, 6, -20], fov: 44, wall: -40 },
   torch_side: { L: T, lamps: [torch(-1.6, 0, 0)], men: [[-2.0, 0], [2.0, 0]], cam: [0.6, 1.6, 7.2], look: [0.6, 0.9, 0], fov: 32, wall: -5 },
   torch_two: { L: T, lamps: [torch(3.6, 0.3, 180), torch(4.6, -0.4, 180)], men: [[4.0, 0.3], [5.0, -0.4], [0.2, 0]], cam: [-2.0, 1.5, 3.4], look: [3.2, 0.9, 0], fov: 42, wall: -5 },
   car_front: { L: H, lamps: [car(1), car(-1)], car: 1, men: [[9, 0.4]], cam: [17, 1.9, 9], look: [5, 0.5, 0], fov: 36, wall: -12 },
@@ -32,7 +41,7 @@ float sat(float x){return clamp(x,0.,1.);}
 ${core}
 uniform vec2 R; uniform vec3 cam, look; uniform float fov, wallZ, isNew, isCar;
 uniform vec3 lp[2], ld[2]; uniform int nl; uniform vec2 men[3]; uniform int nm;
-uniform vec4 shape; uniform float flatY, power, lift, sheen; uniform int oldKind;
+uniform vec4 card; uniform vec4 shape; uniform float flatY, power, lift, sheen; uniform int oldKind;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float cap(vec3 ro,vec3 rd,vec3 a,vec3 b,float r){vec3 ba=b-a,oa=ro-a;float x=dot(ba,ba),y=dot(ba,rd),z=dot(ba,oa),w=dot(rd,oa),q=dot(oa,oa);
@@ -61,10 +70,10 @@ void main(){
    if(full>0.){vec3 oe=o+dn*(t*L);bool hid=BeamScatter(oe,dn,shape,vec4(n,lp[i].y),-1.)>=full*.995&&!gnd;if(!hid)c+=(1.-c)*max(col*LightShoulder(full*power)+LightDither(gl_FragCoord.xy),0.);}}
  }else{
   for(int i=0;i<nl;i++){vec3 F=ld[i],Rr=normalize(cross(vec3(0,1,0),F)),U=cross(F,Rr);
-   int np=oldKind==0?2:3;float len=oldKind==0?2.8:22.;
+   int np=oldKind==0?2:3;float len=oldKind==0?2.8:card.z;
    for(int k=0;k<np;k++){float a=oldKind==0?float(k)*1.5708:3.14159*float(k)/3.;vec3 ax=cos(a)*U+sin(a)*Rr,n=cross(ax,F);float q=dot(lp[i]-cam,n)/dot(rd,n);if(q>0.&&q<t){vec3 p=cam+rd*q-lp[i];float v=dot(p,F)/len,x=dot(p,ax);
-     float w=oldKind==0?1.1:mix(.25,6.5,v);if(v>0.&&v<1.&&abs(x)<w*.5)c+=(oldKind==0?.32:.26)*oldTex(vec2(x/w+.5,v));}}}
-  if(oldKind==1&&gnd){vec3 p=cam+rd*t;vec2 e=vec2((p.x-14.)/13.,p.z/4.);c+=.46*pow(sat(1.-length(e)),2.2);}
+     float w=oldKind==0?1.1:mix(card.x,card.y,v);if(v>0.&&v<1.&&abs(x)<w*.5)c+=(oldKind==0?.32:card.w)*oldTex(vec2(x/w+.5,v));}}}
+  if(oldKind==1&&gnd&&card.z==22.){vec3 p=cam+rd*t;vec2 e=vec2((p.x-14.)/13.,p.z/4.);c+=.46*pow(sat(1.-length(e)),2.2);}
  }
  // the lens and its glare
  for(int i=0;i<nl;i++){vec3 d=lp[i]+ld[i]*.02-cam;float q=length(d);if(q<t+.1&&(dot(ld[i],-d/q)>-.2)){float g=length(cross(d,rd))/(oldKind==0?.12:.35);c+=(1.-c)*.8*pow(sat(1.-g),2.2);}}
@@ -87,7 +96,7 @@ void main(){
         g.uniform3fv(U('lp'), s.lamps.flatMap(l => l.p)); g.uniform3fv(U('ld'), s.lamps.flatMap(l => l.d)); g.uniform1i(U('nl'), s.lamps.length);
         if (s.men.length) g.uniform2fv(U('men'), s.men.flat()); g.uniform1i(U('nm'), s.men.length);
         g.uniform4f(U('shape'), L.lens / L.k, L.k, L.len, L.hot); g.uniform1f(U('flatY'), L.flat); g.uniform1f(U('power'), L.pow);
-        g.uniform1f(U('lift'), L.lift); g.uniform1f(U('sheen'), L.sheen); g.uniform1i(U('oldKind'), s.lamps[0].old);
+        g.uniform1f(U('lift'), L.lift); g.uniform1f(U('sheen'), L.sheen); g.uniform1i(U('oldKind'), s.lamps[0].old); g.uniform4fv(U('card'), s.lamps[0].card || [0.25, 6.5, 22, 0.26]);
         g.drawArrays(g.TRIANGLES, 0, 3);
       }
     }, { frag, s });

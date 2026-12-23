@@ -8,6 +8,7 @@ Shader "ProjectInk/LightBeam"
         _Power ("Strength", Float) = 0.1
         _Shape ("Tip behind the lens, tan half angle, length, hot spot", Vector) = (0.05, 0.45, 6, 7)
         _Ground ("The ground, in lamp space (normal, d)", Vector) = (0, 0, 0, 1)
+        _Level ("Or level ground in the world, for a lamp that turns (x: its height, w: 1 to use it)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -24,7 +25,7 @@ Shader "ProjectInk/LightBeam"
             #include "UnityCG.cginc"
             #include "LightBeam.cginc"
 
-            float4 _Color, _Shape, _Ground;
+            float4 _Color, _Shape, _Ground, _Level;
             float _Power;
 
             struct v2f
@@ -32,6 +33,7 @@ Shader "ProjectInk/LightBeam"
                 float4 pos : SV_POSITION;
                 float3 ray : TEXCOORD0;                  // from the eye, lamp space
                 nointerpolation float4 eye : TEXCOORD1;  // the eye, lamp space; w: 1 when it is in the beam
+                nointerpolation float4 ground : TEXCOORD2;
             };
 
             v2f vert (appdata_base v)
@@ -43,6 +45,7 @@ Shader "ProjectInk/LightBeam"
                 bool inside = eye.z > -0.3 && eye.z < _Shape.z + 0.3
                               && length(eye.xy) < _Shape.y * (max(eye.z, 0.0) + _Shape.x) * 1.08 + 0.3;
                 o.eye = float4(eye, inside ? 1.0 : 0.0);
+                o.ground = _Level.w > 0.5 ? mul(float4(0.0, 1.0, 0.0, -_Level.x), unity_ObjectToWorld) : _Ground;
                 if (!inside)
                 {
                     o.pos = UnityObjectToClipPos(v.vertex);
@@ -62,7 +65,7 @@ Shader "ProjectInk/LightBeam"
             float4 frag (v2f i) : SV_Target
             {
                 float seen = length(i.ray);
-                float s = BeamScatter(i.eye.xyz, i.ray / seen, _Shape, _Ground, i.eye.w > 0.5 ? -1.0 : seen);
+                float s = BeamScatter(i.eye.xyz, i.ray / seen, _Shape, i.ground, i.eye.w > 0.5 ? -1.0 : seen);
                 if (s <= 0.0) return 0.0;
                 return float4(max(_Color.rgb * LightShoulder(s * _Power) + LightDither(i.pos.xy), 0.0), 1.0);
             }

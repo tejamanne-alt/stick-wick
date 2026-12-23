@@ -49,7 +49,7 @@ namespace ProjectInk.EditorTools
             var floorGlass = EnvironmentBuilder.TexMat("TowerFloorGlass", "Sprites/Default", null, Vector2.one, new Color(0.85f, 0.88f, 0.95f, 0.38f));
             var coneMat = EnvironmentBuilder.TexMat("TowerLampCone", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.42f, 0.42f, 0.42f, 0.5f));
             var lampGlow = EnvironmentBuilder.TexMat("TowerLampGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.55f, 0.55f, 0.55f, 0.5f));
-            var searchMat = EnvironmentBuilder.TexMat("TowerSearchlight", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.22f, 0.22f, 0.24f, 0.5f));
+            var searchBeam = RoadBuilder.BeamKit("TowerSearchlight", LightBeam.Skylight, 0f);
             var moonMat = EnvironmentBuilder.TexMat("TowerMoonShaft", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.14f, 0.14f, 0.15f, 0.5f));
             var fanGlowMat = EnvironmentBuilder.TexMat("TowerFanGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.6f, 0.6f, 0.62f, 0.5f));
             var hazeMat = EnvironmentBuilder.TexMat("TowerHaze", "Sprites/Default", null, Vector2.one, Color.white);
@@ -238,8 +238,7 @@ namespace ProjectInk.EditorTools
                 var pivot = new GameObject("Searchlight").transform;
                 pivot.SetParent(env, false);
                 pivot.position = new Vector3(x, roof - 0.3f, WallZ - 0.7f);
-                var beam = Quad(pivot, "Beam", pivot.position + Vector3.down * 4.6f, new Vector2(2.2f, 9.5f), searchMat);
-                beam.localPosition = Vector3.down * 4.6f;
+                RoadBuilder.Beam(pivot, "Beam", searchBeam, Vector3.zero, Vector3.down);
                 pivot.localRotation = Quaternion.Euler(0f, 0f, x < 0 ? -14f : 14f);
                 var sw = pivot.gameObject.AddComponent<Sweep>();
                 sw.amplitude = 16f; sw.period = 11f; sw.phase = ph;

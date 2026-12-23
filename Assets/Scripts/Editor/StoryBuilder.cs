@@ -316,16 +316,19 @@ namespace ProjectInk.EditorTools
             swap.renderers = swapR.ToArray(); swap.normal = swapN.ToArray(); swap.flash = swapF.ToArray();
 
             // a helicopter searching the yard (the opening shot): a beam, its pool on the ground, a red light
-            var beam = Beam(env, "Searchlight", 40f, 0.6f, 7f, searchMat);
+            // (StoryIntro turns "Searchlight"'s down to where it looks, and lays the pool under it)
+            var beam = new GameObject("Searchlight").transform;
+            beam.SetParent(env, false);
             beam.position = new Vector3(30f, 30f, 28f);
+            RoadBuilder.Beam(beam, "SearchBeam", RoadBuilder.BeamKit("StoryHeliBeam", LightBeam.Heli, 0f), Vector3.zero, Vector3.down);
             var redMat = EnvironmentBuilder.TexMat("StoryHeliRed", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(1f, 0.1f, 0.05f, 0.5f));
             var red = Vis(GameObject.CreatePrimitive(PrimitiveType.Quad).transform);
             red.name = "HeliLight"; red.SetParent(env, false); red.localScale = Vector3.one * 2.2f;
             red.GetComponent<Renderer>().sharedMaterial = redMat;
-            var poolMat = EnvironmentBuilder.TexMat("StorySearchPool", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.55f, 0.55f, 0.57f, 0.5f));
-            var pool = Vis(GameObject.CreatePrimitive(PrimitiveType.Quad).transform);
-            pool.name = "SearchPool"; pool.SetParent(env, false); pool.rotation = Quaternion.Euler(90f, 0f, 0f); pool.localScale = new Vector3(9f, 6f, 1f);
-            pool.GetComponent<Renderer>().sharedMaterial = poolMat;
+            var hl = LightBeam.Heli;
+            var pool = LightBeam.Make(env, "SearchPool",
+                RoadBuilder.Saved(LightBeam.PoolMesh(new Vector2(22f, 22f), Vector3.zero), "StorySearchPoolSheet.asset"),
+                RoadBuilder.Saved(LightBeam.PoolMaterial(hl.spread, 1f, hl.length, hl.hot, LightBeam.HeliLift, LightBeam.HeliSheen), "StorySearchPool.mat"));
             // the moonlight that floods in through the doorway when the shutter goes (hidden until then)
             var doorBeam = Beam(env, "DoorBeam", 7.5f, 3.0f, 4.4f, searchMat);
             doorBeam.position = new Vector3(ShutterX, 3.4f, BackZ + 0.4f);

@@ -135,7 +135,6 @@ namespace ProjectInk.EditorTools
                 }
             }
 
-            var beamTex = EnvironmentBuilder.SaveTex("RoadBeam", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
             var glowTex = EnvironmentBuilder.SaveTex("RoadGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
             // the headlights, in the body: from each lamp a wide, shallow, soft beam (a true volume: LightBeam.cs), the
             // lamps' glare; and the two lamps' light on the road, lying on it with the car (not rolling with the body)
@@ -179,17 +178,15 @@ namespace ProjectInk.EditorTools
             // on every wall"), two searchlights up on the keep and the tower combing the cloud (StoryRoad sweeps
             // "Searchlight0/1" about their local z), and the storm's glow behind it, so it stands black against the sky
             {
-                var fortBeam = EnvironmentBuilder.TexMat("RoadWallFloodBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.12f, 0.12f, 0.12f, 0.5f));
-                var searchBeam = EnvironmentBuilder.TexMat("RoadSearchBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.14f, 0.14f, 0.15f, 0.5f));
+                var fortBeam = BeamKit("RoadWallFloodBeam", LightBeam.WallFlood, RoadPlan.CliffRoadY);
+                var searchBeam = BeamKit("RoadSearchBeam", LightBeam.Search);
                 var fortGlow = EnvironmentBuilder.TexMat("RoadWallFloodGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.5f, 0.5f, 0.5f, 0.5f));
                 var stormMat = EnvironmentBuilder.TexMat("RoadStormGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.3f, 0.3f, 0.32f, 0.5f));
                 var fort = new GameObject("FortressLights").transform;
                 fort.SetParent(env, false);
                 for (int i = 0; i < RoadPlan.WallFloods.Length; i++)
                 {
-                    var b = BeamMesh(fort, "WallFloodBeam" + i, 24f, 0.5f, 9f, fortBeam, 3);
-                    b.position = RoadPlan.WallFloods[i];
-                    b.rotation = Quaternion.FromToRotation(Vector3.right, RoadPlan.WallFloodAim.normalized);
+                    Beam(fort, "WallFloodBeam" + i, fortBeam, RoadPlan.WallFloods[i], RoadPlan.WallFloodAim);
                     var g = StoryBuilder.Quad(fort, "WallFloodGlow" + i, RoadPlan.WallFloods[i] + new Vector3(0f, 0f, -0.3f), new Vector2(2.6f, 2.6f), fortGlow);
                     g.rotation = Quaternion.identity;
                 }
@@ -199,9 +196,7 @@ namespace ProjectInk.EditorTools
                     pivot.SetParent(fort, false);
                     pivot.position = RoadPlan.Searchlights[i];
                     pivot.rotation = Quaternion.identity;
-                    var b = BeamMesh(pivot, "SearchBeam" + i, 140f, 0.8f, 16f, searchBeam, 3);
-                    b.localPosition = Vector3.zero;
-                    b.localRotation = Quaternion.identity;                     // along the pivot's +x; StoryRoad turns it up
+                    Beam(pivot, "SearchBeam" + i, searchBeam, Vector3.zero, Vector3.right);        // along the pivot's +x; StoryRoad turns it up
                     pivot.localRotation = Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 60f);   // up over the valley (StoryRoad sweeps it)
                 }
                 var storm = StoryBuilder.Quad(fort, "StormGlow", new Vector3(186f, 34f, 6f), new Vector2(210f, 120f), stormMat);
@@ -226,9 +221,8 @@ namespace ProjectInk.EditorTools
             wetRoad.gameObject.AddComponent<PlanarReflection>();
 
             // the floodlights' cones (the stop, the cliff road), mist on the top and low cloud on the hill
-            var coneTex = EnvironmentBuilder.SaveTex("RoadCone", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
             var glowT = EnvironmentBuilder.SaveTex("RoadFloodGlowTex", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
-            var coneMat = EnvironmentBuilder.TexMat("RoadFloodCone", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.16f, 0.16f, 0.16f, 0.5f));
+            var floodBeam = BeamKit("RoadFloodCone", LightBeam.Flood, 0f);
             var fglowMat = EnvironmentBuilder.TexMat("RoadFloodGlow", "Legacy Shaders/Particles/Additive", glowT, Vector2.one, new Color(0.6f, 0.6f, 0.6f, 0.5f));
             var floods = new GameObject("Floodlights").transform;
             floods.SetParent(env, false);
@@ -236,9 +230,7 @@ namespace ProjectInk.EditorTools
                                                    (new Vector3(38f, 5.9f, 1.4f), new Vector3(34f, 0f, -1.5f), "Road") })
             {
                 var head = pos + new Vector3(0f, -0.15f, -0.75f);
-                var cone = BeamMesh(floods, "FloodCone_" + nm, Vector3.Distance(head, aim) * 1.05f, 0.6f, pos.y * 1.1f, coneMat, 3);
-                cone.position = head;
-                cone.rotation = Quaternion.FromToRotation(Vector3.right, (aim - head).normalized);
+                Beam(floods, "FloodCone_" + nm, floodBeam, head, aim - head);
                 StoryBuilder.Quad(floods, "FloodGlow_" + nm, new Vector3(pos.x, pos.y - 0.1f, pos.z - 0.9f), new Vector2(2.0f, 2.0f), fglowMat);
             }
             var hazeMat = EnvironmentBuilder.TexMat("RoadMist", "Sprites/Default", null, Vector2.one, Color.white);
@@ -257,7 +249,7 @@ namespace ProjectInk.EditorTools
         }
 
         /// <summary>Kept as an asset, so the scene can hold on to it.</summary>
-        static T Saved<T>(T made, string file) where T : Object
+        internal static T Saved<T>(T made, string file) where T : Object
         {
             string path = "Assets/Generated/" + file;
             AssetDatabase.DeleteAsset(path);
@@ -265,35 +257,21 @@ namespace ProjectInk.EditorTools
             return made;
         }
 
-        /// <summary>A beam of light: `planes` quads crossed round local +x, from a narrow end at the lamp to a wide
-        /// end `length` along it, bright at the lamp (the cone texture, its tip up). Three planes read as a beam
-        /// from any side; two (a cross) go flat seen along them.</summary>
-        static Transform BeamMesh(Transform parent, string name, float length, float w0, float w1, Material m, int planes = 2)
+        /// <summary>A lamp's beam and its material, saved once for every light of the kind: Beam puts each one up.</summary>
+        internal static (Mesh hull, Material mat) BeamKit(string name, LightBeam.Lamp l, float? level = null)
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var mesh = new Mesh { name = name };
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
-            for (int pl = 0; pl < planes; pl++)
-            {
-                float a = Mathf.PI * pl / planes;
-                var axis = new Vector3(0f, Mathf.Cos(a), Mathf.Sin(a));
-                int k = v.Count;
-                v.Add(-axis * w0 * 0.5f); v.Add(axis * w0 * 0.5f);
-                v.Add(axis * w1 * 0.5f + Vector3.right * length); v.Add(-axis * w1 * 0.5f + Vector3.right * length);
-                uv.Add(new Vector2(0, 1)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(0, 0));
-                tri.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
-            }
-            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds();
-            string path = $"Assets/Generated/Road_{name}.asset";
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            return go.transform;
+            var mat = LightBeam.BeamMaterial(l.lens, l.spread, l.length, l.hot, l.power);
+            if (level.HasValue) LightBeam.SetLevel(mat, level.Value);
+            return (Saved(LightBeam.Hull(l.lens, l.spread, l.length), name + "Hull.asset"), Saved(mat, name + ".mat"));
+        }
+
+        /// <summary>One of them, its lens at `at`, shining along `dir` (both in the parent's space).</summary>
+        internal static Transform Beam(Transform parent, string name, (Mesh hull, Material mat) kit, Vector3 at, Vector3 dir)
+        {
+            var t = LightBeam.Make(parent, name, kit.hull, kit.mat);
+            t.localPosition = at;
+            t.localRotation = Quaternion.LookRotation(dir, Mathf.Abs(dir.normalized.y) > 0.99f ? Vector3.forward : Vector3.up);
+            return t;
         }
 
         internal static Transform FloorQuad(Transform parent, string name, Vector3 at, Vector2 size, Material m)

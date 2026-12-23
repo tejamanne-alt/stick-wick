@@ -271,6 +271,7 @@ namespace ProjectInk
 
         float ambientAt = 2f;
         Transform searchlight, searchPool, heliLight;
+        MaterialPropertyBlock searchBlock;
 
         /// <summary>Between the beats the place keeps living: thunder rolling far off, the iron
         /// creaking in the wind, a chain chinking, water dripping somewhere in the dark.</summary>
@@ -318,7 +319,13 @@ namespace ProjectInk
                     var target = Vector3.Lerp(new Vector3(26f, 0f, 14f), new Vector3(2f, 0f, 9f), k) + new Vector3(Mathf.Sin(t * 1.3f) * 3f, 0f, Mathf.Cos(t * 0.9f) * 2f);
                     searchlight.position = heli;
                     searchlight.rotation = Quaternion.FromToRotation(Vector3.down, target - heli);
-                    if (searchPool != null) searchPool.position = target + Vector3.up * 0.05f;
+                    if (searchPool != null)
+                    {
+                        searchPool.position = target + Vector3.up * 0.05f;
+                        if (searchBlock == null) searchBlock = new MaterialPropertyBlock();
+                        LightBeam.SetLamp(searchBlock, heli - searchPool.position, (target - heli).normalized);     // (the pool lies square to the world)
+                        searchPool.GetComponent<Renderer>().SetPropertyBlock(searchBlock);
+                    }
                     if (heliLight != null)
                     {
                         heliLight.position = heli + Vector3.up * 0.6f;

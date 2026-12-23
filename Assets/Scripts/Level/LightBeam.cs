@@ -16,12 +16,29 @@ namespace ProjectInk
         public const float HeadLens = 0.09f, HeadSpread = 0.85f, HeadFlat = 0.36f, HeadLength = 42f, HeadHot = 5f, HeadDip = 3f;
         public const float HeadPower = 0.6f, HeadLift = 8f, HeadSheen = 0.6f;
 
+        /// <summary>A light with only a beam (the sets have its light on the ground baked in): lens radius (m), tangent of the
+        /// half angle, reach (m), how tight the middle is, its strength in the air.</summary>
+        public struct Lamp
+        {
+            public readonly float lens, spread, length, hot, power;
+            public Lamp(float lens, float spread, float length, float hot, float power)
+            { this.lens = lens; this.spread = spread; this.length = length; this.hot = hot; this.power = power; }
+        }
+        // a floodlight on its pole; the fortress's wall floods, seen from the hill; its searchlights, combing the cloud;
+        // the helicopter's over the yard; the ones that sweep past the tower's skylight
+        public static readonly Lamp Flood = new Lamp(0.18f, 0.7f, 11f, 3f, 1.6f);
+        public static readonly Lamp WallFlood = new Lamp(0.25f, 0.45f, 36f, 3.5f, 6f);
+        public static readonly Lamp Search = new Lamp(0.6f, 0.1f, 190f, 3f, 150f);
+        public static readonly Lamp Heli = new Lamp(0.35f, 0.17f, 65f, 3f, 34f);
+        public const float HeliLift = 16f, HeliSheen = 1.8f;                // (its light on the yard moves, so it isn't baked)
+        public static readonly Lamp Skylight = new Lamp(0.3f, 0.17f, 15f, 3f, 7f);
+
         public static readonly Color Warm = new Color(0.96f, 0.96f, 0.92f);
 
         static readonly int ColorId = Shader.PropertyToID("_Color"), PowerId = Shader.PropertyToID("_Power"),
             ShapeId = Shader.PropertyToID("_Shape"), GroundId = Shader.PropertyToID("_Ground"), LiftId = Shader.PropertyToID("_Lift"),
             SheenId = Shader.PropertyToID("_Sheen"), Lamp0Id = Shader.PropertyToID("_Lamp0"), Lamp1Id = Shader.PropertyToID("_Lamp1"),
-            AheadId = Shader.PropertyToID("_Ahead"), SpreadId = Shader.PropertyToID("_Spread");
+            AheadId = Shader.PropertyToID("_Ahead"), LevelId = Shader.PropertyToID("_Level"), SpreadId = Shader.PropertyToID("_Spread");
 
         static Shader Load(string file, string name)
         {
@@ -58,6 +75,9 @@ namespace ProjectInk
 
         public static void SetGround(Material m, Vector4 plane) => m.SetVector(GroundId, plane);
         public static void SetGround(MaterialPropertyBlock b, Vector4 plane) => b.SetVector(GroundId, plane);
+
+        /// <summary>Level ground at a height in the world: for a lamp that turns, or several at different heights.</summary>
+        public static void SetLevel(Material m, float y) => m.SetVector(LevelId, new Vector4(y, 0f, 0f, 1f));
 
         public static void SetLamps(Material m, Vector3 lamp0, Vector3 lamp1, Vector3 ahead)
         {

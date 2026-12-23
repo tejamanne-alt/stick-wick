@@ -105,15 +105,16 @@ namespace ProjectInk.EditorTools
             wetRoof.gameObject.AddComponent<PlanarReflection>();
 
             // the light: the braziers, the floodlights, the chandeliers; mist on the ground
-            var coneTex = EnvironmentBuilder.SaveTex("FortCone", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
             var glowTex = EnvironmentBuilder.SaveTex("FortGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
-            var coneMat = EnvironmentBuilder.TexMat("FortCone", "Legacy Shaders/Particles/Additive", coneTex, Vector2.one, new Color(0.38f, 0.38f, 0.38f, 0.5f));
+            var roadFlood = RoadBuilder.BeamKit("FortFloodRoad", LightBeam.Flood, 0f);
+            var courtFlood = RoadBuilder.BeamKit("FortFloodCourt", LightBeam.Flood, FortressPlan.Up);
             var glowMat = EnvironmentBuilder.TexMat("FortGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.55f, 0.55f, 0.55f, 0.5f));
             var floods = new GameObject("Floodlights").transform;
             floods.SetParent(env, false);
-            foreach (var (x, y, z, len) in new[] { (38f, 5.9f, 1.2f, 5.8f), (99f, FortressPlan.Up + 6.2f, 2.6f, 6.1f), (FortressPlan.FloodPoleX, FortressPlan.Up + 6.2f, 2.6f, 6.1f) })
+            foreach (var (x, y, z) in new[] { (38f, 5.9f, 1.2f), (99f, FortressPlan.Up + 6.2f, 2.6f), (FortressPlan.FloodPoleX, FortressPlan.Up + 6.2f, 2.6f) })
             {
-                var c = StoryBuilder.Quad(floods, "FloodCone", new Vector3(x, y - len * 0.5f, z - 0.4f), new Vector2(len * 0.9f, len), coneMat);
+                // (down, and a little out over the lane)
+                var c = RoadBuilder.Beam(floods, "FloodCone", x < 90f ? roadFlood : courtFlood, new Vector3(x, y, z - 0.4f), new Vector3(0f, -1f, -0.25f));
                 c.gameObject.name = x > 100f ? "FloodCone_Court2" : x > 90f ? "FloodCone_Court1" : "FloodCone_Road";
                 StoryBuilder.Quad(floods, "FloodGlow", new Vector3(x, y, z - 0.6f), new Vector2(1.8f, 1.8f), glowMat).gameObject.name = c.gameObject.name.Replace("Cone", "Glow");
             }
