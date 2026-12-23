@@ -93,6 +93,7 @@ namespace ProjectInk
         void ArenaEnter(int a)
         {
             var L = FightMode.Current;
+            SquadsLevelClear();
             ArenaBossClear();                                      // a set piece's things put back (the crane, the car, the van)
             arArena = a;
             bool boss = a == BossGround;
@@ -486,6 +487,7 @@ namespace ProjectInk
                 GUI.Label(new Rect(r.x, r.yMax, r.width, 22), $"{rn}  ·  {arArenaName}  ·  {left}", arSmall);
             }
             if (!arOver && !fnOn) ArenaBossBar(w);
+            if (!arOver && sqRaidOn) CarPromptGUI(w, h);
             FinishGUI(w, h);                                   // the boss's finish: his name in the bar, DOWN
             if (arFade > 0.001f)
             {

@@ -15,9 +15,9 @@ namespace ProjectInk
     ///   drop      men from above, round him
     ///   crew      the CREW BOSS (a red hard hat) and his men (him first: the rest lose their nerve)
     /// Written as "pincer3 hold" (3 a side, and a hold pair); a wave starts when the one before is nearly down.</summary>
-    public static class ArenaSquads
+    public static partial class ArenaSquads
     {
-        public enum Door { Front, Behind, Left, Right, Above, Back }
+        public enum Door { Front, Behind, Left, Right, Above, Back, Car }
 
         public struct Man
         {
@@ -30,7 +30,28 @@ namespace ProjectInk
         {
             public string call;
             public List<Man> men = new List<Man>();
+            /// <summary>What happens as it begins, besides the men ("!raid" in the plan: "raid"), or null.</summary>
+            public string happens;
         }
+
+        /// <summary>A level's own way of fighting: its rounds, its endless mix, and its leader.</summary>
+        public class Style
+        {
+            public (int cap, int attackers, float tough, bool boss, string[] waves)[] rounds;
+            public string[] pool;
+            /// <summary>The wave an endless round ends on.</summary>
+            public string last;
+            public string leader, teach, down, downBanner;
+        }
+
+        static Style Of(string id) => id switch
+        {
+            "warehouse" => WarehouseStyle,
+            "street" => StreetStyle,
+            _ => null,
+        };
+        /// <summary>The style of the level being fought (null: man by man).</summary>
+        public static Style Now => FightMode.Current != null ? Of(FightMode.Current.id) : null;
 
         const EnemyType Br = EnemyType.Brawler, Ru = EnemyType.Runner, Gr = EnemyType.Grabber, Dm = EnemyType.DoorMan,
                         Pi = EnemyType.Piper, Th = EnemyType.Thrower, Sw = EnemyType.Swordsman;
@@ -50,42 +71,53 @@ namespace ProjectInk
             (8, 3, 1.05f, true,  new[] { "pincer4", "crew6 blades1 pipes1" }),
         };
 
-        /// <summary>Does this level fight in squads? (The Warehouse; the others still fight man by man.)</summary>
-        public static bool Has(string id) => id == "warehouse";
+        static readonly Style WarehouseStyle = new Style
+        {
+            rounds = Warehouse,
+            pool = new[] { "rush6", "pincer4", "hold rush4", "wall runners2", "drop4", "pipes3 rush2", "blades2 rush3", "crew6", "hold wall" },
+            last = "crew6 pipes1 blades1",
+            leader = "THE CREW BOSS  ·  RED HAT",
+            teach = "THE CREW BOSS  ·  RED HAT: DROP HIM AND THE REST LOSE THEIR NERVE",
+            down = "CREW BOSS DOWN", downBanner = "THE CREW BOSS IS DOWN  ·  THEY'VE LOST THEIR NERVE",
+        };
+
+        /// <summary>Does this level fight in squads?</summary>
+        public static bool Has(string id) => Of(id) != null;
 
         /// <summary>Round r as squads, or null.</summary>
         public static ArenaPlan.Round For(string id, int r)
         {
-            if (!Has(id)) return null;
+            var st = Of(id);
+            if (st == null) return null;
             int cap, att; float tough; bool boss; string[] waves;
-            if (r <= Warehouse.Length) (cap, att, tough, boss, waves) = Warehouse[r - 1];
+            if (r <= st.rounds.Length) (cap, att, tough, boss, waves) = st.rounds[r - 1];
             else
             {
                 // endless: any of them, more waves and tougher every round
-                int e = r - Warehouse.Length;
-                boss = false; cap = 10; att = 3; tough = 1.05f + 0.05f * e;
-                string[] pool = { "rush6", "pincer4", "hold rush4", "wall runners2", "drop4", "pipes3 rush2", "blades2 rush3", "crew6", "hold wall" };
+                int e = r - st.rounds.Length;
+                boss = false; cap = id == "house" ? 6 : 10; att = 3; tough = 1.05f + 0.05f * e;
                 waves = new string[Mathf.Min(5 + e / 2, 8)];
                 int last = -1;
                 for (int i = 0; i < waves.Length; i++)
                 {
-                    int k = Random.Range(0, pool.Length);
-                    if (k == last) k = (k + 1) % pool.Length;
-                    waves[i] = pool[last = k];
+                    int k = Random.Range(0, st.pool.Length);
+                    if (k == last) k = (k + 1) % st.pool.Length;
+                    waves[i] = st.pool[last = k];
                 }
-                waves[waves.Length - 1] = "crew6 pipes1 blades1";
+                waves[waves.Length - 1] = st.last;
             }
             var round = new ArenaPlan.Round { cap = cap, attackers = att, tough = tough, boss = boss, ways = ArenaPlan.Ways.AllRound, waves = new List<Wave>() };
-            foreach (var w in waves) round.waves.Add(Parse(w));
+            foreach (var w in waves) round.waves.Add(Parse(w, st));
             if (!boss && round.waves.Count > 1) round.waves[round.waves.Count - 1].call = "THE LAST OF THEM  ·  " + round.waves[round.waves.Count - 1].call;
             return round;
         }
 
-        static Wave Parse(string text)
+        static Wave Parse(string text, Style st)
         {
             var w = new Wave();
             foreach (var part in text.Split(' '))
             {
+                if (part[0] == '!') { w.happens = part.Substring(1); continue; }
                 int d = part.Length;
                 while (d > 0 && char.IsDigit(part[d - 1])) d--;
                 string kind = part.Substring(0, d);
@@ -122,17 +154,25 @@ namespace ProjectInk
                         call = "BLADES";
                         for (int i = 0; i < n; i++) Add(Sw, Door.Front);
                         break;
+                    case "car":
+                        call = "A CARLOAD";
+                        for (int i = 0; i < n; i++) Add(i % 4 == 3 ? Ru : Br, Door.Car);
+                        break;
+                    case "knives":                                     // at the back of both ends, out of reach
+                        call = "KNIVES AT THE BACK";
+                        for (int i = 0; i < n; i++) Add(Th, i % 2 == 0 ? Door.Front : Door.Behind);
+                        break;
                     case "drop":
                         call = "FROM ABOVE";
                         for (int i = 0; i < n; i++) Add(Br, Door.Above);
                         break;
                     case "crew":
-                        call = "THE CREW BOSS  ·  RED HAT";
+                        call = st.leader;
                         Add(Br, Door.Front, true);
                         for (int i = 1; i < n; i++) Add(Br, i % 3 == 0 ? Door.Back : Door.Front);
                         break;
                     case "rearcrew":                                   // a second boss and his men, from the other end
-                        w.call = "TWO CREW BOSSES  ·  BOTH ENDS";
+                        w.call = "TWO LEADERS  ·  BOTH ENDS";
                         Add(Br, Door.Behind, true);
                         for (int i = 1; i < n; i++) Add(i % 4 == 3 ? Pi : Br, Door.Behind);
                         break;
@@ -145,7 +185,6 @@ namespace ProjectInk
             return w;
         }
 
-        public const string TeachLeader = "THE CREW BOSS  ·  RED HAT: DROP HIM AND THE REST LOSE THEIR NERVE";
 
         /// <summary>The round's men with today's twist on them.</summary>
         public static void Twist(ArenaPlan.Round r)
@@ -175,6 +214,10 @@ namespace ProjectInk
         int sqWave, sqMan, sqSide;
         float sqNextAt;
         bool sqLeaderTaught;
+        Vector3 sqBackHome;
+        float sqLeaderAt;
+        readonly List<ArenaSquads.Man> sqExtra = new List<ArenaSquads.Man>();
+        ArenaSquads.Style sqStyle;
 
         bool SquadsOn => arPlan != null && arPlan.waves != null;
 
@@ -183,12 +226,55 @@ namespace ProjectInk
             Enemy.CrowdReset();
             Enemy.MaxCorpses = SquadsOn ? 8 : 40;                     // (ten men up: the floor can't keep forty bodies too)
             sqWaves = arPlan.waves;
+            sqExtra.Clear();
+            sqStyle = ArenaSquads.Now;
             if (!SquadsOn) return;
             Enemy.Crowd = true;
+            var back = director != null ? director.spawnPoints[(int)SpawnKind.Background] : null;
+            if (back != null) sqBackHome = back.position;
             Enemy.LeaderDown += OnLeaderDown;
             sqWave = sqMan = 0;
             sqNextAt = Time.time + 1.8f;
             WaveSide();
+            SquadsLevelStart();
+            WaveBegins();
+        }
+
+        // ---------------------------------------------------------------- the level's own (SquadsStreet...)
+        void SquadsLevelStart()
+        {
+            switch (chapter) { case 3: StreetSquadsStart(); break; }
+        }
+        void SquadsLevelTick(int active)
+        {
+            switch (chapter) { case 3: StreetSquadsTick(active); break; }
+        }
+        /// <summary>Leaving the arena, or the run over: everything of the level's put away (safe at any time).</summary>
+        void SquadsLevelClear()
+        {
+            switch (chapter) { case 3: StreetSquadsClear(); break; }
+        }
+        void WaveHappens(string what)
+        {
+            switch (chapter) { case 3: StreetHappens(what); break; }
+        }
+        void WaveBegins()
+        {
+            if (sqWave < sqWaves.Count && !string.IsNullOrEmpty(sqWaves[sqWave].happens)) WaveHappens(sqWaves[sqWave].happens);
+        }
+
+        /// <summary>One more man than the round planned (a leader's call): in as soon as there's room.</summary>
+        void SquadMore(EnemyType type, ArenaSquads.Door door)
+        {
+            sqExtra.Add(new ArenaSquads.Man { type = type, door = door });
+            arQuota++;
+        }
+
+        /// <summary>The leader standing, or null.</summary>
+        Enemy SquadLeader()
+        {
+            foreach (var e in arMen) if (e != null && e.Leader && e.Alive) return e;
+            return null;
         }
 
         /// <summary>The end this wave's squads come in at (in front of him; each wave the other end if he stands by it).</summary>
@@ -197,8 +283,8 @@ namespace ProjectInk
         void OnLeaderDown(Enemy e)
         {
             if (director == null) return;
-            director.AddArenaScore(500, "CREW BOSS DOWN");
-            director.ShowBanner("THE CREW BOSS IS DOWN  ·  THEY'VE LOST THEIR NERVE", 2.0f);
+            director.AddArenaScore(500, sqStyle != null ? sqStyle.down : null);
+            if (sqStyle != null) director.ShowBanner(sqStyle.downBanner, 2.0f);
         }
 
         /// <summary>The wave's men in, one every third of a second while there's room; the next wave when this one is
@@ -207,6 +293,16 @@ namespace ProjectInk
         {
             Enemy.CrowdTick(hero);
             AttackTokens.Max = arBossIn ? 2 : Mathf.Min(3, arPlan.attackers + (Enemy.AnyLeader ? 1 : 0));
+            SquadsLevelTick(active);
+            if (sqExtra.Count > 0 && active < arCap + 1 && Time.time >= sqNextAt)
+            {
+                var x = sqExtra[0];
+                sqExtra.RemoveAt(0);
+                ArenaSpawn(x.type, SquadDoor(x.door));
+                arSpawned++;
+                sqNextAt = Time.time + 0.35f;
+                return;
+            }
             if (sqWave >= sqWaves.Count || Time.time < sqNextAt) return;
             var w = sqWaves[sqWave];
             if (sqMan >= w.men.Count)
@@ -218,6 +314,7 @@ namespace ProjectInk
                 if (sqWave < sqWaves.Count)
                 {
                     WaveSide();
+                    WaveBegins();
                     // a breath between waves
                     if (!FightMode.TwistOn(FightMode.Twist.NoMercy)) hero.HealBy(hero.maxHealth * 0.08f);
                 }
@@ -225,6 +322,7 @@ namespace ProjectInk
             }
             if (active >= arCap) return;
             var m = w.men[sqMan];
+            if (m.door == ArenaSquads.Door.Car && !SquadCarHere(w)) return;        // (it's on its way)
             var e = ArenaSpawn(m.type, SquadDoor(m.door));
             bool first = sqMan == 0;
             sqMan++;
@@ -236,10 +334,11 @@ namespace ProjectInk
                 e.Leader = true;
                 e.SetMaxHealth(e.maxHealth * 2.4f);
                 e.transform.localScale *= 1.1f;
-                Dress(e.body, Look.CrewBoss);
+                Dress(e.body, chapter == 3 ? Look.CrewCaller : Look.CrewBoss);
+                sqLeaderAt = Time.time;
             }
             // a new kind: a look at him and how to beat him (once a run); else the wave's name
-            string teach = m.leader ? (sqLeaderTaught ? null : ArenaSquads.TeachLeader) : arTaught.Contains(m.type) ? null : ArenaPlan.Teach(m.type);
+            string teach = m.leader ? (sqLeaderTaught ? null : sqStyle.teach) : arTaught.Contains(m.type) ? null : ArenaPlan.Teach(m.type);
             if (teach != null)
             {
                 if (m.leader) sqLeaderTaught = true; else arTaught.Add(m.type);
@@ -250,24 +349,43 @@ namespace ProjectInk
             else if (first && sqWave > 0 && director != null) director.ShowBanner(w.call, 1.6f);
         }
 
+        /// <summary>The way in for him. The two ends: the arena's own, or in a long one (the street, the park, the hill) just
+        /// out of the shot on that side of the hero, so nobody spends ten seconds running up.</summary>
         SpawnKind SquadDoor(ArenaSquads.Door d)
         {
             var pts = director != null ? director.spawnPoints : null;
+            if (pts == null) return SpawnKind.RightDoor;
             float hx = hero.transform.position.x;
-            // the way in, or the back way when he's standing on it
-            SpawnKind Clear(SpawnKind k) =>
-                pts != null && pts[(int)k] != null && Mathf.Abs(pts[(int)k].position.x - hx) < 2.2f && k != SpawnKind.Background ? SpawnKind.Background : k;
-            var front = sqSide > 0 ? SpawnKind.RightDoor : SpawnKind.LeftDoor;
-            var behind = sqSide > 0 ? SpawnKind.LeftDoor : SpawnKind.RightDoor;
+            var back = pts[(int)SpawnKind.Background];
+            if (back != null) back.position = sqBackHome;
+            SpawnKind End(int side)
+            {
+                for (int turn = 0; turn < 2; turn++, side = -side)
+                {
+                    var k = side > 0 ? SpawnKind.RightDoor : SpawnKind.LeftDoor;
+                    var t = pts[(int)k];
+                    if (t == null) continue;
+                    if (hero.arenaMaxX - hero.arenaMinX > 26f)
+                    {
+                        float x = side > 0 ? Mathf.Min(hero.arenaMaxX - 0.8f, hx + SquadOutOfShot) : Mathf.Max(hero.arenaMinX + 0.8f, hx - SquadOutOfShot);
+                        t.position = new Vector3(x, chapter == 6 ? FloorAt(x, hero.transform.position.y) : t.position.y, 0f);
+                    }
+                    if (Mathf.Abs(t.position.x - hx) >= 2.2f) return k;           // (not the way in he's standing on)
+                }
+                return SpawnKind.Background;
+            }
             switch (d)
             {
-                case ArenaSquads.Door.Left: return Clear(SpawnKind.LeftDoor);
-                case ArenaSquads.Door.Right: return Clear(SpawnKind.RightDoor);
-                case ArenaSquads.Door.Behind: return Clear(behind);
+                case ArenaSquads.Door.Left: return End(-1);
+                case ArenaSquads.Door.Right: return End(1);
+                case ArenaSquads.Door.Behind: return End(-sqSide);
                 case ArenaSquads.Door.Back: return SpawnKind.Background;
                 case ArenaSquads.Door.Above: return arZone == 2 ? SpawnKind.UpperDoor : SpawnKind.Ceiling;    // (off the mezzanine, or down from the beams)
+                case ArenaSquads.Door.Car: if (back != null) back.position = SquadCarDoor(); return SpawnKind.Background;
             }
-            return Clear(front);
+            return End(sqSide);
         }
+
+        const float SquadOutOfShot = 12.5f;
     }
 }

@@ -8,7 +8,8 @@ namespace ProjectInk
     ///   · THE CROWD: everyone else waits a step back in the set (CrowdZ), staggered behind them, and steps up as a place
     ///     in the line falls free. So ten men take the width five took in single file, and only the line may swing;
     ///   · nobody piles up on one side: when it's lopsided, one man at a time goes round him;
-    ///   · THE CREW BOSS (Leader): while he stands one more of them may swing at once; when he drops, the rest lose their
+    ///   · THE LEADER (something red on his head, in every level): while he stands one more of them may swing at once, and he
+    ///     has a trick of his own (SquadsStreet, SquadsHouse...); when he drops, the rest lose their
     ///     nerve: they back off, and nobody starts anything for a few seconds.
     /// A blow is for one man (HeroOneTarget): the men behind him are never knocked over with him.
     /// StoryArena runs CrowdTick every frame while Crowd is on.</summary>
@@ -24,7 +25,10 @@ namespace ProjectInk
         public static event System.Action<Enemy> LeaderDown;
 
         const int LineMen = 2;
-        const float CrowdZ = 0.7f, NerveSeconds = 4f;
+        const float NerveSeconds = 4f;
+        /// <summary>How far back the crowd stands, and the height of the floor that has the room for it (the arena sets both).</summary>
+        public static float CrowdDepth = 0.7f, CrowdFloor = 0f;
+        float asideZ, asideUntil = -1f, orderedUntil = -1f;
 
         int crowdRank = 1;                                   // 0 in the line, 1 in the crowd behind it
         bool leaderCounted;
@@ -33,9 +37,42 @@ namespace ProjectInk
         static readonly List<Enemy> sideL = new List<Enemy>(), sideR = new List<Enemy>();
 
         bool Shaken => Crowd && !Leader && !Boss && Time.time < NerveUntil;
-        /// <summary>His depth in the set: the lane, or a step behind it. Only on the ground: up on a rack, a stair or the
-        /// mezzanine there isn't the room (the office wall stands right behind the lane), so there they queue in file.</summary>
-        float LaneZ => Crowd && !Boss && !Ranged && crowdRank != 0 && transform.position.y < 0.3f ? CrowdZ : 0f;
+        /// <summary>His depth in the set: the lane, or a step behind it. Only on the arena's open floor: up on a rack, a
+        /// stair or a gallery there isn't the room, so there they queue in file. Told to get out of the way, he does.</summary>
+        float LaneZ => Aside ? asideZ
+                     : Crowd && !Boss && !Ranged && crowdRank != 0 && Mathf.Abs(transform.position.y - CrowdFloor) < 0.3f ? CrowdDepth : 0f;
+        bool Aside => Crowd && Time.time < asideUntil;
+
+        /// <summary>Out of the lane, quick (a car's coming): to that depth, for that long.</summary>
+        public void StepAside(float z, float seconds)
+        {
+            if (!Crowd || Boss || !Alive || IsDown || Held) return;
+            asideZ = z;
+            asideUntil = Time.time + seconds;
+            if (state == State.Wait || state == State.Recover || state == State.Advance || state == State.Windup)
+            {
+                ReleaseToken();
+                chain.Clear(); chained = false; feinting = false;
+                state = State.Approach;
+                stateTime = 0f;
+            }
+        }
+
+        /// <summary>A leader's moment (a call, an order): on his feet and free, he plays it, open to a blow. False: not now.</summary>
+        public bool Order(string clip, float seconds)
+        {
+            if (!Alive || IsDown || Held || (state != State.Wait && state != State.Approach)) return false;
+            state = State.Recover;
+            stateTime = 0f;
+            recoverFor = seconds;
+            orderedUntil = Time.time + seconds;
+            velocity.x = 0f;
+            if (body.Has(clip)) body.Play(clip, 0.12f);
+            return true;
+        }
+        /// <summary>He's in the middle of it: hit him now and it never happens.</summary>
+        public bool Ordering => Alive && state == State.Recover && Time.time < orderedUntil;
+
         /// <summary>Standing where he may swing from: the line, and out of the crowd's depth.</summary>
         bool InLine => !Crowd || Boss || Ranged || (crowdRank == 0 && Mathf.Abs(transform.position.z) < 0.25f);
         /// <summary>The crowd stands further off than the line.</summary>
@@ -46,6 +83,8 @@ namespace ProjectInk
             Crowd = false;
             NerveUntil = -1f;
             crosser = null;
+            CrowdDepth = 0.7f;
+            CrowdFloor = 0f;
             LeaderDown = null;
         }
 
@@ -134,7 +173,7 @@ namespace ProjectInk
         /// while he's still on his way.</summary>
         bool CrowdStep()
         {
-            if (!Crowd || Boss || Mathf.Abs(transform.position.z - LaneZ) < 0.06f) return false;
+            if (!Crowd || Boss || Aside || Mathf.Abs(transform.position.z - LaneZ) < 0.06f) return false;
             velocity.x = 0f;
             bool weapon = Armed || Type == EnemyType.Piper;
             string step = weapon ? "run" : "guard_stalk";                       // (the guard's step has empty hands)

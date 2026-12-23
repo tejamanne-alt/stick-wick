@@ -305,7 +305,7 @@ namespace ProjectInk
         void DvHeroDid(string what)
         {
             if (this == null) { HeroController.Did -= DvHeroDid; return; }      // (a scene gone)
-            if (!dvOn || !carPrompt || carDodged) return;
+            if ((!dvOn && !sqRaidOn) || !carPrompt || carDodged) return;
             if (what != "dodge" && what != "sidestep" && what != "evade" && what != "armed_slip" && what != "dive" && what != "throw") return;
             carDodged = true;                                                    // the car misses him from now
             StartCoroutine(DvDiveSoon());
@@ -314,7 +314,7 @@ namespace ProjectInk
         IEnumerator DvDiveSoon()
         {
             yield return null;                                                   // his own move has begun (his Update told us): the dive takes over
-            if (dvOn && carDodged) yield return DiveClear();
+            if ((dvOn || sqRaidOn) && carDodged) yield return DiveClear();
         }
 
         /// <summary>Unhooked when the scene goes (ArenaDriverHud.OnDestroy).</summary>
@@ -383,6 +383,28 @@ namespace ProjectInk
 
         // ================================================================ on screen
 
+        /// <summary>DIVE CLEAR: the car is coming (his set piece, and the street's squads: SquadsStreet).</summary>
+        void CarPromptGUI(float w, float h)
+        {
+            float now = Time.unscaledTime;
+            if (carPrompt && !carDodged)
+            {
+                // the car is coming: SWIPE
+                float a = 0.7f + 0.3f * Mathf.Sin(now * 14f);
+                var r = new Rect(w * 0.5f - 230, h * 0.22f, 460, 96);
+                Fill(r, new Color(0f, 0f, 0f, 0.75f));
+                Fill(new Rect(r.x, r.y, 6, r.height), new Color(0.8f, 0.06f, 0.07f));
+                big.fontSize = 52;
+                big.normal.textColor = new Color(1f, 1f, 1f, a);
+                GUI.Label(new Rect(r.x, r.y + 6, r.width, 56), Spaced("DIVE CLEAR"), big);
+                big.fontSize = 72;
+                cap.alignment = TextAnchor.MiddleCenter;
+                cap.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+                GUI.Label(new Rect(r.x, r.y + 62, r.width, 26), Application.isMobilePlatform ? "SWIPE  ANY WAY" : "Q  /  E  /  W  /  S", cap);
+                cap.alignment = TextAnchor.MiddleLeft;
+            }
+        }
+
         /// <summary>Fight mode's screen for his set piece (ArenaDriverHud): his name in the bar while the car comes in, the
         /// car's prompt and his phase bar (the story's StreetGUI).</summary>
         internal void DriverArenaGUI()
@@ -406,22 +428,7 @@ namespace ProjectInk
                     Fill(new Rect(70, h - bh + bh * 0.5f + 16, 40, 2), new Color(0.8f, 0.06f, 0.07f, a));
                 }
             }
-            if (carPrompt && !carDodged)
-            {
-                // the car is coming: SWIPE
-                float a = 0.7f + 0.3f * Mathf.Sin(now * 14f);
-                var r = new Rect(w * 0.5f - 230, h * 0.22f, 460, 96);
-                Fill(r, new Color(0f, 0f, 0f, 0.75f));
-                Fill(new Rect(r.x, r.y, 6, r.height), new Color(0.8f, 0.06f, 0.07f));
-                big.fontSize = 52;
-                big.normal.textColor = new Color(1f, 1f, 1f, a);
-                GUI.Label(new Rect(r.x, r.y + 6, r.width, 56), Spaced("DIVE CLEAR"), big);
-                big.fontSize = 72;
-                cap.alignment = TextAnchor.MiddleCenter;
-                cap.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
-                GUI.Label(new Rect(r.x, r.y + 62, r.width, 26), Application.isMobilePlatform ? "SWIPE  ANY WAY" : "Q  /  E  /  W  /  S", cap);
-                cap.alignment = TextAnchor.MiddleLeft;
-            }
+            CarPromptGUI(w, h);
             // his health and his phase, along the top under the pause and ? buttons (narrower than the story's: the arena's
             // score and round line take the top right, from w - 330)
             if (driver != null && driverStage >= 1 && driverStage <= 4 && driver.Alive && bh < 1f)

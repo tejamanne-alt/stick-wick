@@ -241,6 +241,13 @@ namespace ProjectInk
                     if (Keep && sameLevel && !onStairs) { velocity.x = 0f; FaceTowards(hero.transform.position.x); GoWait(); break; }
                     if (!sameLevel || onStairs) { if (Crowd) CrowdToLane(dt); if (LevelNav.Active) NavTravel(dt, dx); else Travel(dt); break; }
                     LeaveStairsLane(dt);
+                    if (Aside)                                       // out of the way first: a run into the set, then he waits there
+                    {
+                        velocity.x = 0f;
+                        if (Mathf.Abs(transform.position.z - asideZ) > 0.05f) { if (body.CurrentName != "run") body.Play("run", 0.06f, false, 0.9f); }
+                        else if (body.CurrentName != IdleClip) body.Play(IdleClip, 0.15f);
+                        break;
+                    }
                     FaceTowards(hero.transform.position.x);
                     if (Boss && !Driver && dist > 4f && dist < 13f && Time.time > nextSpecialAt && !hero.IsDead && Random.value < dt * 0.9f && AttackTokens.TryTake(this))
                     { HasToken = true; BeginCharge(dx); break; }
@@ -671,7 +678,7 @@ namespace ProjectInk
             var p = transform.position;
             if (Crowd && !Boss)                                  // his place in the crowd (EnemySquad), at a step's pace
             {
-                p.z = Mathf.MoveTowards(p.z, LaneZ, 1.0f * dt);
+                p.z = Mathf.MoveTowards(p.z, LaneZ, (Aside ? 3.6f : 1.0f) * dt);
                 transform.position = p;
                 return;
             }
@@ -777,7 +784,7 @@ namespace ProjectInk
                 }
             }
             onGuardSteps = false;
-            velocity.x = dirTimesSpeed * walkSpeed;
+            velocity.x = dirTimesSpeed * walkSpeed * (Crowd && !Boss && hero != null && Mathf.Abs(hero.transform.position.x - transform.position.x) > 4.5f ? 1.4f : 1f);      // (a squad comes in at a run)
             // the Foreman, badly hurt, drags a leg: a slower, heavier gait
             float gait = Foreman && Health < maxHealth * 0.4f ? 0.62f : 0.85f;
             if (body.CurrentName != "run") body.Play("run", 0.1f, false, gait);

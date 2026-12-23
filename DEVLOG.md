@@ -3796,3 +3796,16 @@ Reported with a video: after the man goes down, the hero "rotates back to his po
 - **The man popped.** Thrown at a crate, he landed inside it, then rose on top. He now comes down onto it. He also lands 0.5 m
   further off, clear of the hero's feet.
 SceneVersion 63 (the clip's timing). Compile check OK, the FBX checked: no other clip changed. Not run in Unity here.
+
+## 2026-12-23: Fight mode, the Street: squads, and the car
+
+Second level to fight in squads: 220 men in its nine rounds (61 before). `ArenaSquads` is now a base every level plugs into
+(`Style`: its rounds, its endless mix, its leader; `Squads<Level>.cs`: what only it does). In every level the leader wears
+something red.
+- **Everything comes by car.** Outside the bank the car at the kerb is full of them; at the market it pulls up beside the
+  fight and they pile out; under the railway they flinch when the train is overhead; at the crossroads it is driven straight
+  through the fight ("THE CAR!"): a swipe dives clear, about half his men see it coming, the rest are hit (HIT AND RUN).
+- **The Caller** (red cap, phone): every eleven seconds, three times at most, he stands still and phones for two more. Hit
+  him while he's at it and nobody comes (CUT OFF).
+- In a long arena they come in just out of the shot, not from its far end, and at a run.
+- Compile check OK. Not run in Unity here.
