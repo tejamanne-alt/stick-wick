@@ -183,7 +183,10 @@ namespace ProjectInk
             bool seen = SpeakerOnScreen(w, h, out var head2d);
             float target = seen ? Mathf.Clamp(head2d.x, w * 0.38f, w * 0.62f) : w * 0.5f;
             subX = subX < 0f ? target : Mathf.Lerp(subX, target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 5f));
-            float cx = Mathf.Clamp(subX, lineW * 0.5f + 16f, w - lineW * 0.5f - 16f);
+            // (SKIP and TO PLAY sit bottom right, 338 wide with their margin: the words end short of them, if they fit)
+            float right = w - 16f;
+            if (AutoPlaying && w - 338f - 32f > lineW) right = w - 338f;
+            float cx = Mathf.Clamp(subX, lineW * 0.5f + 16f, right - lineW * 0.5f);
 
             // the name
             subWho.fontSize = subKind == VoiceKind.Boss ? 18 : 16;

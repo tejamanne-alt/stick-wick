@@ -20,7 +20,7 @@ namespace ProjectInk
     ///   THE SHOT: on one knee, aiming; Voss stops at the broken edge, empty hands. HOLD to aim, RELEASE to fire: his
     ///       shoulder; he spins back onto the cracked stones at the lip, they give, he catches the edge one-handed.
     ///   THE FALL: him hanging by one hand, the shot arm dead; the hero flat on the stones at the lip reaching down;
-    ///       REACH FOR HIM / LET GO; either way the stone gives and he falls, seen from straight above the lip.
+    ///       GIVE HIM YOUR HAND / REFUSE; either way the stone gives and he falls, seen from straight above the lip.
     /// Every number that comes from the V4 clips is in RoofClips; the staging's own numbers are below it.</summary>
     public partial class StoryIntro
     {
@@ -1697,7 +1697,7 @@ namespace ProjectInk
             var look = new Vector3(r.x, FortressPlan.RoofY - 0.78f * vs, LipZ - 0.25f);
             float d = FitDist(0.6f, 1.0f * vs, 40f);
             var from = new Vector3(-0.88f, -0.05f, -0.48f).normalized;
-            return Static(look + from * d, look, 40f);
+            return Glow(Static(look + from * d, look, 40f), 6f, 20f, 12f);
         }
 
         // ================================================================ THE FALL
@@ -1753,21 +1753,26 @@ namespace ProjectInk
             if (hrig != null) { hrig.R.Off(30f); hrig.L.Off(30f); }
             var vh = HeadOf(voss);
             var mid = (LipOrigin + HangRoot) * 0.5f;
-            System.Func<float, CineCam.Shot> two = u =>
+            // (all of these from Voss's right, where his free arm comes up to the hero's hand: from his left, his own head was
+            // over it, and filled the close shots)
+            var midP = new Vector3(mid.x, FortressPlan.RoofY - 0.6f, LipZ + 0.3f);
+            var fromR = new Vector3(0.78f, 0.22f, -0.58f).normalized;
+            System.Func<float, CineCam.Shot> two = u => Glow(Static(midP + fromR * FitDist(1.25f, 1.15f, 40f) * Mathf.Lerp(1.05f, 1f, u), midP, 40f), 6f, 20f, 12f);
+            // the choice: the two of them to the right, clear of its buttons
+            System.Func<float, CineCam.Shot> choice = u => Glow(Static(midP + fromR * 3.5f, midP - new Vector3(0.58f, 0f, 0.78f).normalized * 2.3f, 40f), 6f, 20f, 12f);
+            System.Func<float, CineCam.Shot> under = u =>
             {
-                var look = new Vector3(mid.x, FortressPlan.RoofY - 0.6f, LipZ + 0.3f);
-                float d = FitDist(1.25f, 1.15f, 40f);
-                var from = new Vector3(-0.78f, 0.22f, -0.58f).normalized;
-                return Static(look + from * d * Mathf.Lerp(1.05f, 1f, u), look, 40f);
+                var at = vh.position + new Vector3(0.12f, 0.32f, 0.1f);
+                return Glow(Static(at + new Vector3(0.8f, -0.5f, -0.75f).normalized * Mathf.Lerp(1.75f, 1.65f, u), at, 36f), 6f, 18f, 11f);
             };
             Strike(0.9f, 0.4f);
             Say("VOSS", "We're the same, you and me. You know we are.", 3.2f, vh);
             yield return Cut(3.2f, two, 0.008f);
             // F4 from under him: his face turned up, the hero over the edge against the storm
             Say("VOSS", "Give me your hand, son.", 2.4f, vh);
-            yield return Cut(2.6f, u => Static(vh.position + new Vector3(0.45f, -0.55f, -1.05f), vh.position + new Vector3(-0.05f, 0.55f, 0.1f), 34f), 0.008f);
-            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(two(1f))));
-            yield return ChooseFrom("REACH FOR HIM", "LET GO");
+            yield return Cut(2.6f, under, 0.008f);
+            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(choice(1f))));
+            yield return ChooseFrom("GIVE HIM YOUR HAND", "REFUSE");
             reached = chosen == 0;
             var contact = ContactAt;
             if (reached)
@@ -1776,13 +1781,13 @@ namespace ProjectInk
                 rrPair = 1;
                 bool touched = false, slid = false;
                 Say("YOU", "Take it.", 1.4f);
-                yield return Cut(2.0f, u => Static(contact + new Vector3(-0.85f, 0.05f, -0.55f), contact, 30f), 0.004f, u =>
+                yield return Cut(2.0f, u => Glow(Static(contact + Vector3.up * 0.02f + new Vector3(0.75f, -0.3f, -0.85f).normalized * 1.6f, contact + Vector3.up * 0.02f, 34f), 5f, 16f, 10f), 0.004f, u =>
                 {
                     if (!touched && rrPairT >= Fr(RoofClips.Touch)) { touched = true; Sound.Play(Sfx.Cloth, 0.7f, contact); Sound.Play(Sfx.Heartbeat, 0.9f); }
                 });
                 // R2 the hands held; then the grip slides apart (f60): the shot shoulder can't close it
                 Say("VOSS", "...Good boy.", 1.8f, vh);
-                yield return Cut(2.0f, u => Static(contact + new Vector3(-0.42f, 0.08f, -0.34f), contact + Vector3.down * 0.05f, 26f), 0.003f, u =>
+                yield return Cut(2.0f, u => Glow(Static(contact + new Vector3(-0.06f, 0.02f, 0f) + new Vector3(0.7f, -0.42f, -0.9f).normalized * 1.3f, contact + new Vector3(-0.06f, 0.02f, 0f), 32f), 5f, 16f, 10f), 0.003f, u =>
                 {
                     if (!touched && rrPairT >= Fr(RoofClips.Touch)) { touched = true; Sound.Play(Sfx.Cloth, 0.7f, contact); }
                     if (!slid && rrPairT >= Fr(RoofClips.Slip)) { slid = true; Sound.Play(Sfx.Cloth, 0.5f, contact, 1.3f); }
@@ -1794,10 +1799,12 @@ namespace ProjectInk
                 Say("YOU", "No. We're not.", 1.8f);
                 yield return Cut(2.0f, u => Static(HeroHead() + new Vector3(0.55f, -0.35f, -0.75f), HeroHead(), 30f), 0.008f);
                 Say("YOU", "I came home.", 2.4f);
-                yield return Cut(2.6f, u => Static(vh.position + new Vector3(0.4f, -0.5f, -1.0f), vh.position + new Vector3(0f, 0.4f, 0.1f), 32f), 0.008f);
+                yield return Cut(2.6f, under, 0.008f);
             }
             // F5 the lightning finds the broken parapet; the stone under his hand gives
             var g0 = VossGripAt;
+            // (from his left, along the lip: from the other side the hero's head was over the hand)
+            System.Func<CineCam.Shot> gripShot = () => Glow(Static(g0 + Vector3.down * 0.03f + new Vector3(-1f, 0.22f, -0.45f).normalized * 0.95f, g0 + Vector3.down * 0.03f, 32f), 5f, 16f, 10f);
             Lightning(1f, 1f, 0f);
             if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(g0 + new Vector3(2f, 40f, -4f), g0 + Vector3.up * 0.2f, 0.9f);
             nextStrike = Time.unscaledTime + 5f;
@@ -1806,9 +1813,9 @@ namespace ProjectInk
             if (InkFx.Instance != null) InkFx.Instance.Splash(g0, Vector3.up, 26, new Color(0.85f, 0.85f, 0.85f));
             Sound.Play(Sfx.Debris, 0.9f, g0);
             StartCoroutine(StonesGive(3, 4));
-            yield return Cut(0.9f, u => Static(g0 + new Vector3(0.55f, 0.18f, -0.6f), g0 + Vector3.up * 0.02f, 30f), 0.01f);
+            yield return Cut(0.9f, u => gripShot(), 0.01f);
             // (the reach: on until his arm has dropped and the hang is back on its first frame, where vs_let_go starts)
-            for (float w = 0f; reached && rrPairT < Fr(RoofClips.PairLen) && w < 3f; w += StoryDt) { Cine(Static(g0 + new Vector3(0.55f, 0.18f, -0.6f), g0 + Vector3.up * 0.02f, 30f)); yield return null; }
+            for (float w = 0f; reached && rrPairT < Fr(RoofClips.PairLen) && w < 3f; w += StoryDt) { Cine(gripShot()); yield return null; }
             // F6 straight down from the lip: (his empty hand in the foreground) and him dropping away into the storm. The
             // clip falls by itself (from f6) for its 40 frames; then the root goes on from its last speed
             rrHanging = false;
@@ -1818,7 +1825,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Wind, 0.6f);
             SlowTo(0.5f, 0.3f);
             var r0 = voss.transform.position;
-            var topCam = new Vector3(r0.x + 0.07f, FortressPlan.RoofY + 0.62f, LipZ - 0.3f);
+            var topCam = new Vector3(r0.x - 0.23f, FortressPlan.RoofY + 0.62f, LipZ - 0.55f);       // (clear of the hero's head)
             var hips = voss.body.Bone("hips");
             var v = ClipPt(Vector3.zero, voss.transform.right, RoofClips.LetGoEndVel, vs);
             bool l1 = false, l2 = false, free = false;

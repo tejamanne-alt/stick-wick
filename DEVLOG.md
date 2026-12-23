@@ -3973,3 +3973,10 @@ The aiming camera was behind the hero's head: his own head was half the picture,
 The camera is beside his head now, Voss whole under the words and the sight on his shoulder; a pale storm glow stands behind
 him in all four shots (`Glow`); the close-up before it no longer cuts his head off. Previewed offline with the real figure and
 set, before and after. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The last roof, the hand
+
+- The choice said REACH FOR HIM / LET GO, with the hero already over him and holding nothing: GIVE HIM YOUR HAND / REFUSE.
+- The shots of the hands were from Voss's left: his head filled them. All from his right now, where the arm comes up; the choice
+  has the two of them clear of its buttons; the grip giving and the fall are clear of the hero's head; the storm glow behind.
+- Every subtitle keeps clear of the SKIP and TO PLAY buttons. Previewed offline. Compile check OK. Not run in Unity here.
