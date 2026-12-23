@@ -36,6 +36,7 @@ namespace ProjectInk
         readonly List<Vector3> scTargets = new List<Vector3>();
         readonly List<string> scLabels = new List<string>();
         readonly List<bool> scDone = new List<bool>();
+        bool scTap;                                   // the swipe on now is answered by a tap: no arrow of dots
         int scSwipe;                                  // which way the swipe must go: -1 left, 1 right, 2 up, -2 down, 0 any
         /// <summary>The line the player chose in the last CHOOSE (0-based).</summary>
         int chosen;
@@ -202,13 +203,15 @@ namespace ProjectInk
 
         /// <summary>SWIPE: one swipe the right way within `window` real seconds (dir: -1 left, 1 right,
         /// 2 up, -2 down, 0 any). Sets `scOk`. With `window` &lt;= 0 it waits for ever.</summary>
-        IEnumerator SwipeTo(string title, int dir, float window, System.Action<float> frame = null)
+        IEnumerator SwipeTo(string title, int dir, float window, System.Action<float> frame = null, string how = null, bool tap = false)
         {
             string arrow = dir == -1 ? "LEFT" : dir == 1 ? "RIGHT" : dir == 2 ? "UP" : dir == -2 ? "DOWN" : "";
-            ScBegin(ScAsk.Swipe, title, M("SWIPE " + arrow, dir == -1 ? "A  /  LEFT" : dir == 1 ? "D  /  RIGHT" : dir == 2 ? "W  /  UP" : dir == -2 ? "S  /  DOWN" : "ANY ARROW"));
+            ScBegin(ScAsk.Swipe, title, how ?? M("SWIPE " + arrow, dir == -1 ? "A  /  LEFT" : dir == 1 ? "D  /  RIGHT" : dir == 2 ? "W  /  UP" : dir == -2 ? "S  /  DOWN" : "ANY ARROW"));
             scSwipe = dir;
+            scTap = tap;                                  // a tap does it too (the moment it's down)
             scOk = false;
             yield return null;
+            if (tap) pointerWasDown = PointerDown();      // (a finger already resting there isn't one)
             float t0 = 0f;
             while (window <= 0f || t0 < window)
             {
@@ -216,7 +219,8 @@ namespace ProjectInk
                 scProgress = window > 0f ? t0 / window : 0f;
                 bool down = PointerDown();
                 var pos = PointerPos();
-                if (down && !pointerWasDown) { pressAt = pos; pressTime = Time.unscaledTime; }
+                if (down && !pointerWasDown) { pressAt = pos; pressTime = Time.unscaledTime; if (tap) scOk = true; }
+                if (tap && KeyTapped(SKey.E, SKey.Space, SKey.Enter)) scOk = true;
                 if (!down && pointerWasDown)
                 {
                     var d = pos - pressAt;
@@ -720,7 +724,8 @@ namespace ProjectInk
                 case ScAsk.Swipe:
                     {
                         Vector2 d = scSwipe == -1 ? Vector2.left : scSwipe == 1 ? Vector2.right : scSwipe == 2 ? Vector2.down : scSwipe == -2 ? Vector2.up : Vector2.right;
-                        for (int i = 0; i < 4; i++)
+                        if (scTap) DrawRing(new Vector2(w * 0.5f, h * 0.6f), 26f + 22f * Mathf.Repeat(Time.unscaledTime * 1.6f, 1f), new Color(1f, 1f, 1f, 0.8f * (1f - Mathf.Repeat(Time.unscaledTime * 1.6f, 1f)) * k));
+                        else for (int i = 0; i < 4; i++)
                         {
                             float u = Mathf.Repeat(Time.unscaledTime * 2f - i * 0.2f, 1f);
                             var p = new Vector2(w * 0.5f, h * 0.6f) + d * (-80f + 160f * u);

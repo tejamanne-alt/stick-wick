@@ -3987,3 +3987,10 @@ set, before and after. Compile check OK. Not run in Unity here.
   the girl on the tower, Elena) has dark eyes, a little larger (`Fighter.PaleEyes`). They blink as before.
 - **In the stills:** her dark eyes were inside the ball of her head, only the sparkles out (render_maya.py). On its surface now;
   the thirteen pictures she's seen in are redrawn (memories, flashes, the recap). Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The Road: one walkie, in one place
+
+It was at his mouth for each of his lines and back on the seat for each of hers, changing on the cut. It stays on the seat the
+whole drive (the channel open, he talks across to it, both hands on the wheel); at the end he's seen to lean over, take it with his
+left hand and bring it up: "...Over and out.", and it goes with him. HOLD TO TALK is HOLD TO ANSWER; the lightning's prompt said TAP
+over SWIPE, and only a swipe counted: THE FLASH! / TAP, and a tap does it. The reach worked out from the clip's own arm. Compile check OK. Not run in Unity here.
