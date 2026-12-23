@@ -162,6 +162,9 @@ namespace ProjectInk
 
         // ------------------------------------------------------------------ movement
 
+        /// <summary>How far behind where he stood the head scissors puts him down (his clip's end shift).</summary>
+        const float ScissorsThrow = 2.44f;
+
         /// <summary>A swipe up and across at a man close by (story mode, bare hands): the head scissors.
         /// Anywhere else it is the jump that way.</summary>
         bool TryScissorsLeap(int dir)
@@ -178,9 +181,12 @@ namespace ProjectInk
                 best = e;
             }
             if (best == null) return false;
-            // floor behind to slam him onto
-            float landX = transform.position.x - dir * 0.9f;
-            if (landX < arenaMinX + 0.2f || landX > arenaMaxX - 0.2f) return false;
+            // floor behind to slam him onto, and level floor for his own feet to come down on
+            float landX = best.transform.position.x - dir * ScissorsThrow;
+            if (landX < arenaMinX + 0.1f || landX > arenaMaxX - 0.1f) return false;
+            float y0 = transform.position.y;
+            float mine = best.transform.position.x - dir * (FoeGap + 0.68f);
+            if (Mathf.Abs(GroundY(new Vector3(mine, y0, 0f)) - y0) > 0.15f) return false;
             BeginGrapple(HeadScissors, best, dir);
             Sound.Play(Sfx.WhooshBig, 1f, transform.position);
             Tell("scissors");
@@ -452,6 +458,7 @@ namespace ProjectInk
             clinchIdle = 0f;
             stateTime = 0f;
             pairedFromX = transform.position.x;
+            pairedFoeY = foe.transform.position.y;
             pairedToX = foe.transform.position.x - Facing * FoeGap;
             if (!m.fromRange) PinFoe();
             else foe.HeldAt(foe.transform.position, transform.position.x);
@@ -478,6 +485,7 @@ namespace ProjectInk
             }
             else if (grapple.keepHold) PinFoe();
 
+            if (grapple.clip == "head_scissors") ScissorsLandingHeight(e);
             if (!clinchHitDone && e.hitTime >= 0f && body.Time >= e.hitTime)
             {
                 clinchHitDone = true;
@@ -513,6 +521,22 @@ namespace ProjectInk
                 }
                 FinishGrapple();
             }
+        }
+
+        float pairedFoeY;
+
+        /// <summary>He's thrown onto whatever is there (the floor, a crate): his fall comes down to its height, so he
+        /// lands on it, and never in it to pop up on top a moment later.</summary>
+        void ScissorsLandingHeight(MoveSet.Entry e)
+        {
+            var his = clinchFoe.body != null ? clinchFoe.body.Current : null;
+            if (his == null || !clinchFoe.Held) return;
+            var p = clinchFoe.transform.position;
+            float ground = GroundY(new Vector3(p.x + clinchFoe.Facing * his.endShift, pairedFoeY, 0f));
+            if (Mathf.Abs(ground - pairedFoeY) > 1.0f) return;                 // (over an edge: he falls, once he's let go)
+            float u = Mathf.InverseLerp(e.hitTime - 0.2f, e.hitTime, body.Time);
+            p.y = Mathf.Lerp(pairedFoeY, ground, u * u * (3f - 2f * u));
+            clinchFoe.transform.position = p;
         }
 
         void GrappleImpact()
@@ -560,14 +584,34 @@ namespace ProjectInk
                 transform.position = p;
             }
             // a man thrown over him lies behind him: turn to face him
-            if (grapple.behind && foe != null && foe.Alive) SetFacing(-Facing);
+            // (not with another man standing in front of him: he spun round to the one on the floor and straight back)
+            if (grapple.behind && foe != null && foe.Alive && !ManAhead(5f)) SetFacing(-Facing);
             clinchFoe = null;
             clinchMove = null;
             holdKind = HoldKind.Neck;
             lastAttackEnd = Time.time;
             state = State.Idle;
             stateTime = 0f;
-            body.Play(IdleClip, 0.12f);
+            // a clip played right out ends on the guard, where the shift has just put him: a cut (blended, its last frame
+            // showed a shift further on, and he slid back into place), then eased into however he stands now
+            if (mine != null && body.Time >= mine.Length - 1f / 30f && Mathf.Abs(mine.endShift) > 0.15f && body.Has("idle"))
+            {
+                body.Play("idle", 0f, true, 1f, true);
+                if (IdleClip != "idle") body.Play(IdleClip, 0.3f);
+            }
+            else body.Play(IdleClip, 0.12f);
+        }
+
+        /// <summary>Is another man standing in front of him, near enough to matter?</summary>
+        bool ManAhead(float range)
+        {
+            foreach (var e in Enemy.All)
+            {
+                if (e == null || !e.Targetable || FloorDy(e) > 1f) continue;
+                float dx = (e.transform.position.x - transform.position.x) * Facing;
+                if (dx > 0f && dx < range) return true;
+            }
+            return false;
         }
 
         /// <summary>Tap away from him in the clinch: shove him off.</summary>

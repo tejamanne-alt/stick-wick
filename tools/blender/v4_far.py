@@ -365,6 +365,10 @@ CLIPS.update(pair("spear", 30, [
 # locked round his head, then thrown backwards in a walkover: the legs whip his head down and round, he
 # somersaults forward over the hero and is slammed on his back behind him; the hero comes over onto his
 # feet. (The torso numbers climb past 360: a full turn, not a spin back.)
+# The second half is ONE turn, never stopping or going back on itself: the hands down, the legs carrying on over
+# in a split (they used to turn back over him at f18, and he came down rolled up in a ball), the near foot down,
+# then the far one behind it, the hands pushing off as the weight comes onto the feet, and the trunk rising last,
+# the head after it, into the guard.
 _HS_HERO = [
     (0, GUARD, "smooth"),
     (3, G(hx=0.02, hz=0.52, spine=166, spine_mid=160, chest=152, neck=150, head=164, uaL=-20, faL=-10, uaR=-30, faR=-20,
@@ -377,18 +381,118 @@ _HS_HERO = [
           thL=94, shL=-4, fpL=40, thR=86, shR=2, fpR=40, hL=(0.6, 1.4), hR=(0.58, 1.36), fiL=90, fiR=90), "smooth"),
     (12, G(hx=0.32, hz=1.12, hips=238, spine=244, spine_mid=248, chest=252, neck=256, head=262,
            thL=112, shL=30, fpL=40, thR=104, shR=36, fpR=40, uaL=230, faL=236, uaR=224, faR=230), "in"),                   # thrown backwards, arms reaching for the floor
-    (14, G(hx=0.04, hz=0.74, hips=300, spine=306, spine_mid=310, chest=314, neck=318, head=322,
-           thL=160, shL=120, fpL=40, thR=150, shR=110, fpR=40, hL=(-0.36, 0.04), hR=(-0.32, 0.04), fiL=20, fiR=20), "lin"),  # upside down, hands planted, his head whipped down
-    (16, G(hx=-0.24, hz=0.62, hips=350, spine=354, spine_mid=356, chest=358, neck=360, head=362,
-           thL=210, shL=200, fpL=30, thR=196, shR=188, fpR=30, hL=(-0.36, 0.04), hR=(-0.32, 0.04)), "lin"),                 # legs over the top
-    (19, G(hx=-0.42, hz=0.72, hips=420, spine=422, spine_mid=422, chest=420, neck=422, head=428,
-           thL=150, shL=110, fpL=20, thR=136, shR=96, fpR=20, uaL=150, faL=160, uaR=140, faR=150), "lin"),                  # coming over, the feet reaching for the floor
-    (22, G(hx=-0.52, hz=0.46, hips=500, spine=500, spine_mid=496, chest=492, neck=496, head=508,
-           thL=80, shL=-10, fpL=0, thR=70, shR=-20, fpR=0, fL=(-0.38, 0), fR=(-0.72, 20), uaL=40, faL=70, uaR=30, faR=60), "in3"),  # lands, crouched over
-    (27, turned(G(hx=-0.58, hz=0.56, spine=166, spine_mid=160, chest=154, neck=152, head=166,
-                  fL=(GL[0] - 0.58, 0), fR=(GR[0] - 0.58, 40)), 360), "out"),
-    (34, turned(at(GUARD, -0.6), 360), "smooth"),
 ]
+HS_FRAMES, HS_HIT, HS_BACK = 42, 18, -0.68             # its length, the slam, how far back he ends
+HS_HANDS = {"L": (-0.45, 0.045), "R": (-0.38, 0.045)}  # where the hands go down
+HS_FEET = {"L": GL[0] + HS_BACK, "R": GR[0] + HS_BACK}
+
+
+def _pchip(xs, ys):
+    """A smooth curve through the keys that never overshoots them (Fritsch-Carlson)."""
+    n = len(xs)
+    h = [xs[k + 1] - xs[k] for k in range(n - 1)]
+    d = [(ys[k + 1] - ys[k]) / h[k] for k in range(n - 1)]
+    m = [d[0]] + [0.0 if d[k - 1] * d[k] <= 0 else
+                  (3 * (h[k - 1] + h[k])) / ((2 * h[k] + h[k - 1]) / d[k - 1] + (h[k] + 2 * h[k - 1]) / d[k]) for k in range(1, n - 1)] + [0.0]
+
+    def at_(x):
+        k = max(0, min(n - 2, next((q for q in range(n - 1) if x <= xs[q + 1]), n - 2)))
+        u = min(1.0, max(0.0, (x - xs[k]) / h[k]))
+        return ((1 + 2 * u) * (1 - u) ** 2 * ys[k] + u * (1 - u) ** 2 * h[k] * m[k]
+                + u * u * (3 - 2 * u) * ys[k + 1] + u * u * (u - 1) * h[k] * m[k + 1])
+    return at_
+
+
+def _near(a, to):
+    """The angle a, wound to the turn nearest `to`."""
+    return a + 360.0 * round((to - a) / 360.0)
+
+
+def _scissors_hero():
+    """Every frame of the hero's: the leap from its keys, then the walkover worked out frame by frame."""
+    import v4_pose as vp
+    old = vp.frames(dict(frames=12, keys=_HS_HERO, hit=None))
+    end = vp.solve(turned(at(GUARD, HS_BACK), 360))
+    #       hips spine mid  chest neck head   hx     hz
+    trunk = {14: (292, 299, 304, 309, 316, 324, 0.10, 0.84),      # going over backwards, his head whipped down between the legs
+             16: (324, 331, 337, 342, 350, 358, -0.08, 0.86),     # the hands take the weight
+             18: (354, 361, 366, 370, 376, 382, -0.27, 0.90),     # SLAM: upside down over his hands, the legs splitting
+             21: (398, 404, 408, 410, 412, 410, -0.46, 0.83),     # over the top
+             24: (438, 443, 445, 445, 442, 438, -0.59, 0.67),     # the near foot down
+             28: (478, 482, 483, 481, 482, 490, -0.67, 0.555),     # the far foot down, the knees taking it
+             32: (510, 511, 508, 503, 502, 516, -0.70, 0.56),    # rising, the trunk after the hips
+             37: (535, 533, 528, 523, 517, 530, -0.687, 0.627),
+             HS_FRAMES: tuple(end[b] for b in vp.TORSO) + (HS_BACK, GUARD["hz"])}
+    legs = {"L": {14: (152, 112), 16: (184, 158), 18: (222, 214), 21: (290, 296)},       # the near leg leads, long
+            "R": {14: (140, 104), 16: (166, 146), 18: (192, 184), 21: (232, 232), 24: (284, 296)}}
+    down = {"L": 24, "R": 28}                                     # when each foot lands
+    arms = {"L": {28: (388, 408), 32: (404, 452), 37: (420, 500)}, "R": {28: (376, 396), 32: (376, 450), 37: (380, 514)}}
+    on, off = 14, 24                                              # the hands on the floor
+    names = vp.TORSO + ("hx", "hz")
+    curve = {}
+    ks = [10, 11, 12] + sorted(trunk)
+    for i, c in enumerate(names):
+        curve[c] = _pchip(ks, [old[k][c] for k in (10, 11, 12)] + [trunk[k][i] for k in sorted(trunk)])
+    # the rest (twists, shoulders, fingers): from where the leap leaves them, square on over the top, into the guard's
+    extra = [k for k in set(old[12]) | set(end) if isinstance(old[12].get(k, end.get(k)), (int, float)) and k not in names
+             and k[:2] not in ("th", "sh", "ua", "fa", "ha", "_f", "_t", "_r", "fp", "tp")]
+    for k in extra:
+        a = [old[q].get(k, 0.0) for q in (10, 11, 12)]
+        mid = 60.0 if k in ("fiL", "fiR") else 0.0
+        curve[k] = _pchip([10, 11, 12, 16, 24, 34, HS_FRAMES], a + [mid, mid, 0.6 * end.get(k, 0.0) + 0.4 * mid, end.get(k, 0.0)])
+
+    def body(f):
+        p = {k: curve[k](f) for k in curve}
+        for s in "LR":
+            u = min(1.0, max(0.0, (f - 26) / 14.0))
+            a, b = old[12].get("cl" + s, (0.0, 0.0)), end.get("cl" + s, (0.0, 0.0))
+            w = min(1.0, max(0.0, (f - 12) / 3.0))
+            p["cl" + s] = tuple(x * (1 - w) + (0.0 if q == 0 else 16.0) * w * (1 - u) + y * u for q, (x, y) in enumerate(zip(a, b)))
+        return p
+
+    # the limbs' angles, with the landing (and the hands' lift) taken from the limb as it stands there
+    for s in "LR":
+        g = dict(legs[s])
+        q = vp.solve(dict(body(down[s]), **{"f" + s: (HS_FEET[s], 38 if s == "R" else 24), "ua" + s: 0, "fa" + s: 0}))
+        last = g[max(g)]
+        g[down[s]] = (_near(q["th" + s], last[0] + 60), _near(q["sh" + s], last[1] + 60))
+        ks = [10, 11, 12] + sorted(g)
+        for i, c in enumerate(("th", "sh")):
+            curve_ = [old[k][c + s] for k in (10, 11, 12)] + [g[k][i] for k in sorted(g)]
+            legs[s, c] = _pchip(ks, curve_)
+        a = dict(arms[s])
+        for f_, to in ((on, 300), (off, 372)):
+            q = vp.solve(dict(body(f_), **{"h" + s: HS_HANDS[s]}))
+            a[f_] = (_near(q["ua" + s], to), _near(q["fa" + s], to))
+        a[HS_FRAMES] = (end["ua" + s] + 360, end["fa" + s] + 360)
+        ks = [10, 11, 12] + sorted(a)
+        for i, c in enumerate(("ua", "fa")):
+            arms[s, c] = _pchip(ks, [old[k][c + s] for k in (10, 11, 12)] + [a[k][i] for k in sorted(a)])
+
+    out = old[:13]
+    for f in range(13, HS_FRAMES + 1):
+        p = body(f)
+        for s in "LR":
+            if f < down[s]:
+                p["th" + s], p["sh" + s] = legs[s, "th"](f), legs[s, "sh"](f)
+                # the toes pointed along the shin, coming up to meet the floor
+                point = 60.0 + (15.0 - 60.0) * max(0.0, (f - (down[s] - 5)) / 5.0)
+                p["_fp" + s] = p["_tp" + s] = point - p["sh" + s]
+            else:                                                 # down on the ball, then the heel to where the guard has it
+                first, last = (24.0, 0.0) if s == "L" else (38.0, 38.0)
+                u = min(1.0, (f - down[s]) / 5.0)
+                p["f" + s] = (HS_FEET[s], first + (last - first) * u * u * (3 - 2 * u))
+            if on <= f <= off:
+                p["h" + s] = HS_HANDS[s]
+            else:
+                p["ua" + s], p["fa" + s] = arms[s, "ua"](f), arms[s, "fa"](f)
+                p["ha" + s] = p["fa" + s] + (end["ha" + s] - end["fa" + s]) * max(0.0, (f - 32) / 10.0)
+        p = vp.solve(p)
+        out.append(p)
+    out[-1] = end
+    return out
+
+
 _HS_MAN = [
     (0, _GUARD_V, "smooth"),
     (5, G(hx=0.0, hz=0.62, spine=172, chest=166, head=170, uaL=120, faL=150, uaR=110, faR=140), "in"),                 # arms up at the leap
@@ -397,17 +501,19 @@ _HS_MAN = [
     (9, G(hx=0.02, hz=0.56, spine=164, spine_mid=158, chest=150, neck=142, head=140, hL=(0.24, 1.2), hR=(0.2, 1.16)), "smooth"),  # clawing at the legs
     (12, G(hx=0.18, hz=0.66, hips=150, spine=132, spine_mid=118, chest=104, neck=90, head=80,
            fL=(GL[0] + 0.1, 0.06, 20), fR=(GR[0], 0.1, 40), uaL=90, faL=60, uaR=80, faR=50), "in"),                     # yanked forward by the head, feet leaving
-    (14, G(hx=0.62, hz=1.1, hips=56, spine=46, spine_mid=40, chest=32, neck=24, head=18,
+    (14, G(hx=0.68, hz=1.12, hips=62, spine=52, spine_mid=46, chest=38, neck=30, head=24,
            thL=196, shL=200, fpL=30, thR=180, shR=184, fpR=30, uaL=40, faL=20, uaR=30, faR=10), "in"),                   # over the top, upside down
-    (16, G(hx=1.36, hz=0.62, hips=-34, spine=-40, spine_mid=-46, chest=-52, neck=-58, head=-62,
-           thL=166, shL=150, fpL=30, thR=150, shR=136, fpR=30, uaL=150, faL=160, uaR=136, faR=150), "in"),
-    (17, P(LIE, hx=GAP + 1.3, hz=0.074, hips=-90, spine=-90, spine_mid=-90, chest=-90, neck=-88, head=-86,
-           thL=110, shL=100, thR=96, shR=90), "in3"),                                                                     # SLAM: flat on his back, behind the hero
-    (19, P(LIE, hx=GAP + 1.32, hz=0.12, hips=-90, spine=-90, spine_mid=-90, chest=-98, neck=-102, head=-104, thL=100, shL=84), "out"),
-    (34, P(LIE, hx=GAP + 1.32, hips=-90, spine=-90, spine_mid=-90, chest=-90, neck=-88, head=-86), "smooth"),
+    (17, G(hx=1.86, hz=0.66, hips=-40, spine=-46, spine_mid=-52, chest=-58, neck=-64, head=-68,
+           thL=160, shL=144, fpL=30, thR=144, shR=130, fpR=30, uaL=150, faL=160, uaR=136, faR=150), "lin"),
+    (HS_HIT, P(LIE, hx=GAP + 1.8, hz=0.074, hips=-90, spine=-90, spine_mid=-90, chest=-90, neck=-88, head=-86,
+           thL=110, shL=100, thR=96, shR=90), "in3"),                                                                     # SLAM: flat on his back, clear behind the hero
+    (HS_HIT + 2, P(LIE, hx=GAP + 1.82, hz=0.12, hips=-90, spine=-90, spine_mid=-90, chest=-98, neck=-102, head=-104, thL=100, shL=84), "out"),
+    (34, P(LIE, hx=GAP + 1.82, hips=-90, spine=-90, spine_mid=-90, chest=-90, neck=-88, head=-86), "smooth"),
+    (HS_FRAMES, P(LIE, hx=GAP + 1.82, hips=-90, spine=-90, spine_mid=-90, chest=-90, neck=-88, head=-86), "smooth"),
 ]
-CLIPS.update(pair("head_scissors", 34, _HS_HERO, _HS_MAN, hit=17, vshift=True, hshift=True,
-                  note="head scissors: onto his shoulders, legs locked, the walkover whips him over and down behind"))
+CLIPS.update(pair("head_scissors", HS_FRAMES, _HS_HERO + [(HS_FRAMES, turned(at(GUARD, HS_BACK), 360), "smooth")], _HS_MAN, hit=HS_HIT, vshift=True, hshift=True,
+                  note="head scissors: onto his shoulders, legs locked, the walkover whips him over and down behind, one foot then the other"))
+CLIPS["head_scissors"]["baked"] = _scissors_hero()
 
 # ---------------------------------------------------------------- ARM BREAKER (catch his punch) and TAKE HIS BACK
 # Both start from his swing. The arm breaker is in the clinch's space (the man GAP in front, facing the

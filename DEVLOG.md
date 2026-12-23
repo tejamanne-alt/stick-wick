@@ -3781,3 +3781,18 @@ From the first go at the Warehouse's squads:
   that took the rest down (yesterday's DOMINO, gone). A man thrown by hand no longer bowls the others over either.
 - The set's own dangers (rolling drums, a swing on the chain, the train) still take whoever is in their way.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Head scissors: a real walkover, and no spin at the end
+
+Reported with a video: after the man goes down, the hero "rotates back to his position", not naturally. Four causes:
+- **The landing was a ball.** From f18 his legs turned back over him instead of carrying on over. The second half is now one
+  continuous turn, worked out frame by frame (`v4_far._scissors_hero`): hands down, the legs over in a split, the near foot
+  down, then the far one, the hands pushing off, the trunk rising last into the guard. 42 frames (34 before), the slam at 18.
+- **The jump at the end.** His root moved by the clip's end shift while the old clip was still blending out, so he showed
+  0.6 m further back and slid into place. A throw that carries him more than 0.15 m now ends in a cut on the guard (its last
+  frame is that guard, to 3 mm), then eases into his stance. The spear and the DDT had the same slide.
+- **The spin.** He was turned to face the man behind him, then straight back to the next one. Now only with nobody
+  standing in front of him (every throw that lands a man behind).
+- **The man popped.** Thrown at a crate, he landed inside it, then rose on top. He now comes down onto it. He also lands 0.5 m
+  further off, clear of the hero's feet.
+SceneVersion 63 (the clip's timing). Compile check OK, the FBX checked: no other clip changed. Not run in Unity here.
