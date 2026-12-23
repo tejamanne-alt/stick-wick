@@ -13,6 +13,7 @@ namespace ProjectInk
     ///     it brings 6 + 2 x round men (22 at most), never more than 3 on him at once at first, 4 from round 2, 5 from
     ///     round 4 (the house's rooms: 4), each arriving when there is room, at a random moment, through a random one of
     ///     the zone's own ways in (the far end, the near end, out of the back), never the one he's standing at;
+    ///   · THE WAREHOUSE is fought in squads instead (ArenaSquads, EnemySquad): waves of them, up to ten men on him;
     ///   · who comes is the chapter's own crowd: brawlers, runners, grapplers, the doorman's sheet of iron, and more of
     ///     them armed as the rounds go on (the warehouse's pipes and, later, a sword; the street's and the park's knife
     ///     throwers; the fortress's swordsmen); each round they're a little tougher;
@@ -56,6 +57,7 @@ namespace ProjectInk
             if (chapter == 6) ArenaKesselGates();
             hero.PutAwayKnife();
             arRound = 1;
+            sqLeaderTaught = false;
             arOver = false;
             ArenaEnter(ArenaFor(1));
             Sound.Tension(true);
@@ -164,14 +166,25 @@ namespace ProjectInk
                 for (int i = 0; i < arPlan.roster.Count; i++) if (ArenaPlan.IsArmed(arPlan.roster[i])) arPlan.roster[i] = EnemyType.Brawler;
                 if (ArenaPlan.IsArmed(arPlan.featured)) arPlan.hasFeatured = false;
             }
-            arQueue = ArenaPlan.Order(arPlan);
-            arQuota = arQueue.Count;
+            SquadsStart();
+            if (SquadsOn)
+            {
+                ArenaSquads.Twist(arPlan);
+                arQueue.Clear();
+                arQuota = 0;
+                foreach (var w in arPlan.waves) arQuota += w.men.Count;
+            }
+            else
+            {
+                arQueue = ArenaPlan.Order(arPlan);
+                arQuota = arQueue.Count;
+            }
             arSpawned = 0;
             arBossRound = arPlan.boss;
             arBossIn = arBossDown = false;
             arBoss = null;
             arClearing = false;
-            arCap = Mathf.Min(arPlan.cap, chapter == 4 ? 4 : 5);   // the house's rooms are small
+            arCap = SquadsOn ? arPlan.cap : Mathf.Min(arPlan.cap, chapter == 4 ? 4 : 5);   // the house's rooms are small
             AttackTokens.Max = arPlan.attackers;                     // how many may swing at him together
             arNextSpawn = Time.time + 1.8f;
             arScoreAtStart = director != null ? director.Score : 0;
@@ -211,6 +224,8 @@ namespace ProjectInk
 
             int active = 0;
             foreach (var e in arMen) if (e != null && e.Alive && !e.Unaware && !e.Fleeing) active++;
+            if (SquadsOn) SquadsTick(active);
+            if (SquadsOn && arSpawned < arQuota) return;
             if (arSpawned < arQuota)
             {
                 var next = arQueue[arSpawned];
@@ -303,7 +318,9 @@ namespace ProjectInk
             if (e == null) return null;
             // the round's toughness: softer at first (less health, lighter blows), harder later
             float k = arPlan != null ? arPlan.tough : 1f;
-            if (Mathf.Abs(k - 1f) > 0.001f) e.SetMaxHealth(e.maxHealth * k);
+            // (a crowd's men go down quicker: two good blows for an ordinary one)
+            float hpK = !SquadsOn ? k : k * (type == EnemyType.Brawler || type == EnemyType.Runner ? 0.6f : 0.75f);
+            if (Mathf.Abs(hpK - 1f) > 0.001f) e.SetMaxHealth(e.maxHealth * hpK);
             e.DamageScale *= k < 1f ? Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.8f, 1f, k)) : k;
             if (FightMode.TwistOn(FightMode.Twist.GlassJaw)) e.DamageScale *= 2f;
             arMen.Add(e);

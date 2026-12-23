@@ -54,7 +54,7 @@ namespace ProjectInk
             bool minor = k == Kind.MultiKill || k == Kind.Environment || k == Kind.Special || k == Kind.LastStand;
             if (minor)
             {
-                if (now - lastMinorAt < (k == Kind.Special ? 4f : 3f)) return;
+                if (now - lastMinorAt < ((k == Kind.Special ? 4f : 3f) * (Enemy.Crowd ? 2.2f : 1f))) return;
                 if (k == Kind.Special && Random.value > 0.45f) return;       // now and then, not every throw
                 lastMinorAt = now;
             }

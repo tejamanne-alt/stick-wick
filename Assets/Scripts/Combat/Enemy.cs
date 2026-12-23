@@ -106,7 +106,7 @@ namespace ProjectInk
             transform.position = at;
             velocity = Vector3.zero;
             Grounded = true;
-            projectile = false;
+            projectile = domino = false;
             Health = maxHealth;
             state = State.Wait;
             stateTime = 0f;
@@ -122,7 +122,7 @@ namespace ProjectInk
         };
         /// <summary>The hero is duelling someone else: the rest circle wider and wait their turn.</summary>
         bool Sidelined => hero != null && hero.Locked != null && hero.Locked != this && !Ranged && !Boss;
-        float Ring => ringDistance + (Sidelined ? 1.7f : 0f) + FearRing;
+        float Ring => ringDistance + (Sidelined ? (Crowd ? 0.6f : 1.7f) : 0f) + FearRing + CrowdRing;
         public bool Ranged => Type == EnemyType.Gunner || Type == EnemyType.Thrower;
         public bool Carried => state == State.Carried;
         public bool HoldingHero => state == State.Holding;
@@ -239,7 +239,7 @@ namespace ProjectInk
                 case State.Enter: UpdateEnter(dx); break;
                 case State.Approach:
                     if (Keep && sameLevel && !onStairs) { velocity.x = 0f; FaceTowards(hero.transform.position.x); GoWait(); break; }
-                    if (!sameLevel || onStairs) { if (LevelNav.Active) NavTravel(dt, dx); else Travel(dt); break; }
+                    if (!sameLevel || onStairs) { if (Crowd) CrowdToLane(dt); if (LevelNav.Active) NavTravel(dt, dx); else Travel(dt); break; }
                     LeaveStairsLane(dt);
                     FaceTowards(hero.transform.position.x);
                     if (Boss && !Driver && dist > 4f && dist < 13f && Time.time > nextSpecialAt && !hero.IsDead && Random.value < dt * 0.9f && AttackTokens.TryTake(this))
@@ -251,7 +251,7 @@ namespace ProjectInk
                         bool queued = ring > Ring + 0.01f;
                         if (dist > ring + 0.3f) Walk(Mathf.Sign(dx));
                         else if (dist < ring - (queued ? 0.15f : 0.7f)) Walk(-Mathf.Sign(dx) * 0.6f);
-                        else GoWait();
+                        else if (!CrowdStep()) GoWait();
                     }
                     break;
                 case State.Wait:
@@ -262,8 +262,8 @@ namespace ProjectInk
                     if (Keep) break;
                     float qRing = QueueRing(dist, out bool behindMate);
                     bool tooClose = qRing > Ring + 0.01f && dist < qRing - 0.3f;     // the man ahead came back into me
-                    if (!sameLevel || Mathf.Abs(dist - qRing) > 1.0f || tooClose) { state = State.Approach; if (dist >= 3.4f || !sameLevel) body.Play("run", 0.1f, false, 0.85f); }   // (close in: Walk picks the guard's step)
-                    else if (!NoAttack && !behindMate && Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
+                    if (!sameLevel || Mathf.Abs(dist - qRing) > 1.0f || tooClose || (Crowd && !Boss && Mathf.Abs(transform.position.z - LaneZ) > 0.12f)) { state = State.Approach; if (dist >= 3.4f || !sameLevel) body.Play("run", 0.1f, false, 0.85f); }   // (close in: Walk picks the guard's step)
+                    else if (!NoAttack && !behindMate && InLine && !Shaken && Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
                     {
                         HasToken = true;
                         if (Boss && !Driver && TryBossSpecial(dist, dx)) break;
@@ -669,6 +669,12 @@ namespace ProjectInk
         void LeaveStairsLane(float dt)
         {
             var p = transform.position;
+            if (Crowd && !Boss)                                  // his place in the crowd (EnemySquad), at a step's pace
+            {
+                p.z = Mathf.MoveTowards(p.z, LaneZ, 1.0f * dt);
+                transform.position = p;
+                return;
+            }
             if (Mathf.Abs(p.z) > 0.01f && kind != SpawnKind.Background && kind != SpawnKind.UpperDoor)
             {
                 p.z = Mathf.MoveTowards(p.z, 0f, 3f * dt);
@@ -692,7 +698,7 @@ namespace ProjectInk
                 if (IsDown || !Alive) Sound.Play(Sfx.FallScream, 0.8f, transform.position);
                 return;
             }
-            projectile = false;
+            projectile = domino = false;
             if (state == State.Slam && slamLeapt) { SlamImpact(); return; }
             if (state == State.Charge && chargeRunning) { BeginStun(false); return; }      // ran clean off the edge
             if (state == State.Enter && kind == SpawnKind.Ceiling && CameraDirector.Instance != null)
@@ -1599,6 +1605,7 @@ namespace ProjectInk
                 velocity.y = hit.lift > 0f ? hit.lift * (brute ? 0.5f : 1f) : hit.knockdown ? 5.5f : 3f;
                 velocity.x = hit.direction * Mathf.Max(hit.knockback, 4f) * (brute ? 0.6f : 1f);
                 Grounded = false;
+                CrowdDomino(hit);
                 body.Play("knockdown", 0.04f);
             }
             else if (!brute || dmg >= 15f)
@@ -1621,6 +1628,7 @@ namespace ProjectInk
             velocity = vel;
             Grounded = false;
             projectile = true;
+            domino = false;
             launchedBy = by;
             body.Play("knockdown", 0.03f);
             Sound.Play(Sfx.WhooshBig, 1f, transform.position);
@@ -1632,8 +1640,9 @@ namespace ProjectInk
             foreach (var other in All.ToArray())
             {
                 if (other == this || !other.Targetable) continue;
-                if (Vector3.Distance(other.Chest, transform.position + Vector3.up * 0.35f) < 0.85f)
+                if (BowlReach(other))
                 {
+                    if (DominoHit(other)) continue;
                     other.TakeHit(new HitInfo { damage = 22f, direction = velocity.x >= 0 ? 1 : -1, knockback = 7f, knockdown = true, heavy = true, attacker = launchedBy });
                     if (InkFx.Instance != null) InkFx.Instance.Splash(other.Chest, velocity.normalized, 24, other.InkColor);
                     if (WaveDirector.Instance != null) WaveDirector.Instance.OnEnvironmentKill(other, "HUMAN BOWLING", 180);
@@ -1709,7 +1718,8 @@ namespace ProjectInk
             while (Corpses.Count > MaxCorpses)
             {
                 var old = Corpses.Dequeue();
-                if (old != null) Destroy(old);
+                if (old == null) continue;
+                if (Crowd) old.AddComponent<BodySink>(); else Destroy(old);
             }
             enabled = false;
         }
@@ -1734,7 +1744,7 @@ namespace ProjectInk
                 if (e == locked) { holders.Add(e); return true; }
                 int others = 0;
                 foreach (var h in holders) if (h != locked) others++;
-                if (others >= 1) return false;
+                if (others >= (Enemy.Crowd ? Mathf.Max(1, Max - 1) : 1)) return false;
                 holders.Add(e);
                 return true;
             }

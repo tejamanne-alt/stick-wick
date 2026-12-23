@@ -32,6 +32,8 @@ namespace ProjectInk
             public bool hasFeatured;
             public string teach;
             public bool boss;
+            /// <summary>The round as waves of squads (ArenaSquads), or null: its roster man by man.</summary>
+            public List<ArenaSquads.Wave> waves;
         }
 
         static EnemyType Kind(char c) => c switch
@@ -69,19 +71,7 @@ namespace ProjectInk
 
         static readonly Dictionary<string, Round[]> Plans = new Dictionary<string, Round[]>
         {
-            // THE WAREHOUSE: the night crew. The basics, one thing at a time.
-            ["warehouse"] = new[]
-            {
-                R(2, 1, 0.80f, Ways.Front,    "B5"),
-                R(2, 1, 0.85f, Ways.BothEnds, "B4 R2", 'R'),
-                Boss(2, 1, 0.85f, Ways.BothEnds, "B3"),
-                R(3, 2, 0.90f, Ways.BothEnds, "B5 R1 G2", 'G'),
-                R(3, 2, 0.95f, Ways.AllRound, "B4 R2 G1 P1", 'P'),
-                Boss(3, 2, 0.95f, Ways.AllRound, "B2 G1 P1"),
-                R(4, 2, 1.00f, Ways.AllRound, "B4 R2 G1 P2 D1", 'D'),
-                R(4, 2, 1.05f, Ways.AllRound, "B4 R2 G1 P2 S1", 'S'),
-                Boss(4, 2, 1.05f, Ways.AllRound, "B2 P2 S1"),
-            },
+            // (THE WAREHOUSE fights in squads: ArenaSquads)
             // THE STREET: the Driver's men, out in the open from both ends of the road; knives thrown.
             ["street"] = new[]
             {
@@ -149,6 +139,8 @@ namespace ProjectInk
         /// <summary>Round r of level id (1-based): the campaign's, or an endless one.</summary>
         public static Round For(string id, int r)
         {
+            var squads = ArenaSquads.For(id, r);
+            if (squads != null) return squads;
             if (Plans.TryGetValue(id, out var plan) && r <= plan.Length) return Copy(plan[r - 1]);
             // endless: everything of the level's mixed, a little more and a little tougher every round
             int e = r - Campaign;

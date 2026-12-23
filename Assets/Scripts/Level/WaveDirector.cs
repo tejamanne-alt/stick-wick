@@ -95,6 +95,8 @@ namespace ProjectInk
             AttackTokens.Clear();
             AttackTokens.Hero = hero;
             Enemy.Corpses.Clear();
+            Enemy.CrowdReset();                                      // (fight mode's squads turn it on)
+            Enemy.MaxCorpses = 40;
             BestScore = PlayerPrefs.GetInt("best_score", 0);
             BestFloor = PlayerPrefs.GetInt("best_floor", 0);
             Sound.ResetAmbience();

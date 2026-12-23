@@ -217,7 +217,7 @@ namespace ProjectInk
 
         void ContactInit()
         {
-            AttackTokens.Max = hero != null && hero.Contact ? 3 : 2;      // story: three may come at once
+            if (!Crowd) AttackTokens.Max = hero != null && hero.Contact ? 3 : 2;      // story: three may come at once
             if (!StoryBrain) return;
             flankParity = Random.value < 0.5f;
             ringDistance = Driver ? 2.0f : Type == EnemyType.Runner ? Random.Range(1.5f, 2.1f) : Random.Range(1.4f, 2.2f);
@@ -384,6 +384,7 @@ namespace ProjectInk
             }
             float chance = Handler ? (HandlerPhase == 1 ? 0.35f : HandlerPhase == 2 ? 0.3f : 0f) : Cleaner ? (CleanerPhase == 1 ? 0.3f : CleanerPhase == 2 ? 0.25f : 0f) : Driver ? (DriverPhase == 1 ? 0.45f : DriverPhase == 2 ? 0.2f : 0f)
                          : Type == EnemyType.DoorMan ? 0.4f : Type == EnemyType.Grabber ? 0.3f : Type == EnemyType.Runner ? 0.1f : 0.22f;
+            if (Crowd && Type == EnemyType.Brawler && !Leader) chance *= 0.5f;         // (a crowd's man goes down quick)
             if (repeat) chance += 0.45f;
             // his guard stance decides it: the level he covers is blocked, the other is open
             if (guardLevel != 0 && state == State.Wait)
@@ -413,7 +414,8 @@ namespace ProjectInk
         bool ContactFlank(float dt, float dx)
         {
             if (!StoryBrain || Driver) return false;
-            if (Time.time > flankCheckAt)
+            if (Crowd) { if (this != crosser) flankSide = 0; }              // (the crowd sends them round itself: CrowdTick)
+            else if (Time.time > flankCheckAt)
             {
                 flankCheckAt = Time.time + 1.2f;
                 int mySide = dx > 0 ? -1 : 1;                       // which side of the hero I am on
@@ -436,7 +438,7 @@ namespace ProjectInk
             // round him, a step out of line, then back in
             var p = transform.position;
             bool passing = Mathf.Abs(p.x - hero.transform.position.x) < 1.3f || Mathf.Sign(to) == Mathf.Sign(hero.transform.position.x - p.x);
-            p.z = Mathf.MoveTowards(p.z, passing ? 0.85f : 0f, 2.5f * dt);
+            p.z = Mathf.MoveTowards(p.z, passing ? 0.85f : LaneZ, 2.5f * dt);
             transform.position = p;
             Walk(Mathf.Sign(to) * 1.1f);
             return true;
@@ -474,7 +476,7 @@ namespace ProjectInk
         }
 
         /// <summary>Hurt badly, he hangs back further and waits longer.</summary>
-        float FearRing => StoryBrain && !Driver && !Cleaner && !Handler ? (HealthFraction < 0.3f ? 0.9f : 0f) + (RageFear ? 0.6f : 0f) : 0f;
+        float FearRing => StoryBrain && !Driver && !Cleaner && !Handler ? (HealthFraction < 0.3f ? 0.9f : 0f) + (RageFear ? 0.6f : 0f) + (Shaken ? 1.0f : 0f) : 0f;
 
         static readonly AttackData Stab = new AttackData { clip = "jab", damage = 13, reach = 1.05f, knockback = 2f, hitStopFrames = 4, shake = 0.1f, react = "hit_body" };
         static readonly AttackData Slash = new AttackData { clip = "lead_hook", damage = 11, reach = 1.0f, knockback = 2f, hitStopFrames = 4, shake = 0.1f, react = "hit_chin" };

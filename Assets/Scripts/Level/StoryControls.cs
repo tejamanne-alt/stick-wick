@@ -519,7 +519,7 @@ namespace ProjectInk
         // ================================================================ how they look
 
         /// <summary>One silhouette each (docs/story/story_v2.md §4), built onto the stick rig.</summary>
-        enum Look { Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
+        enum Look { CrewBoss, Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
 
         static Material Ink(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
@@ -557,6 +557,11 @@ namespace ProjectInk
             var silver = Ink(new Color(0.78f, 0.79f, 0.8f));
             switch (look)
             {
+                case Look.CrewBoss:     // a red hard hat (seen across the hall)
+                    var red = Ink(new Color(0.85f, 0.07f, 0.06f));
+                    Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0f), new Vector3(0.31f, 0.21f, 0.31f), red);
+                    Bit(head, PrimitiveType.Cylinder, new Vector3(0f, 0.15f, 0f), new Vector3(0.38f, 0.01f, 0.38f), red);
+                    break;
                 case Look.Foreman:      // a hard hat, a hi-vis vest with its two pale bands
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0f), new Vector3(0.3f, 0.2f, 0.3f), white);
                     Bit(head, PrimitiveType.Cylinder, new Vector3(0f, 0.15f, 0f), new Vector3(0.36f, 0.008f, 0.36f), white);

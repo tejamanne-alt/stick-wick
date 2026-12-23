@@ -3751,3 +3751,19 @@ pace the scene asked for. It's now 1.35 m/s (`HoldWalkSpeed`), 36% faster, the c
 stay planted (about 160 steps a minute). With the pipe or the katana he walks at their own clips' speeds (1.35 and 1.3).
 The footsteps' sound follows his pace. Runs, and the walks a scene makes for him, are unchanged. Compile check OK. Not
 run in Unity here.
+
+## 2026-12-23: Fight mode, the Warehouse: squads
+
+Reported: fight mode has too few people; it should stand as a fight game of its own. The Warehouse first, to be tried on
+the phone before the other four levels follow.
+- **179 men in the nine rounds (59 before), 4 to 10 at once (2 to 4).** Waves of squads with jobs: the rush, the pincer,
+  the wall, the hold, runners, pipes, blades, men from above, and the CREW BOSS in a red hard hat, whose fall shakes the
+  rest (`ArenaSquads`). Endless rounds draw from the same squads.
+- **A crowd, not a queue** (`EnemySquad`): two a side in the lane fight, the rest stand a step behind them. Two or three
+  swing together. An ordinary man takes about two good blows and blocks half as often.
+- **DOMINO:** a man knocked flying by a heavy blow takes those behind him down.
+- **For the phone:** 8 fallen bodies kept instead of 40, the older ones sinking away; men come in a third of a second apart;
+  slow motion for multiple kills comes less often in a crowd.
+- **Found:** every man who spawned reset `AttackTokens.Max` to 3, so the round plans' "one attacking at a time" never held.
+  Fixed for squads; the other levels are left as they play now until they get theirs.
+- Compile check OK. Not run in Unity here: the feel, the balance and the frame rate want the phone.

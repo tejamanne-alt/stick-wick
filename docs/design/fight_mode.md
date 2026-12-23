@@ -48,6 +48,27 @@ on its card); after that it's endless, everything of the level's mixed, a little
 - **The ways in widen:** in front of him, then both ends in turn, then out of the back too.
 - **Men at once (cap) and men attacking together rise round by round:** 2/1 to 4-5/2. Toughness rises from 0.8 to 1.1.
 
+**The Warehouse fights in squads (`ArenaSquads`), the first level to; the other four still send men one by one.** About
+three times the men (179 in the campaign, 4 at once in round 1, 10 in round 8), but only two swing at him together (three
+late on, and one more while a crew boss stands), and an ordinary man goes down in about two good blows. A round is waves,
+a wave is squads, the next one coming when this one is nearly down (with a small breath of health):
+
+| Squad | Who | What beats it |
+|---|---|---|
+| The rush | weak men, together, from one end | the big moves: one heavy blow knocks several down (DOMINO) |
+| Runners | quick ones from both ends | meet them as they come |
+| The pincer | two groups, both ends at once | CROSSFIRE, or break one side fast |
+| The wall | the doorman, a knife thrower behind him | go round, or throw a man into them |
+| The hold | a grappler, and a pipe to use it | the grappler first |
+| Pipes, blades | armed men | dodge, punish, take it |
+| From above | men down from the beams, or off the mezzanine | don't stand still |
+| The crew boss | a red hard hat and his men | him first: the rest lose their nerve for four seconds |
+
+**How ten men read (`EnemySquad`):** on each side the two nearest are the LINE, in the lane, and only they swing. The rest
+are the CROWD, a step (0.7 m) back in the set and staggered, stepping up as a place falls free. A lopsided crowd sends one
+man at a time round him. On stairs, racks and the mezzanine there's no depth, so they queue in file. Eight fallen bodies
+stay on the floor (the older ones sink away), so a phone draws about as many as before.
+
 **Each level teaches its own crowd:**
 
 | Level | Crowd | Its lesson |
