@@ -133,8 +133,13 @@ namespace ProjectInk
         Vector3 SquadCarDoor()
         {
             if (!sqCarIn || float.IsNaN(sqCarX)) return sqBackHome;
-            return new Vector3(Mathf.Clamp(sqCarX + (sqCarSeat++ % 4 - 1.5f) * 0.9f, hero.arenaMinX + 0.5f, hero.arenaMaxX - 0.5f), 0f, -2.1f);
+            float x = Mathf.Clamp(sqCarX + (sqCarSeat++ % 4 - 1.5f) * 0.9f, hero.arenaMinX + 0.5f, hero.arenaMaxX - 0.5f);
+            foreach (var k in KerbThings) if (Mathf.Abs(x - k) < 0.5f) x = x < k ? k - 0.5f : k + 0.5f;       // round it, not through it
+            return new Vector3(x, 0f, -2.1f);
         }
+
+        /// <summary>What stands along the kerb (build_street_set.py): lamp posts, bollards, the bicycle, the hydrant.</summary>
+        static readonly float[] KerbThings = { -1f, 4f, 6f, 8f, 11.6f, 12.4f, 24f, 33f, 38f, 50f, 96f };
 
         IEnumerator CarDelivers(int men, int run)
         {
@@ -147,7 +152,7 @@ namespace ProjectInk
             if (kerb) stop = StreetPlan.KerbCarX;
             else
             {
-                stop = Mathf.Clamp(hero.transform.position.x + side * 6.5f, hero.arenaMinX + 4f, Mathf.Min(hero.arenaMaxX - 4f, StreetPlan.DriverCarX));
+                stop = Mathf.Clamp(hero.transform.position.x + side * 6.5f, hero.arenaMinX + 4f, Mathf.Min(hero.arenaMaxX - 4f, 116f));
                 from = stop + side * 32f;
                 carPivot.rotation = Quaternion.Euler(0f, side > 0 ? 180f : 0f, 0f);
                 carPivot.localScale = Vector3.one;

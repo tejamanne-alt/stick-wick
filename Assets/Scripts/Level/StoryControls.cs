@@ -519,7 +519,7 @@ namespace ProjectInk
         // ================================================================ how they look
 
         /// <summary>One silhouette each (docs/story/story_v2.md §4), built onto the stick rig.</summary>
-        enum Look { CrewBoss, CrewCaller, Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
+        enum Look { CrewBoss, CrewCaller, CrewSmoker, Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
 
         static Material Ink(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
@@ -567,6 +567,14 @@ namespace ProjectInk
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.2f, -0.02f), new Vector3(0.31f, 0.12f, 0.32f), redc);
                     Bit(head, PrimitiveType.Cube, new Vector3(0f, 0.17f, -0.18f), new Vector3(0.21f, 0.018f, 0.1f), redc, new Vector3(-12f, 0f, 0f));
                     Bit(handL, PrimitiveType.Cube, new Vector3(0f, 0.05f, -0.02f), new Vector3(0.035f, 0.09f, 0.012f), black);
+                    break;
+                case Look.CrewSmoker:   // the house's: a red breathing mask, two filters, dark lenses
+                    var redm = Ink(new Color(0.85f, 0.07f, 0.06f));
+                    Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.06f, -0.09f), new Vector3(0.24f, 0.27f, 0.2f), redm);
+                    Bit(head, PrimitiveType.Cylinder, new Vector3(-0.09f, -0.01f, -0.16f), new Vector3(0.085f, 0.03f, 0.085f), black, new Vector3(70f, 0f, 40f));
+                    Bit(head, PrimitiveType.Cylinder, new Vector3(0.09f, -0.01f, -0.16f), new Vector3(0.085f, 0.03f, 0.085f), black, new Vector3(70f, 0f, -40f));
+                    Bit(head, PrimitiveType.Sphere, new Vector3(-0.055f, 0.11f, -0.175f), new Vector3(0.075f, 0.06f, 0.03f), black);
+                    Bit(head, PrimitiveType.Sphere, new Vector3(0.055f, 0.11f, -0.175f), new Vector3(0.075f, 0.06f, 0.03f), black);
                     break;
                 case Look.Foreman:      // a hard hat, a hi-vis vest with its two pale bands
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0f), new Vector3(0.3f, 0.2f, 0.3f), white);

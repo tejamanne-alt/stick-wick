@@ -48,6 +48,7 @@ namespace ProjectInk
         {
             "warehouse" => WarehouseStyle,
             "street" => StreetStyle,
+            "house" => HouseStyle,
             _ => null,
         };
         /// <summary>The style of the level being fought (null: man by man).</summary>
@@ -162,6 +163,14 @@ namespace ProjectInk
                         call = "KNIVES AT THE BACK";
                         for (int i = 0; i < n; i++) Add(Th, i % 2 == 0 ? Door.Front : Door.Behind);
                         break;
+                    case "doors":                                      // one through each, all at the same moment
+                        call = "EVERY DOOR";
+                        for (int i = 0; i < n; i++) Add(i % 4 == 3 ? Ru : Br, (i % 4) switch { 0 => Door.Left, 1 => Door.Right, 2 => Door.Back, _ => Door.Above });
+                        break;
+                    case "hands":                                      // the big ones, one from each side
+                        call = "THE BIG ONES  ·  DON'T GET HELD";
+                        for (int i = 0; i < n; i++) Add(Gr, i % 2 == 0 ? Door.Front : Door.Behind);
+                        break;
                     case "drop":
                         call = "FROM ABOVE";
                         for (int i = 0; i < n; i++) Add(Br, Door.Above);
@@ -215,7 +224,7 @@ namespace ProjectInk
         float sqNextAt;
         bool sqLeaderTaught;
         Vector3 sqBackHome;
-        float sqLeaderAt;
+        bool sqBackMoved;
         readonly List<ArenaSquads.Man> sqExtra = new List<ArenaSquads.Man>();
         ArenaSquads.Style sqStyle;
 
@@ -232,6 +241,7 @@ namespace ProjectInk
             Enemy.Crowd = true;
             var back = director != null ? director.spawnPoints[(int)SpawnKind.Background] : null;
             if (back != null) sqBackHome = back.position;
+            sqBackMoved = false;
             Enemy.LeaderDown += OnLeaderDown;
             sqWave = sqMan = 0;
             sqNextAt = Time.time + 1.8f;
@@ -243,16 +253,16 @@ namespace ProjectInk
         // ---------------------------------------------------------------- the level's own (SquadsStreet...)
         void SquadsLevelStart()
         {
-            switch (chapter) { case 3: StreetSquadsStart(); break; }
+            switch (chapter) { case 3: StreetSquadsStart(); break; case 4: HouseSquadsStart(); break; }
         }
         void SquadsLevelTick(int active)
         {
-            switch (chapter) { case 3: StreetSquadsTick(active); break; }
+            switch (chapter) { case 3: StreetSquadsTick(active); break; case 4: HouseSquadsTick(active); break; }
         }
         /// <summary>Leaving the arena, or the run over: everything of the level's put away (safe at any time).</summary>
         void SquadsLevelClear()
         {
-            switch (chapter) { case 3: StreetSquadsClear(); break; }
+            switch (chapter) { case 3: StreetSquadsClear(); break; case 4: HouseSquadsClear(); break; }
         }
         void WaveHappens(string what)
         {
@@ -262,6 +272,8 @@ namespace ProjectInk
         {
             if (sqWave < sqWaves.Count && !string.IsNullOrEmpty(sqWaves[sqWave].happens)) WaveHappens(sqWaves[sqWave].happens);
         }
+
+        Look SquadLeaderLook() => chapter switch { 3 => Look.CrewCaller, 4 => Look.CrewSmoker, _ => Look.CrewBoss };
 
         /// <summary>One more man than the round planned (a leader's call): in as soon as there's room.</summary>
         void SquadMore(EnemyType type, ArenaSquads.Door door)
@@ -292,7 +304,7 @@ namespace ProjectInk
         void SquadsTick(int active)
         {
             Enemy.CrowdTick(hero);
-            AttackTokens.Max = arBossIn ? 2 : Mathf.Min(3, arPlan.attackers + (Enemy.AnyLeader ? 1 : 0));
+            AttackTokens.Max = arBossIn ? 2 : Mathf.Min(3, arPlan.attackers + (Enemy.AnyLeader ? 1 : 0) - (Enemy.Smoke ? 1 : 0));
             SquadsLevelTick(active);
             if (sqExtra.Count > 0 && active < arCap + 1 && Time.time >= sqNextAt)
             {
@@ -334,8 +346,7 @@ namespace ProjectInk
                 e.Leader = true;
                 e.SetMaxHealth(e.maxHealth * 2.4f);
                 e.transform.localScale *= 1.1f;
-                Dress(e.body, chapter == 3 ? Look.CrewCaller : Look.CrewBoss);
-                sqLeaderAt = Time.time;
+                Dress(e.body, SquadLeaderLook());
             }
             // a new kind: a look at him and how to beat him (once a run); else the wave's name
             string teach = m.leader ? (sqLeaderTaught ? null : sqStyle.teach) : arTaught.Contains(m.type) ? null : ArenaPlan.Teach(m.type);
@@ -357,7 +368,7 @@ namespace ProjectInk
             if (pts == null) return SpawnKind.RightDoor;
             float hx = hero.transform.position.x;
             var back = pts[(int)SpawnKind.Background];
-            if (back != null) back.position = sqBackHome;
+            if (back != null && sqBackMoved) { back.position = sqBackHome; sqBackMoved = false; }
             SpawnKind End(int side)
             {
                 for (int turn = 0; turn < 2; turn++, side = -side)
@@ -380,8 +391,8 @@ namespace ProjectInk
                 case ArenaSquads.Door.Right: return End(1);
                 case ArenaSquads.Door.Behind: return End(-sqSide);
                 case ArenaSquads.Door.Back: return SpawnKind.Background;
-                case ArenaSquads.Door.Above: return arZone == 2 ? SpawnKind.UpperDoor : SpawnKind.Ceiling;    // (off the mezzanine, or down from the beams)
-                case ArenaSquads.Door.Car: if (back != null) back.position = SquadCarDoor(); return SpawnKind.Background;
+                case ArenaSquads.Door.Above: return chapter != 1 || arZone == 2 ? SpawnKind.UpperDoor : SpawnKind.Ceiling;    // (off the mezzanine, or down from the beams)
+                case ArenaSquads.Door.Car: if (back != null) { back.position = SquadCarDoor(); sqBackMoved = true; } return SpawnKind.Background;
             }
             return End(sqSide);
         }

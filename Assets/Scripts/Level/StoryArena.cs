@@ -325,6 +325,7 @@ namespace ProjectInk
             e.DamageScale *= k < 1f ? Mathf.Lerp(0.6f, 1f, Mathf.InverseLerp(0.8f, 1f, k)) : k;
             if (FightMode.TwistOn(FightMode.Twist.GlassJaw)) e.DamageScale *= 2f;
             arMen.Add(e);
+            if (chapter == 4 && arZone == 2 && arArena != BossGround && SquadsOn && kind == SpawnKind.UpperDoor) StartCoroutine(DownTheStairs(e));     // the hall's, down the stairs
             return e;
         }
 

@@ -3809,3 +3809,14 @@ something red.
   him while he's at it and nobody comes (CUT OFF).
 - In a long arena they come in just out of the shot, not from its far end, and at a run.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Fight mode, the House: squads, and the smoke
+
+Third level to fight in squads: 161 men (never more than six up: the rooms are small).
+- **The Smoker** (red breathing mask): he pulls a pin and throws; the room fills with pale smoke. The set goes, the men in
+  the lane stand out black against it, the ones behind walk out of it, and they go round him one after another ("WATCH YOUR
+  BACK"); one fewer of them may swing at once while it hangs. Hit him before he throws and there's none; drop him and the air
+  clears. `SmokeBank`: soft clouds behind the lane and thin wisps in front, so the fight stays readable.
+- **Every door** at the same moment, and down the stairs in the hall. **The big ones** grab from both sides.
+- The crowd's depth now works on the landing and in the bedroom too.
+- Compile check OK. Not run in Unity here.

@@ -33,6 +33,8 @@ namespace ProjectInk
         int crowdRank = 1;                                   // 0 in the line, 1 in the crowd behind it
         bool leaderCounted;
         static Enemy crosser;
+        /// <summary>Smoke in the room: they go round him one after another, hardly waiting for the sides to be uneven.</summary>
+        public static bool Smoke;
         static float ranksAt, crosserSince;
         static readonly List<Enemy> sideL = new List<Enemy>(), sideR = new List<Enemy>();
 
@@ -84,6 +86,7 @@ namespace ProjectInk
             NerveUntil = -1f;
             crosser = null;
             CrowdDepth = 0.7f;
+            Smoke = false;
             CrowdFloor = 0f;
             LeaderDown = null;
         }
@@ -139,7 +142,7 @@ namespace ProjectInk
                 crosser = null;
             }
             int d = sideR.Count - sideL.Count;
-            if (crosser == null && Mathf.Abs(d) >= 3 && now >= NerveUntil)
+            if (crosser == null && Mathf.Abs(d) >= (Smoke ? 1 : 3) && now >= NerveUntil)
             {
                 foreach (var e in d > 0 ? sideR : sideL)      // (sorted: nearest first)
                 {
