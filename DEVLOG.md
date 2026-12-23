@@ -3845,3 +3845,8 @@ player's (hold to walk or run, swipe to rush in). Story and fight mode; the Towe
 - A tap with nobody near used to take a small step; with men about, or anywhere in fight mode, it's a punch or a kick.
 - Unchanged: a knife or a carried thing is still thrown at a far man; a tap on a weapon, a drum or a prop still walks to it.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Fight mode, the Warehouse: the chain is gone
+
+The player didn't like the long chain he picks up and whips with (it lay under the crane). In fight mode a bottle to throw
+lies there instead. Chapter 1's story keeps it. Compile check OK. Not run in Unity here.
