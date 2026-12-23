@@ -88,6 +88,8 @@ namespace ProjectInk
         const float RunHold = 0.14f;                             // held this long after a tap, it's a run
 
         /// <summary>The held press is a RUN (tap, then hold the same side): the hero runs, not walks.</summary>
+        /// <summary>A press that follows a tap is down: a run if it's held a moment longer, a second tap if it isn't.</summary>
+        public bool RunComing => runMaybe.Count > 0;
         public bool RunHeld => (runId != int.MinValue && holding.ContainsKey(runId)) || keyRun;
         int stickId = int.MinValue;
         Vector2 stickOrigin, stickNow;

@@ -3951,3 +3951,10 @@ and stood at the passage's start again.
   photograph (HOLD TO GO TO THE PHOTOGRAPH), the memory plays, and the hall opens.
 - **The photograph is one:** Voss, and him at twenty on one knee with a wooden sword (`tools/art_student_photo.py`).
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Tap then hold runs, without a punch first
+
+The run's tap threw a punch or a kick (since a tap became always a blow). With a man within 2.4 m a tap still hits at once;
+with nobody there it waits 0.2 s (while a second press is down, until it's a hold or a tap): held, he runs and no blow is
+thrown; let go, the string goes on. A blow at the air already begun gives over to the run. Story and fight mode, bare hands
+and weapons. Compile check OK. Not run in Unity here.

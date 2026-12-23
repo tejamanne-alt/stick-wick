@@ -878,6 +878,7 @@ namespace ProjectInk
             GestureInput.HeroHolding = state == State.Clinch;
             float dt = Time.deltaTime;
             UpdateStairUp();
+            UpdateHeldTap();
             stateTime += dt;
             V3Always();
             if (Grounded && !OnLedge && !CinematicLock)
@@ -1153,8 +1154,61 @@ namespace ProjectInk
             return hitDone && pendingExecution == null && !throwPending && !knifeThrowPending && !catchPending && e != null && body.Time >= e.hitTime + window;
         }
 
+        // TAP, THEN HOLD is the run. Its tap came out as a punch or a kick first (a tap is always a blow now). With a man in
+        // reach a tap hits at once, as ever; with nobody there to hit, the blow at the air waits a moment to see if the hold
+        // follows: then he runs, and it's never thrown.
+        const float TapWait = 0.2f, TapNear = 2.4f;
+        Command heldTap = Command.None;
+        float heldTapAt = -9f, tapStringUntil = -9f;
+
+        static bool IsTap(Command c) => c == Command.StrikeLeft || c == Command.StrikeRight || c == Command.StrikeForward ||
+                                        c == Command.KickLeft || c == Command.KickRight || c == Command.KickForward;
+
+        /// <summary>Keep this tap back a moment? Standing free, nobody at arm's length, nothing flying at him.</summary>
+        bool HoldTapBack(Command cmd)
+        {
+            if (!IsTap(cmd) || !Contact || state != State.Idle || !Grounded || InRampage || crouching || Time.unscaledTime < tapStringUntil) return false;
+            if (AxisDir != 0 || Mathf.Abs(velocity.x) > 0.6f) return false;                 // on the move: the running blows
+            if (ThrownProp.All.Count > 0 || EnemyKnife.All.Count > 0) return false;           // the swat, the catch
+            foreach (var e in Enemy.All)
+                if (e != null && e.Alive && Mathf.Abs(e.transform.position.x - transform.position.x) < TapNear && FloorDy(e) < 1.4f) return false;
+            return true;
+        }
+
+        void UpdateHeldTap()
+        {
+            if (CinematicLock || IsDead) { heldTap = Command.None; return; }
+            var gi = GestureInput.Instance;
+            // the run has begun: a blow at the air already on its way gives over to it
+            if (gi != null && gi.RunHeld && AxisDir != 0 && state == State.Attack && Contact && Grounded && target == null && !hitDone &&
+                pendingCrate == null && pendingDrum == null && !throwPending && !knifeThrowPending && !catchPending && currentAttack.clip != "stomp" && !currentAttack.ranged)
+            {
+                SetTrails(false);
+                ResetString();
+                EnterIdle();
+            }
+            if (heldTap == Command.None) return;
+            if (state != State.Idle || (gi != null && gi.RunHeld)) { heldTap = Command.None; return; }        // running (or hit, or grabbed): it's gone
+            if (gi != null && gi.RunComing) return;                                          // the second press is down: a moment more
+            bool near = false;
+            foreach (var e in Enemy.All)
+                if (e != null && e.Alive && Mathf.Abs(e.transform.position.x - transform.position.x) < 1.9f && FloorDy(e) < 1f) near = true;
+            if (!near && Time.unscaledTime - heldTapAt < TapWait) return;
+            var c = heldTap;
+            heldTap = Command.None;
+            tapStringUntil = Time.unscaledTime + 0.05f;
+            HandleCommand(c);
+        }
+
         void HandleCommand(Command cmd)
         {
+            if (heldTap != Command.None && IsTap(cmd))
+            {
+                heldTap = Command.None;                                                      // tap, tap: a string of blows, no waiting
+                tapStringUntil = Time.unscaledTime + 0.9f;
+            }
+            else if (HoldTapBack(cmd)) { heldTap = cmd; heldTapAt = Time.unscaledTime; return; }
+            else if (!IsTap(cmd)) heldTap = Command.None;
             if (state == State.Grabbed)
             {
                 if (cmd == Command.StrikeLeft || cmd == Command.StrikeRight || cmd == Command.JumpKick || cmd == Command.DodgeLeft || cmd == Command.DodgeRight)
