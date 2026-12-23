@@ -124,7 +124,7 @@ def cobbles(name, g=0.24, wet=0.6):
     return m
 
 
-def rock(name, g=0.2, plane="xz"):
+def rock(name, g=0.2, plane="xz", crack_w=0.03):
     """Weathered rock: layered noise, cracks (a stretched Voronoi), lichen-pale patches."""
     key = (name, plane)
     if key in MATS:
@@ -148,7 +148,7 @@ def rock(name, g=0.2, plane="xz"):
     nt.links.new(co, vo.inputs["Vector"])
     crack = nt.nodes.new("ShaderNodeMath")
     crack.operation = "GREATER_THAN"
-    crack.inputs[1].default_value = 0.03
+    crack.inputs[1].default_value = crack_w
     nt.links.new(vo.outputs["Distance"], crack.inputs[0])
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
@@ -244,7 +244,9 @@ def terrain(g, x0, x1, y0, y1, height, m, res=0.5, amp=0.35, seed=0.0):
     for j in range(ny):
         for i in range(nx):
             tmp.faces.new((vs[j][i], vs[j][i + 1], vs[j + 1][i + 1], vs[j + 1][i]))
-    g._merge(tmp, m)
+    # facing up. (Kessel Hill's came out facing down: its bake was black and the game, which doesn't draw backs, showed
+    # no hill at all, its pines standing on nothing)
+    g._merge(tmp, m, recalc=False)
 
 
 def boulder(g, c, r, m, squash=0.7):

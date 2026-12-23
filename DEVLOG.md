@@ -3865,3 +3865,21 @@ It was two black boxes, in close-up too. Now (`tools/blender/build_pistol.py`, `
   pistol drops from his fingers.
 - The hero now holds the same pistol when he wins it (it used to change into his own plain one).
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Chapter 6, the switchback road: you couldn't see it
+
+From the player's video: eight seconds of near-black hillside, the hero pinned to the edge of the screen or off it.
+- **The camera** flew after him from the title's place (x 2) to the road (x 302) at 40 m/s. It now follows him behind any
+  cutscene's shot, and is simply there when he's put somewhere else (every chapter).
+- **It pulled back 28 m** to hold the two men by the truck, 25 m off, and he was a dot at the bottom of the screen. On Kessel
+  Hill only men within 13 m are framed (the arrows point at the rest), it goes back 14.5 m at most, and the ground may show
+  below his feet.
+- **The hill was upside down:** ground sheets were turned to face down as they were made, so their bake was black and Unity
+  (which doesn't draw backs) showed no hill, only its pines in the air. `detail.terrain` keeps them facing up.
+- **The light:** the fill was the same wattage for an 80 m road as for a 28 m room, an eighth as bright. Each outdoor level has
+  its own now. The truck was black on black: a canvas back, a cab with a door, glass and lamps, and a work lamp over it.
+- The hill goes on behind the start and under the upper road (they were holes). Rebaked: the road, the truck, the great
+  stair, the wall walk, the tower stair, the far skyline. The indoor rooms are untouched.
+- `tools/blender/kessel_view.py`: every level as the game's camera shows it, from the shipped files.
+- The same upside-down ground is in the older fortress set (its far hills and gorge) and Chapter 5's hill: to do.
+- Compile check OK. Not run in Unity here. SceneVersion 64.

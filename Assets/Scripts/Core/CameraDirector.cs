@@ -182,14 +182,14 @@ namespace ProjectInk
             // the frame may show a strip of floor below and the underside of the roof, but never past the
             // side walls or over the roof. Measured at the BACK WALL (backZ behind the fighters), where the
             // view is widest and tallest: measured at the fighters, it poked out past the building there
-            float floorY = -0.9f, roofY = Fighter.RoofY + 0.3f;
+            float floorY = -groundBelow, roofY = Fighter.RoofY + 0.3f;
             // the furthest it may pull back: the whole building from wall to wall, and no further (the
             // walls win over minDistance: in a small room the camera comes in rather than see outside)
             float wallLo = WallLo - boundsSlack, wallHi = WallHi + boundsSlack;
             if (laneSlackLo > 0f && !float.IsNaN(boundMinX)) wallLo = Mathf.Min(wallLo, boundMinX - laneSlackLo - backZ * tanH);
             if (laneSlackHi > 0f && !float.IsNaN(boundMaxX)) wallHi = Mathf.Max(wallHi, boundMaxX + laneSlackHi + backZ * tanH);
             float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (wallHi - wallLo) * 0.5f / tanH) - backZ;
-            dMax = Mathf.Min(Mathf.Max(dMax, 4f), maxDistance2);
+            dMax = Mathf.Min(Mathf.Max(dMax, 4f), Mathf.Min(maxDistance2, storyMax));
             bool duel = duelists.Count > 0 && duelists[0] != null;
             if (duel) dMax = Mathf.Min(dMax, duelMax);
             float dMin = Mathf.Min(duel ? duelMin : minDistance, dMax);
@@ -201,7 +201,7 @@ namespace ProjectInk
             if (duel) candidates.Add(duelists[0]);                 // a duel: his opponent, and nobody else moves the shot
             else
             {
-                foreach (var t in extras) if (t != null && Mathf.Abs(t.position.x - h.x) <= frameRadius) candidates.Add(t);
+                foreach (var t in extras) if (t != null && Mathf.Abs(t.position.x - h.x) <= Mathf.Min(frameRadius, storyRadius)) candidates.Add(t);
                 candidates.Sort((a, b) => Score(a.position, h).CompareTo(Score(b.position, h)));
             }
             foreach (var t in candidates)
@@ -301,6 +301,17 @@ namespace ProjectInk
         }
 
         float runLead, leadLastX, leadVel;
+        Vector3 lastHero;
+
+        // a story level's own limits (Kessel Hill: long open roads, floors 30 m up): men further off than this from him
+        // aren't framed (the HUD's arrow points at them), it pulls back no further than this, and the ground may show this
+        // far below the floor
+        float storyRadius = float.PositiveInfinity, storyMax = float.PositiveInfinity, groundBelow = 0.9f;
+        /// <summary>A level's framing limits; call with none to go back to the usual.</summary>
+        public void LevelFraming(float radius = float.PositiveInfinity, float furthest = float.PositiveInfinity, float below = 0.9f)
+        {
+            storyRadius = radius; storyMax = furthest; groundBelow = below;
+        }
 
         void LateUpdate()
         {
@@ -320,6 +331,19 @@ namespace ProjectInk
             Frame(out Vector3 target, out float want);
             // zoom with hysteresis: small changes in the group's spread do not make the shot breathe
             if (want > zoomGoal + 0.4f || want < zoomGoal - 1.2f) zoomGoal = want;
+            // put somewhere else (a scene's cut), or behind a cutscene's own shot: already there when it's this camera's turn.
+            // (It used to fly after him from where it last was: 300 m at 40 m/s from the title to Kessel's road, eight
+            // seconds of empty hillside with him pinned to the screen's edge)
+            bool put = (hero.position - lastHero).sqrMagnitude > 36f;
+            lastHero = hero.position;
+            if (put || scriptWeight > 0.999f)
+            {
+                zoomGoal = distance = want;
+                focus = target;
+                focusVel = Vector3.zero;
+                distanceVel = 0f;
+                if (put) { runLead = leadVel = 0f; }
+            }
             focus = Vector3.SmoothDamp(focus, target, ref focusVel, 0.22f, 40f, dt);
             distance = Mathf.SmoothDamp(distance, zoomGoal, ref distanceVel, zoomGoal > distance ? 0.45f : 0.9f, 25f, dt);
 

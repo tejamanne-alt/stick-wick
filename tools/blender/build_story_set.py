@@ -175,8 +175,10 @@ class Group:
             self.mats.append(m)
         return self.mats.index(m)
 
-    def _merge(self, tmp, m):
-        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
+    def _merge(self, tmp, m, recalc=True):
+        # (an open sheet has no inside: "outward" there is a coin toss, so a ground surface keeps the side it was made with)
+        if recalc:
+            bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces[:])
         me = bpy.data.meshes.new("tmp")
         tmp.to_mesh(me)
         tmp.free()

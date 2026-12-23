@@ -174,7 +174,8 @@ namespace ProjectInk
             // and a man knocked down the flight against the level's limit there stops at it: there is no wall to splat on
             Enemy.OpenLimit = on ? (w, x) => StairAtEnd(x) : null;
             if (cam == null) return;
-            if (!on) { cam.SetLaneSlack(0f, 0f); return; }
+            if (!on) { cam.SetLaneSlack(0f, 0f); cam.LevelFraming(); return; }
+            cam.LevelFraming(13f, 14.5f, 8f);
             cam.SetLaneSlack(StairAtEnd(hero.arenaMinX) ? 1.6f : 0f, StairAtEnd(hero.arenaMaxX) ? 1.6f : 0f);
         }
 

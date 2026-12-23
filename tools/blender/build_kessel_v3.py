@@ -35,7 +35,7 @@ def M_():
     M["steps"] = D.stone("KSteps", 0.3, 0.08, "xy", block=(0.5, 1.2))
     M["cobbles"] = D.cobbles("KCobbles", 0.22, wet=0.7)
     M["rock"] = D.rock("KRock", 0.2, "xz")
-    M["rock_top"] = D.rock("KRock", 0.18, "xy")
+    M["rock_top"] = D.rock("KRock", 0.13, "xy", crack_w=0.0)              # (a hillside: with the cracks it looked paved)
     M["road"] = D.flat("KRoad", 0.07, rough=0.25)
     M["planks"] = D.planks("KPlanks", 0.14, "xy")
     M["planks_wall"] = D.planks("KPlanks", 0.14, "xz")
@@ -52,7 +52,9 @@ def M_():
     M["candle"] = D.flat("KCandle", 1.0, emit=12.0)
     M["flood"] = D.flat("KFlood", 1.0, emit=30.0)
     M["town"] = D.flat("KTown", 1.0, emit=8.0)
-    M["truck"] = D.flat("KTruck", 0.05, rough=0.35, metal=0.4)
+    M["truck"] = D.flat("KTruck", 0.17, rough=0.5)
+    M["canvas"] = D.flat("KCanvas", 0.30, rough=1.0)
+    M["lamp"] = D.flat("KTruckLamp", 1.0, emit=3.0)
     M["glass"] = D.flat("KGlass", 0.04, rough=0.1)
     M["copper"] = D.flat("KCopper", 0.22, rough=0.4, metal=0.7)
     BODY["stone"] = M["stone"]
@@ -104,6 +106,12 @@ def lion(g, x, z, M):
     g.cyl((x - 0.5, y + 0.3, z + 1.5), 0.08, 0.6, M["stone"], rot=(0, 60, 0), n=8)   # the tail
 
 
+def skirt(g, x0, x1, y, z, slope, amp, seed, M):
+    """The front edge of a hillside sheet brought down to the ground (it hung in the air, a dark gap under it): a steep
+    face from its edge, the same bumps along it."""
+    D.terrain(g, x0, x1, y - 0.6, y + 0.02, lambda x, yy: z + (x - x0) * slope + (yy - y) * 7.0, M["rock_top"], res=0.31, amp=amp, seed=seed)
+
+
 def lantern(g, x, y, z, M):
     g.cyl((x, y, z), 0.05, 2.2, M["iron"], n=6)
     g.box((x, y, z + 1.25), (0.3, 0.3, 0.4), M["iron"])
@@ -148,10 +156,20 @@ def build_road(coll, M):
     g.beam((bend1 + 1, -1.5, 4.16), (379, -1.5, 4.16), 0.07, 0.05, M["iron"])
     steps(g, bend0, 0.0, bend1, 3.4, M["road"], front=-3.0, back=0.3, n=12)       # the bend (seen as a ramp): the lane climbs it
     # the rock face above the upper road, pines on the slope
-    D.terrain(g, 318, x1, BACK + 2.4, 18, lambda x, y: 3.4 + max(0.0, y - BACK - 2.4) ** 1.3 * 0.9, M["rock_top"], res=1.0, amp=0.8, seed=5.0)
+    D.terrain(g, 318, x1, BACK + 1.9, 18, lambda x, y: 3.9 + max(0.0, y - BACK - 2.4) ** 1.3 * 0.9, M["rock_top"], res=1.0, amp=0.8, seed=5.0)
+    skirt(g, 318, x1, BACK + 1.9, 3.9, 0.0, 0.8, 5.0, M)
     for x in range(320, 382, 5):
         y = rnd.uniform(6, 12)
         D.pine(g, x + rnd.uniform(-1.5, 1.5), y, 3.4 + max(0.0, y - BACK - 2.4) ** 1.3 * 0.9 - 0.4, rnd.uniform(6, 10), M["bark"], M["needles"])
+    # the hill behind the road's start (it was a black hole behind the boulders), and the slope the upper road stands on
+    keep = (rnd.getstate(), D.rnd.getstate())                                   # (every later part's own dice, and its bake, unchanged)
+    D.terrain(g, 280, 322, BACK - 0.1, 18, lambda x, y: -0.15 + max(0.0, y - BACK - 0.6) ** 1.25 * 0.95, M["rock_top"], res=1.0, amp=0.5, seed=8.0)
+    D.terrain(g, bend1 - 0.6, 384.5, -16, -1.3, lambda x, y: 2.95 - (abs(y) - 1.3) * 1.4, M["rock_top"], res=1.1, amp=0.6, seed=4.0)
+    for x in range(286, 318, 6):
+        y = rnd.uniform(6, 11)
+        D.pine(g, x + rnd.uniform(-1.5, 1.5), y, max(0.0, y - BACK - 0.6) ** 1.25 * 0.95 - 0.6, rnd.uniform(6, 9), M["bark"], M["needles"])
+    rnd.setstate(keep[0])
+    D.rnd.setstate(keep[1])
     for x in range(298, 322, 4):                                                # the cliff behind the start
         D.boulder(g, (x + rnd.uniform(-1, 1), BACK + 1.2 + rnd.uniform(0, 1), rnd.uniform(0.4, 2.4)), rnd.uniform(0.9, 1.6), M["rock"])
     # the floodlight on its pole, the milestone
@@ -170,12 +188,28 @@ def build_truck(coll, M):
     """The gang's truck (it rolls): its own part, so the game can move it."""
     g = S.Group("KTruck")
     tx = 0.0
-    g.box((tx, 1.0, 1.3), (5.5, 2.2, 2.2), M["truck"])
-    g.box((tx + 3.4, 1.0, 0.95), (1.4, 2.1, 1.5), M["truck"])
-    g.box((tx + 3.9, -0.08, 1.25), (0.5, 0.02, 0.5), M["glass"])
+    # the bed: its side boards and a pale canvas over hoops (it reads as a truck from down the road, in the dark)
+    g.box((tx, 1.0, 0.92), (5.5, 2.2, 0.62), M["truck"])
+    for k in range(6):
+        g.box((tx - 2.45 + k * 0.98, -0.13, 0.92), (0.07, 0.05, 0.62), M["iron"])
+    g.box((tx, 1.0, 1.84), (5.4, 2.1, 1.22), M["canvas"])
+    for k in range(6):
+        g.box((tx - 2.6 + k * 1.04, -0.08, 1.84), (0.09, 0.07, 1.24), M["canvas"])
+    # the cab: its nose, the door and its handle, the glass, the bumper, the lamps
+    g.box((tx + 3.4, 1.0, 0.95), (1.4, 2.1, 1.1), M["truck"])
+    g.box((tx + 3.15, 1.0, 1.78), (0.9, 2.0, 0.62), M["truck"])
+    g.box((tx + 3.22, -0.03, 1.78), (0.62, 0.05, 0.44), M["glass"])
+    g.box((tx + 3.62, 1.0, 1.78), (0.05, 1.7, 0.46), M["glass"])
+    g.box((tx + 2.86, -0.07, 1.1), (0.03, 0.03, 0.78), M["iron"])
+    g.box((tx + 3.52, -0.07, 1.1), (0.03, 0.03, 0.78), M["iron"])
+    g.box((tx + 3.02, -0.09, 1.32), (0.16, 0.05, 0.04), M["cloth_pale"])
+    g.box((tx + 4.12, 1.0, 0.5), (0.12, 2.2, 0.2), M["iron"])
+    for wy in (0.25, 1.75):
+        g.cyl((tx + 4.11, wy, 0.98), 0.14, 0.06, M["lamp"], rot=(0, 90, 0), n=14)
     for wx in (tx - 1.8, tx + 3.0):
         for wy in (-0.1, 2.1):
-            g.cyl((wx, wy, 0.42), 0.42, 0.3, M["iron"], rot=(90, 0, 0), n=16)
+            g.cyl((wx, wy, 0.42), 0.42, 0.3, M["iron"], rot=(90, 0, 0), n=20)
+            g.cyl((wx, wy - 0.03, 0.42), 0.2, 0.3, M["truck"], rot=(90, 0, 0), n=16)
     ob = g.finish(coll)
     ob.location = (K.MARKS["truck"][0], BACK + 0.3, 0.0)
     return ob
@@ -200,6 +234,7 @@ def build_stair(coll, M):
         lantern(g, lx, BACK + 0.6, lz, M)
     # the hill rising behind, the fortress's walls high above (the goal in view)
     D.terrain(g, 378, 424, BACK + 2.0, 20, lambda x, y: 3.4 + (x - 378) * 0.27 + (y - BACK - 2) * 0.6, M["rock_top"], res=1.2, amp=0.9, seed=7.0)
+    skirt(g, 378, 424, BACK + 2.0, 3.4, 0.27, 0.9, 7.0, M)
     g.box((432.0, 16.0, 22.0), (60.0, 2.0, 14.0), M["stone"])                     # the curtain wall, far up
     D.merlons(g, 402, 462, 15.2, 29.0, 1.0, M["stone"])
     return g.finish(coll)
@@ -590,10 +625,14 @@ def lights(lightning=False):
         add("POINT", "Fire", (x, y, z), e, size=0.4, color=(1.0, 0.95, 0.88))
     for x, y, z in ((338.0, BACK - 0.6, 5.9), (538.0, BACK - 0.6, 21.6), (576.0, BACK - 0.6, 21.6)):
         add("SPOT", "Flood", (x, y, z), 1800, rot=(20, 0, 0))
+    # the gang's work lamp, hung in the bay over the truck
+    add("POINT", "Bay", (327.5, BACK - 0.1, 2.75), 170, size=0.25, color=(1.0, 0.93, 0.82))
     add("AREA", "Dome", (707.0, BACK + 2.0, 40.0), 600, size=6.0, rot=(180, 0, 0))
     # the storm's sky light from the camera's side: a soft fill over every level (the stage's front light)
-    for (n, x0, x1, y) in K.LEVELS:
-        add("AREA", "Fill", ((x0 + x1) / 2, -14.0, y + 9.0), 2600 if not lightning else 9000, size=max(14.0, x1 - x0),
+    # (the watts spread over the light's own area: the 80 m road got an eighth of what a 28 m room did, and was black)
+    for i, (n, x0, x1, y) in enumerate(K.LEVELS):
+        k = {0: 9.0, 1: 2.6, 4: 1.7, 9: 2.4}.get(i, 1.0)
+        add("AREA", "Fill", ((x0 + x1) / 2, -14.0, y + 9.0), (2600 if not lightning else 9000) * (k if not lightning else max(1.0, k * 0.5)), size=max(14.0, x1 - x0),
             rot=(55, 0, 0), color=(0.8, 0.84, 0.92))
 
 
