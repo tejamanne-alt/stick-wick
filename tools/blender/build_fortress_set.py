@@ -75,16 +75,17 @@ def M_():
 
 def build_road(coll, M):
     g = S.Group("FortRoad")
+    M["hill"] = D.rock("FortHill", 0.17, "xy", crack_w=0.0)                      # (with the cracks the slope looked paved)
     # the road surface (a little uneven), the verge, the rock face rising behind
     D.terrain(g, -8, 52, -2.8, 2.4, lambda x, y: 0.0, M["road"], res=0.8, amp=0.03)
-    D.terrain(g, -8, 52, 2.4, 14.0, lambda x, y: (y - 2.4) ** 1.35 * 0.9, M["rock_top"], res=0.9, amp=0.8, seed=3.0)
+    D.terrain(g, -8, 52, 2.4, 14.0, lambda x, y: (y - 2.4) ** 1.35 * 0.9, M["hill"], res=0.9, amp=0.8, seed=3.0)
     for x in range(-6, 52, 3):                                   # the cliff's face: boulders stacked into it
         D.boulder(g, (x + rnd.uniform(-1, 1), 3.4 + rnd.uniform(0, 1), rnd.uniform(0.3, 2.6)), rnd.uniform(0.9, 1.6), M["rock"])
     # the edge: a low wall and posts with a rail, the drop beyond
     for x in range(-6, 46, 2):
         g.box((x, -2.95, 0.4), (0.18, 0.18, 0.8), M["stone_dark"])
     g.beam((-6, -2.95, 0.78), (45, -2.95, 0.78), 0.08, 0.06, M["iron"])
-    D.terrain(g, -8, 52, -14.0, -3.1, lambda x, y: -(abs(y) - 3.1) * 1.6, M["rock_top"], res=1.2, amp=1.0, seed=8.0)
+    D.terrain(g, -8, 52, -14.0, -3.1, lambda x, y: -(abs(y) - 3.1) * 1.6, M["hill"], res=1.2, amp=1.0, seed=8.0)
     # pines up the slope, leaning with the wind
     for x in range(-4, 50, 5):
         y = rnd.uniform(5, 11)
@@ -806,7 +807,9 @@ def main():
             for o in allp:
                 if o.name in want and o.name in table:
                     size, smp = table[o.name]
-                    moon = add_light("SUN", "CliffMoon", (0, 0, 60), 0.55 if mode == "night" else 1.6, rot=(math.radians(48), 0, math.radians(-24))) if o is cliff else None
+                    # (the cliff and the opening's road get their own moonlight: the scene's leaves them black)
+                    k = 0.0 if not night else {"FortCliff": 0.55, "FortRoad": 1.1}.get(o.name, 0.0)
+                    moon = add_light("SUN", "CliffMoon", (0, 0, 60), k if mode == "night" else 1.6 + k, rot=(math.radians(48), 0, math.radians(-24))) if k > 0 else None
                     S.bake(o, size, smp, suffix)
                     if moon is not None:
                         bpy.data.objects.remove(moon, do_unlink=True)

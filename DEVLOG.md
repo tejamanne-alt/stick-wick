@@ -3904,3 +3904,8 @@ limits, so the same waited after each of them until the next zone set its own.
 - With the last entry's fix (it no longer flies after him from where it last was), checked by its own arithmetic at both ends
   and the middle of every zone of the Warehouse, Street, House, Park, Fortress and the last roof, at 20:9 and 16:9.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Chapter 6's opening: the road he walks up
+
+Nearly black, and its slope looked paved: its own moonlight now, and plain rock. The guards' view down at him was through the
+battlements' stones: 2.6 m higher, over them. Compile check OK. Not run in Unity here.
