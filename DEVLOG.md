@@ -3834,3 +3834,14 @@ All five story levels now fight in squads.
   street, the house, the park and the fortress (the limit was the Tower's walls). They fly now, so throwers in the story's
   chapters are a real danger for the first time.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: A tap is a punch or a kick, never a walk
+
+The player's note: a tap with the man far off walked the hero all the way to him, then hit. Getting there is now the
+player's (hold to walk or run, swipe to rush in). Story and fight mode; the Tower keeps its own controls.
+- The advance (tap a man 2.2 to 6.5 m off) is gone, and so is the run of up to two thirds of a second into every strike.
+  Out of reach, the blow is thrown at the air. Within half a pace (0.6 m) of its reach he still steps into it.
+- The same for a tap with the katana, the pipe and the chain.
+- A tap with nobody near used to take a small step; with men about, or anywhere in fight mode, it's a punch or a kick.
+- Unchanged: a knife or a carried thing is still thrown at a far man; a tap on a weapon, a drum or a prop still walks to it.
+- Compile check OK. Not run in Unity here.

@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ProjectInk
 {
     /// <summary>When the men are FAR (docs/design/combat_v3.md, "far range"). On the V4 body:
-    ///   TAP a man 2.2–6.5 m off        he closes in behind his guard (the advance), and strikes in reach
+    ///   TAP                             the blow, where he stands: a tap never walks him to a man out of reach (TapReach);
+    ///                                   getting there is the player's (hold to walk or run, swipe to rush)
     ///   SWIPE TOWARDS a man 3–8 m off   the rush: explosive step-drags until he's in front of him
     ///   RUNNING, TAP high / low         (any tap counts as forward; just after letting go too, 0.35 s)
     ///                                   high: the flying knee (from 0.7 m) or the clothesline (closer)
@@ -24,11 +25,10 @@ namespace ProjectInk
 
         Throwable carried, pickingProp;
         int chainUses;
-        Enemy farFoe, advanceFoe;
+        Enemy farFoe;
         string farMove;
-        float farSlideFrom, farSlideTo, farSlideUntil, farHitAt, advanceGoal;
-        bool farHit, advanceKick, advanceLash;
-        int advanceSide;
+        float farSlideFrom, farSlideTo, farSlideUntil, farHitAt;
+        bool farHit;
         // the rush (the blitz): one unbroken burst, then the cross with the run behind it
         Enemy rushFoe;
         float rushV, rushStepIn;
@@ -131,7 +131,7 @@ namespace ProjectInk
 
         // ------------------------------------------------------------------ taps
         /// <summary>Before the ordinary strike: the swat, the takedown, a prop, the chain, the running
-        /// attacks, the advance. True when the tap was used.</summary>
+        /// attacks. True when the tap was used.</summary>
         bool FarStrike(int side, bool kick)
         {
             if (TrySwat()) return true;
@@ -154,7 +154,7 @@ namespace ProjectInk
             }
             if (!MovesV4 || Style != FightStyle.Fists) return false;
 
-            // the chain: lash him, or close in and lash
+            // the chain: lash him, or the air in front if he's out of its reach
             if (carried != null && carried.kind == PropKind.Chain && !kick)
             {
                 var t = tapFresh ? tapped : PickTarget(side, 7f, false);
@@ -162,7 +162,10 @@ namespace ProjectInk
                 {
                     float d = Mathf.Abs(t.transform.position.x - transform.position.x);
                     if (d <= LashReach + 0.5f) { BeginFar("chain_lash", t, "lash", LashReach); return true; }
-                    BeginAdvance(t, side, false, true);
+                    SetFacing(side);
+                    farFoe = null;
+                    farSlideUntil = 0f;
+                    BeginFarClip("chain_lash", "lash");
                     return true;
                 }
             }
@@ -179,17 +182,6 @@ namespace ProjectInk
                     if (kick && d >= 0.9f) { BeginFar("slide_tackle", t, "slide", SlideReach); return true; }
                     if (!kick && d >= 1.05f && d <= 2.6f) { BeginFar("flying_knee", t, "knee", KneeReach); return true; }
                     if (!kick && TryClothesline(t, dir)) return true;
-                }
-            }
-
-            // a man well out of reach: close in behind the guard, then strike
-            if (ContactBare)
-            {
-                var t = tapFresh ? tapped : PickTarget(side, 6.5f, false);
-                if (t != null && FloorDy(t) < 0.8f)
-                {
-                    float d = Mathf.Abs(t.transform.position.x - transform.position.x);
-                    if (d > 2.2f && d < 6.5f) { BeginAdvance(t, t.transform.position.x > transform.position.x ? 1 : -1, kick, false); return true; }
                 }
             }
             return false;
@@ -332,7 +324,6 @@ namespace ProjectInk
                     return true;
                 }
             }
-            if (traverse == "advance") { UpdateAdvance(dt); return true; }
             if (traverse == "rush") { UpdateRush(dt); return true; }
             // the pipe: early swipes held, taken as the pipe comes through (HeroPipeV4)
             if (farMove == "rod" && PipeFlowUpdate()) return true;
@@ -503,47 +494,6 @@ namespace ProjectInk
             }
         }
 
-        // ------------------------------------------------------------------ the advance
-        void BeginAdvance(Enemy t, int side, bool kick, bool lash)
-        {
-            advanceFoe = t;
-            advanceSide = side;
-            advanceKick = kick;
-            advanceLash = lash;
-            advanceGoal = lash ? LashReach - 0.1f : 1.25f;
-            SetFacing(side);
-            traverse = "advance";
-            traverseHit = false;
-            state = State.Traverse;
-            stateTime = 0f;
-            velocity.x = 0f;
-            body.Play("advance", 0.12f, false, 2.4f);
-        }
-
-        void UpdateAdvance(float dt)
-        {
-            var gi = GestureInput.Instance;
-            var t = advanceFoe;
-            var cmd = gi != null ? gi.Next() : Command.None;
-            bool stop = t == null || !t.Targetable || stateTime > 4f || cmd != Command.None || (gi != null && Mathf.Abs(gi.MoveAxis) > 0.3f);
-            float d = t != null ? Mathf.Abs(t.transform.position.x - transform.position.x) : 0f;
-            if (!stop && d > advanceGoal)
-            {
-                if (t != null) FaceTowards(t.transform.position.x);
-                var p = transform.position;
-                p.x = Mathf.Clamp(p.x + Facing * 1.7f * dt, arenaMinX, arenaMaxX);
-                transform.position = p;
-                return;
-            }
-            traverse = null;
-            advanceFoe = null;
-            EnterIdle();
-            if (cmd != Command.None) { HandleCommand(cmd); return; }
-            if (stop || t == null) return;
-            if (advanceLash && carried != null && carried.kind == PropKind.Chain) { BeginFar("chain_lash", t, "lash", LashReach); return; }
-            Strike(Facing, advanceKick);
-        }
-
         // ------------------------------------------------------------------ swipes
         /// <summary>A swipe towards a man 3–8 m off: the rush.</summary>
         bool TryRush(int dir)
@@ -711,7 +661,6 @@ namespace ProjectInk
             passMen.Clear();
             farFoe = null;
             farMove = null;
-            advanceFoe = null;
         }
 
         public void NoteRunStop() { runEndAt = Time.time; runEndSpeed = velocity.x; }

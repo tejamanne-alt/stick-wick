@@ -167,7 +167,8 @@ namespace ProjectInk
             if (sheathed) { IaiDraw(new Vector2(side, 0f)); return; }
             EdgeNeutral();                                                    // the point: no edge to turn
             if (side != Facing) SetFacing(side);
-            var t = PickTarget(Facing, 3.4f, false);
+            var t = PickTarget(Facing, 1.5f + StepIn, false);
+            if (t != null && Mathf.Abs(t.transform.position.x - transform.position.x) > 1.5f + StepIn) t = null;      // (a tap never carries him to a man out of reach)
             katanaMul = Time.time < kaeshiUntil ? 1.6f : 1f;
             katanaLabel = Time.time < kaeshiUntil ? "KAESHI" : null;
             kaeshiUntil = 0f;

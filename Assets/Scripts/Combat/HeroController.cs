@@ -1492,6 +1492,9 @@ namespace ProjectInk
             return move;
         }
 
+        /// <summary>The furthest man a tap is aimed at, root to root (the longest kick and its half pace), and that half pace.</summary>
+        const float TapReach = 1.9f, StepIn = 0.6f;
+
         void Strike(int side, bool kick = false)
         {
             // a strike the other way from the man he picked: he's turned away from him, the pick goes
@@ -1521,6 +1524,8 @@ namespace ProjectInk
 
             var t = PickTarget(side, Style == FightStyle.Knife ? 16f : targetRange);
             if (Contact && t != null && FloorDy(t) > 1.0f) t = null;   // no leaps between floors
+            // out of reach: the blow is thrown where he stands. He's never walked there (a knife is thrown at him)
+            if (Contact && t != null && Style != FightStyle.Knife && Mathf.Abs(t.transform.position.x - transform.position.x) > TapReach) t = null;
             if (ContactBare && !kick && TryParry(t, side)) return;
             if (ContactBare && !kick && TryClothesline(t, side)) return;
 
@@ -1636,7 +1641,7 @@ namespace ProjectInk
             bool counter = t.Telegraphing && dist < 4f;
             bool sameFloor = FloorDy(t) < 0.6f;
 
-            if (dist <= closeQuarters && !counter && sameFloor)
+            if (dist <= (Contact ? 1.4f : closeQuarters) && !counter && sameFloor)
             {
                 // close quarters: pistol-whip, then grapple and throw (followed by a finishing shot)
                 SetFacing(side);
@@ -2135,7 +2140,9 @@ namespace ProjectInk
             if (t != null && !move.ranged && !move.behind && !leap)
             {
                 float gap = Mathf.Abs(t.transform.position.x - transform.position.x);
-                if (gap > Reach(move) + 0.15f)
+                // a tap steps into the blow, half a pace at most: further off it's thrown at the air (the tower still dashes in)
+                if (Contact && gap > Reach(move) + StepIn) target = null;
+                else if (gap > Reach(move) + 0.15f)
                 {
                     state = State.Dash;
                     stateTime = 0f;

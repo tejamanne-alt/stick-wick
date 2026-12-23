@@ -26,7 +26,7 @@ should travel. No controller can do that. The whole system is built on that diff
 
 | Touch | Physical meaning | On an enemy | On the hero | On the ground |
 |---|---|---|---|---|
-| **Tap** | a quick, short action | a fast strike, **aimed at the height you touched**: head, body or legs | (nothing: avoids accidents) | step there |
+| **Tap** | a quick, short action | a fast strike, **aimed at the height you touched**: head, body or legs. Thrown where he stands: a tap never walks him to a man out of reach (half a pace into the blow at most) | (nothing: avoids accidents) | step there |
 | **Hold** | sustained effort | **grab him** (from a distance: walk in and take hold) | **guard up** | walk there; further = run |
 | **Swipe** | motion through space | a **swinging strike along your finger's path** (hook, roundhouse, a sword cut on that exact line) | **evade** in that direction: back = step out, down = duck, up = hop, in = step inside his attack | a jump or vault that way |
 | **Pull & release** (touch the enemy, drag back towards the hero, let go) | winding up | a **heavy blow**. The hero's body coils as you drag, in real time; how far you pull is how hard he hits. | | |

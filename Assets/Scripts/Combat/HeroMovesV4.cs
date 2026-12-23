@@ -375,11 +375,13 @@ namespace ProjectInk
         }
 
         // ------------------------------------------------------------------ taps
-        /// <summary>A tap with nobody within reach: a step that way, not a punch at the air.</summary>
+        /// <summary>A tap in a quiet scene (nobody to fight anywhere): a step that way, not a punch at the air. With men about, a
+        /// tap is always a blow, near or far.</summary>
         bool TryAloneTap(int side, bool kick)
         {
             if (!MovesV4 || Style != FightStyle.Fists || state != State.Idle) return false;
-            if (PickTarget(side, AloneRange) != null || PickTarget(-side, 2.5f) != null) return false;
+            if (FightMode.Current != null) return false;
+            foreach (var e in Enemy.All) if (e != null && e.Alive && !e.Fleeing && !e.Puppeted) return false;
             if (NearCrate(side) != null || OilDrum.Near(transform.position, side) != null || PickDowned(side) != null) return false;
             SetFacing(side);
             stepGoal = Mathf.Clamp(transform.position.x + side * 0.45f, arenaMinX, arenaMaxX);
@@ -612,7 +614,7 @@ namespace ProjectInk
         void UpdateTraverse(float dt)
         {
             // the safety net: a one-clip move whose clip was replaced by a loop (or never ends) can't hold him
-            if (traverse != "advance" && traverse != "rush" && body.Current != null && (body.Current.loop || stateTime > body.Current.Length + 1.5f))
+            if (traverse != "rush" && body.Current != null && (body.Current.loop || stateTime > body.Current.Length + 1.5f))
             { EndTraverse(); return; }
             if (FarTraverseUpdate(dt)) return;
             var e = body.Current;

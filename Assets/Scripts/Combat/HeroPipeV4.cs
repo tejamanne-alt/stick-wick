@@ -130,6 +130,8 @@ namespace ProjectInk
             kaeshiUntil = 0f;
             var t = PickTarget(Facing, 3.0f, false);
             if (t != null && FloorDy(t) > 0.8f) t = null;
+            // a tap (the jab, the shin) never carries him to a man out of reach
+            if (t != null && (clip == "rod_jab" || clip == "rod_shin") && Mathf.Abs(t.transform.position.x - transform.position.x) > reach + StepIn) t = null;
             // the overhead finds a man on the floor when no one's standing in front
             pipeWasGroundSmash = false;
             if (clip == "rod_overhead" && t == null) { var d = DownedAhead(1.6f); if (d != null) { FaceTowards(d.transform.position.x); pipeWasGroundSmash = true; } }
