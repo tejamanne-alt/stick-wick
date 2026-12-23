@@ -262,8 +262,24 @@ namespace ProjectInk
             bool arc = c == "rod_swing" || c == "rod_backhand" || spin;
             int n = 0;
             bool intercepted = false, heavyHit = false;
+            // one man; the full turn, one in front and one behind; the smash at the floor, the man lying there
+            var only = OnlyMan(farFoe, spin ? 0f : -0.2f, reach + (spin ? 0.3f : 0.4f));
+            var behind = spin ? OnlyMan(null, -(reach + 0.3f), -0.001f) : null;
+            if (c == "rod_overhead" && (pipeWasGroundSmash || pipeCombo == "SWEEP AND SMASH"))
+            {
+                float near = float.MaxValue;
+                foreach (var e in Enemy.All)
+                {
+                    if (e == null || !e.Alive || !e.IsDown || FloorDy(e) > 1.0f) continue;
+                    float d = (e.transform.position.x - transform.position.x) * Facing;
+                    if (d < -0.2f || d > reach + 0.4f || Mathf.Abs(d) >= near) continue;
+                    near = Mathf.Abs(d);
+                    only = e;
+                }
+            }
             foreach (var e in Enemy.All.ToArray())
             {
+                if (e != null && Spared(e, only) && e != behind) continue;
                 if (e == null || !e.Alive || FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 bool down = e.IsDown;

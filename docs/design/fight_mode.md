@@ -4,11 +4,11 @@ Fight action is the core of the game; fight mode is where it's played for its ow
 
 ## The levels
 
-| Card | Unlocked by | Arenas (the story's own fight zones) | Boss (every 3rd round) |
+| Card | Unlocked by | Arenas (the story's own fight zones) | Boss (round 9) |
 |---|---|---|---|
 | **The Tower** | always | endless floors (the fight game as it was, its own controls) | the Brute |
 | **The Warehouse** | Ch 1 | loading bay · racking aisle · mezzanine · crane bay | the Foreman (crowbar, guard) |
-| **The Street** | Ch 2 | outside the bank · market street · under the railway · crossroads | the Driver (the tire iron from round 6) |
+| **The Street** | Ch 2 | outside the bank · market street · under the railway · crossroads | the Driver |
 | **The House** | Ch 3 | kitchen · living room · hall · landing | Silas, the Cleaner (knife) |
 | **The Park** | Ch 4 | garden · playground · pond · car park | the Handler |
 | **The Fortress** | Ch 6 | switchback road · great stair · wall walk · courtyard | the Warden (iron) |
@@ -29,8 +29,9 @@ and animation, the contact controls, the clinch, CROSSFIRE, the weapons and pick
 
 ## A run: each level a game of its own (`ArenaPlan`)
 
-**A campaign of nine designed rounds, then endless.** The chapter's boss ends rounds 3, 6 and 9 on his own ground (the
-crane bay, the crossroads, upstairs, the car park, the great hall). Clearing round 9 marks the level MASTERED (a badge
+**A campaign of nine designed rounds, then endless.** The chapter's boss is met once, at the end of
+round 9, on his own ground (the crane bay, the crossroads, upstairs, the car park, the great hall), at full strength; he
+never comes back, not in the endless rounds either. Clearing round 9 marks the level MASTERED (a badge
 on its card); after that it's endless, everything of the level's mixed, a little tougher every round.
 
 **It starts gently and climbs slowly:**
@@ -55,14 +56,18 @@ a wave is squads, the next one coming when this one is nearly down (with a small
 
 | Squad | Who | What beats it |
 |---|---|---|
-| The rush | weak men, together, from one end | the big moves: one heavy blow knocks several down (DOMINO) |
+| The rush | weak men, together, from one end | one good blow each, and keep moving |
 | Runners | quick ones from both ends | meet them as they come |
 | The pincer | two groups, both ends at once | CROSSFIRE, or break one side fast |
-| The wall | the doorman, a knife thrower behind him | go round, or throw a man into them |
+| The wall | the doorman, a knife thrower behind him | go round him, or kick low |
 | The hold | a grappler, and a pipe to use it | the grappler first |
 | Pipes, blades | armed men | dodge, punish, take it |
 | From above | men down from the beams, or off the mezzanine | don't stand still |
-| The crew boss | a red hard hat and his men | him first: the rest lose their nerve for four seconds |
+| The crew boss | a red hard hat and his men (round 6: two of them, one from each end) | him first: the rest lose their nerve for four seconds |
+
+**One blow, one man (`HeroOneTarget`, the story too):** a strike, a cut or a thrown weapon takes the man it was meant for, or
+the nearest in reach, and nobody else goes down with him. CROSSFIRE takes two, one in front and one behind; so does the
+pipe's full turn.
 
 **How ten men read (`EnemySquad`):** on each side the two nearest are the LINE, in the lane, and only they swing. The rest
 are the CROWD, a step (0.7 m) back in the set and staggered, stepping up as a place falls free. A lopsided crowd sends one
@@ -94,7 +99,7 @@ the courtyard's bell.
 
 ## The bosses (`ArenaBoss*.cs`)
 
-Rounds 3, 6 and 9 (and every third round after) end on the boss's own ground, once his men are down, with his story phases.
+Round 9, and only round 9, ends on the boss's own ground, once his men are down, with his story phases.
 His last blow is the arena's (no story finale, no question), and each set piece's clear puts the ground back as built.
 
 | Boss | His ground | His entrance | His phases |

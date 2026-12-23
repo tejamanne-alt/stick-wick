@@ -5,10 +5,10 @@ namespace ProjectInk
 {
     /// <summary>The squads of fight mode: a round is WAVES, and a wave is squads, each with a job, so what to do about them
     /// is the player's to work out (docs/design/fight_mode.md):
-    ///   rush      weak men in together from one end          (the big moves: one blow, several down)
+    ///   rush      weak men in together from one end          (one good blow each, keep moving)
     ///   runners   quick ones, darting in and out
     ///   pincer    two groups, both ends at once              (CROSSFIRE; or break one side fast)
-    ///   wall      a doorman in front, a knife thrower behind (go round, or throw a man into them)
+    ///   wall      a doorman in front, a knife thrower behind (go round him, or kick low)
     ///   hold      a grappler to hold him, a pipe to use it   (the grappler first)
     ///   pipes     men with pipes
     ///   blades    men with swords
@@ -41,10 +41,10 @@ namespace ProjectInk
         {
             (4, 2, 0.80f, false, new[] { "rush3", "pincer2", "rush4", "rush3" }),
             (5, 2, 0.85f, false, new[] { "rush4", "runners3", "pincer3", "crew5" }),
-            (5, 2, 0.85f, true,  new[] { "pincer2", "rush6" }),
+            (5, 2, 0.88f, false, new[] { "runners3", "pincer2", "crew7" }),
             (6, 2, 0.90f, false, new[] { "rush5", "hold", "pincer4", "hold rush5" }),
             (7, 2, 0.95f, false, new[] { "pincer3", "pipes1 rush4", "drop3", "crew6 pipes2 runners2" }),
-            (6, 2, 0.95f, true,  new[] { "hold rush3", "crew5 pipes2" }),
+            (8, 2, 0.98f, false, new[] { "hold rush3", "pincer4", "crew6 rearcrew6" }),
             (8, 3, 1.00f, false, new[] { "pincer4", "wall", "drop4 runners2", "hold crew6", "wall rush4" }),
             (10, 3, 1.05f, false, new[] { "rush6", "blades1 pipes2", "pincer5", "hold drop4", "crew6 wall" }),
             (8, 3, 1.05f, true,  new[] { "pincer4", "crew6 blades1 pipes1" }),
@@ -63,9 +63,9 @@ namespace ProjectInk
             {
                 // endless: any of them, more waves and tougher every round
                 int e = r - Warehouse.Length;
-                boss = r % 3 == 0; cap = boss ? 8 : 10; att = 3; tough = 1.05f + 0.05f * e;
+                boss = false; cap = 10; att = 3; tough = 1.05f + 0.05f * e;
                 string[] pool = { "rush6", "pincer4", "hold rush4", "wall runners2", "drop4", "pipes3 rush2", "blades2 rush3", "crew6", "hold wall" };
-                waves = new string[boss ? 3 : Mathf.Min(5 + e / 2, 8)];
+                waves = new string[Mathf.Min(5 + e / 2, 8)];
                 int last = -1;
                 for (int i = 0; i < waves.Length; i++)
                 {
@@ -73,7 +73,7 @@ namespace ProjectInk
                     if (k == last) k = (k + 1) % pool.Length;
                     waves[i] = pool[last = k];
                 }
-                if (!boss) waves[waves.Length - 1] = "crew6 pipes1 blades1";
+                waves[waves.Length - 1] = "crew6 pipes1 blades1";
             }
             var round = new ArenaPlan.Round { cap = cap, attackers = att, tough = tough, boss = boss, ways = ArenaPlan.Ways.AllRound, waves = new List<Wave>() };
             foreach (var w in waves) round.waves.Add(Parse(w));
@@ -130,6 +130,11 @@ namespace ProjectInk
                         call = "THE CREW BOSS  ·  RED HAT";
                         Add(Br, Door.Front, true);
                         for (int i = 1; i < n; i++) Add(Br, i % 3 == 0 ? Door.Back : Door.Front);
+                        break;
+                    case "rearcrew":                                   // a second boss and his men, from the other end
+                        w.call = "TWO CREW BOSSES  ·  BOTH ENDS";
+                        Add(Br, Door.Behind, true);
+                        for (int i = 1; i < n; i++) Add(i % 4 == 3 ? Pi : Br, Door.Behind);
                         break;
                     default:
                         Debug.LogWarning("[Stick Wick] ArenaSquads: no squad called " + kind);

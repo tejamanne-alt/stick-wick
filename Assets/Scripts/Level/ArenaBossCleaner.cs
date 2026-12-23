@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ProjectInk
 {
-    /// <summary>FIGHT MODE: Silas the Cleaner's set piece on his own ground, UPSTAIRS (StoryArena, every third round):
+    /// <summary>FIGHT MODE: Silas the Cleaner's set piece on his own ground, UPSTAIRS (StoryArena, the campaign's last round):
     /// the bedroom, where the story fights him (StoryHome: CleanerArrives, UpdateCleaner), with none of the story's
     /// people in the house: he is only the man who comes for him.
     ///

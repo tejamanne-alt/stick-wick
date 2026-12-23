@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ProjectInk
 {
-    /// <summary>FIGHT MODE: THE FOREMAN's set piece on his own ground, the crane bay (StoryArena, every third round).
+    /// <summary>FIGHT MODE: THE FOREMAN's set piece on his own ground, the crane bay (StoryArena, the campaign's last round).
     /// The story's Foreman (StoryForeman) with the story taken out:
     ///   GROUND   the bay walled off as the story's zone 4 (LockZone / SetDoors), the hero in at its near end with his
     ///            hands free, the crane at rest: no loads, no control box, the hook wound up under the trolley.

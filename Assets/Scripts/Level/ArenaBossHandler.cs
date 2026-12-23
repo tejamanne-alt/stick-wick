@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ProjectInk
 {
-    /// <summary>FIGHT MODE: THE HANDLER on his own ground, the car park (StoryArena, every third round), with his van.
+    /// <summary>FIGHT MODE: THE HANDLER on his own ground, the car park (StoryArena, the campaign's last round), with his van.
     ///
     /// THE GROUND: the car park as the story's last stretch has it (StartParkZone(3): its walls, its ways in: the park
     /// gate, the exit past the van, the empty bays), the white van at its place by the exit with its back doors shut, the

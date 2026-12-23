@@ -106,7 +106,7 @@ namespace ProjectInk
             transform.position = at;
             velocity = Vector3.zero;
             Grounded = true;
-            projectile = domino = false;
+            projectile = false;
             Health = maxHealth;
             state = State.Wait;
             stateTime = 0f;
@@ -368,7 +368,7 @@ namespace ProjectInk
             }
 
             if (laser != null && state != State.Windup) laser.enabled = false;
-            if (projectile && !Grounded) BowlOthers();
+            if (projectile && !Grounded && !hero.Contact) BowlOthers();      // (the Tower's human bowling; elsewhere a blow is for one man)
             int wall = Integrate(dt);
             if (wall != 0 && IsDown && Mathf.Abs(velocity.x) > 4f && Mathf.Sign(velocity.x) == wall) WallSplat(wall);
             if (wall != 0 && state == State.Charge && chargeRunning && wall == (int)chargeDir) BeginStun(true);
@@ -698,7 +698,7 @@ namespace ProjectInk
                 if (IsDown || !Alive) Sound.Play(Sfx.FallScream, 0.8f, transform.position);
                 return;
             }
-            projectile = domino = false;
+            projectile = false;
             if (state == State.Slam && slamLeapt) { SlamImpact(); return; }
             if (state == State.Charge && chargeRunning) { BeginStun(false); return; }      // ran clean off the edge
             if (state == State.Enter && kind == SpawnKind.Ceiling && CameraDirector.Instance != null)
@@ -1605,7 +1605,6 @@ namespace ProjectInk
                 velocity.y = hit.lift > 0f ? hit.lift * (brute ? 0.5f : 1f) : hit.knockdown ? 5.5f : 3f;
                 velocity.x = hit.direction * Mathf.Max(hit.knockback, 4f) * (brute ? 0.6f : 1f);
                 Grounded = false;
-                CrowdDomino(hit);
                 body.Play("knockdown", 0.04f);
             }
             else if (!brute || dmg >= 15f)
@@ -1628,7 +1627,6 @@ namespace ProjectInk
             velocity = vel;
             Grounded = false;
             projectile = true;
-            domino = false;
             launchedBy = by;
             body.Play("knockdown", 0.03f);
             Sound.Play(Sfx.WhooshBig, 1f, transform.position);
@@ -1640,9 +1638,8 @@ namespace ProjectInk
             foreach (var other in All.ToArray())
             {
                 if (other == this || !other.Targetable) continue;
-                if (BowlReach(other))
+                if (Vector3.Distance(other.Chest, transform.position + Vector3.up * 0.35f) < 0.85f)
                 {
-                    if (DominoHit(other)) continue;
                     other.TakeHit(new HitInfo { damage = 22f, direction = velocity.x >= 0 ? 1 : -1, knockback = 7f, knockdown = true, heavy = true, attacker = launchedBy });
                     if (InkFx.Instance != null) InkFx.Instance.Splash(other.Chest, velocity.normalized, 24, other.InkColor);
                     if (WaveDirector.Instance != null) WaveDirector.Instance.OnEnvironmentKill(other, "HUMAN BOWLING", 180);

@@ -14,7 +14,7 @@ namespace ProjectInk
         public class Level
         {
             public string id, name, place, scene, boss;
-            /// <summary>Where the boss is fought (every third round): his own ground in the story.</summary>
+            /// <summary>Where the boss is fought (the campaign's last round): his own ground in the story.</summary>
             public string bossArena;
             /// <summary>Who he fights there (the level's crowd), named on its first round.</summary>
             public string crew;

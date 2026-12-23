@@ -17,8 +17,8 @@ namespace ProjectInk
     ///   · who comes is the chapter's own crowd: brawlers, runners, grapplers, the doorman's sheet of iron, and more of
     ///     them armed as the rounds go on (the warehouse's pipes and, later, a sword; the street's and the park's knife
     ///     throwers; the fortress's swordsmen); each round they're a little tougher;
-    ///   · every third round ends with the chapter's boss (the Foreman, the Driver, Silas, the Handler, the Warden),
-    ///     stronger each time round, with a slow-motion entrance and a slow-motion end;
+    ///   · the campaign's last round, and only that one, ends with the chapter's boss (the Foreman, the Driver, Silas, the
+    ///     Handler, the Warden), with a slow-motion entrance and a slow-motion end;
     ///   · a round cleared: the last man in slow motion, the round's bonus (time, damage taken), a breath (a third of
     ///     his health back), and the cut to the next arena; the K.O. ends the run: score, round, records.
     /// The chapter's hazards keep running (the train under the railway, Kessel Hill's barrels, gusts and bell), the men
@@ -76,17 +76,17 @@ namespace ProjectInk
 
         /// <summary>Into arena a: the chapter's own zone (its walls, its ways in, its props, his place), cleared of
         /// everyone, dressed, and the round begins.</summary>
-        /// <summary>The boss's own ground (every third round), in place of an arena index.</summary>
+        /// <summary>The boss's own ground (the campaign's last round), in place of an arena index.</summary>
         const int BossGround = -1;
         /// <summary>The chapter's zone the boss's ground falls back to when it has no set piece of its own.</summary>
         int BossFallbackZone => chapter == 4 ? 3 : 3;
         int arZone, arKesselLevel;
 
-        /// <summary>Where round r is fought: the boss's ground every third round, else the arenas in turn.</summary>
+        /// <summary>Where round r is fought: the boss's ground for the campaign's last, else the arenas in turn.</summary>
         int ArenaFor(int r)
         {
-            if (r % 3 == 0) return BossGround;
-            int n = (r - 1) - (r - 1) / 3;
+            if (r == ArenaPlan.Campaign) return BossGround;
+            int n = r - 1 - (r > ArenaPlan.Campaign ? 1 : 0);
             return n % FightMode.Current.arenas.Length;
         }
 
@@ -361,7 +361,7 @@ namespace ProjectInk
             arBossIn = true;
             if (director == null) { arBossDown = true; return; }
             string id = FightMode.Current.id;
-            float k = ArenaPlan.BossStrength(arRound);              // gentle the first time, stronger each time round
+            float k = ArenaPlan.BossStrength;
             // the chapter's own boss with his set piece (ArenaBoss*.cs: the crane, the car, the van...), or else as a fighter
             Enemy b = ArenaBossSetPiece(k);
             if (b != null) id = "";

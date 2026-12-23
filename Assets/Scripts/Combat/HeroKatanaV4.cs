@@ -186,9 +186,10 @@ namespace ProjectInk
             float dmg = (cut == "oroshi" ? 28f : cut.StartsWith("tsuki") ? 22f : cut == "kiriage" ? 18f : 22f) * katanaMul;
             if (RodMode) { RodImpact(cut, reach, dmg * 0.8f); return; }
             bool any = false;
+            var only = reach > 0f ? OnlyMan(farFoe, -0.2f, reach + 0.35f) : OnlyMan(farFoe, reach - 0.35f, 0.2f);
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Targetable) continue;
+                if (e == null || !e.Targetable || Spared(e, only)) continue;
                 if (FloorDy(e) > 1.0f) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 bool inReach = reach > 0f ? dx > -0.2f && dx < reach + 0.35f : dx < 0.2f && dx > reach - 0.35f;
@@ -237,14 +238,15 @@ namespace ProjectInk
             if (!any) Sound.Play(Sfx.Whoosh, 0.6f, transform.position);
         }
 
-        /// <summary>The rod: the same lines, blunt. The level sweep catches everyone in reach (CLEARING THE ROOM);
+        /// <summary>The rod: the same lines, blunt. One man a blow (HeroOneTarget);
         /// the overhead floors a man; it wears out with use.</summary>
         void RodImpact(string cut, float reach, float dmg)
         {
             int n = 0;
+            var only = OnlyMan(farFoe, -0.2f, reach + 0.4f);
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Targetable || FloorDy(e) > 1.0f) continue;
+                if (e == null || !e.Targetable || FloorDy(e) > 1.0f || Spared(e, only)) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 if (dx < -0.2f || dx > reach + 0.4f) continue;
                 if (e != farFoe && cut != "yoko" && farFoe != null) continue;

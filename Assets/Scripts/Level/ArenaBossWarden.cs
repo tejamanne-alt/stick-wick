@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ProjectInk
 {
-    /// <summary>FIGHT MODE: THE WARDEN on his own ground, Kessel Hill's great hall (StoryArena, every third round).
+    /// <summary>FIGHT MODE: THE WARDEN on his own ground, Kessel Hill's great hall (StoryArena, the campaign's last round).
     ///
     /// THE GROUND (WardenGround): the hall as the story's level 9 sets it up (BeginLevel 8: its walls, the hero at the
     /// door end), its two ways in at the hall's ends, and its set pieces back as built: the three chandeliers hanging,

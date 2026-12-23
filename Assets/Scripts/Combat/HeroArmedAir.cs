@@ -66,9 +66,10 @@ namespace ProjectInk
         {
             int n = 0;
             if (!RodMode) { katanaCut = "oroshi"; katanaLabel = "FALLING CUT"; EdgeNeutral(); }
+            var only = OnlyMan(farFoe, -0.2f, 1.45f);
             foreach (var e in Enemy.All.ToArray())
             {
-                if (e == null || !e.Alive || !e.Targetable || FloorDy(e) > 1.0f) continue;
+                if (e == null || !e.Alive || !e.Targetable || FloorDy(e) > 1.0f || Spared(e, only)) continue;
                 float dx = (e.transform.position.x - transform.position.x) * Facing;
                 if (dx < -0.2f || dx > 1.45f) continue;
                 n++;

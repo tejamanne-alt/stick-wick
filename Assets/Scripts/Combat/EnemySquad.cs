@@ -9,8 +9,8 @@ namespace ProjectInk
     ///     in the line falls free. So ten men take the width five took in single file, and only the line may swing;
     ///   · nobody piles up on one side: when it's lopsided, one man at a time goes round him;
     ///   · THE CREW BOSS (Leader): while he stands one more of them may swing at once; when he drops, the rest lose their
-    ///     nerve: they back off, and nobody starts anything for a few seconds;
-    ///   · a man knocked flying by a heavy blow takes those behind him down with him (DOMINO).
+    ///     nerve: they back off, and nobody starts anything for a few seconds.
+    /// A blow is for one man (HeroOneTarget): the men behind him are never knocked over with him.
     /// StoryArena runs CrowdTick every frame while Crowd is on.</summary>
     public partial class Enemy
     {
@@ -27,10 +27,9 @@ namespace ProjectInk
         const float CrowdZ = 0.7f, NerveSeconds = 4f;
 
         int crowdRank = 1;                                   // 0 in the line, 1 in the crowd behind it
-        bool leaderCounted, domino;
+        bool leaderCounted;
         static Enemy crosser;
         static float ranksAt, crosserSince;
-        static bool bowling;
         static readonly List<Enemy> sideL = new List<Enemy>(), sideR = new List<Enemy>();
 
         bool Shaken => Crowd && !Leader && !Boss && Time.time < NerveUntil;
@@ -47,7 +46,6 @@ namespace ProjectInk
             Crowd = false;
             NerveUntil = -1f;
             crosser = null;
-            bowling = false;
             LeaderDown = null;
         }
 
@@ -151,40 +149,6 @@ namespace ProjectInk
             var p = transform.position;
             p.z = Mathf.MoveTowards(p.z, 0f, 2f * dt);
             transform.position = p;
-        }
-
-        /// <summary>Knocked flying by a heavy blow of the hero's: he takes the men behind him with him.</summary>
-        void CrowdDomino(HitInfo hit)
-        {
-            if (!Crowd || bowling || projectile || Boss || !hit.heavy || hit.attacker != hero) return;
-            projectile = domino = true;
-            launchedBy = hero;
-        }
-
-        /// <summary>A flying body meets another, in a crowd: how deep in the set each stands doesn't save him.</summary>
-        bool BowlReach(Enemy other)
-        {
-            var a = other.Chest;
-            var b = transform.position + Vector3.up * 0.35f;
-            if (Crowd) { a.z *= 0.35f; b.z *= 0.35f; }
-            return Vector3.Distance(a, b) < 0.85f;
-        }
-
-        /// <summary>The domino's own blow: a knock and the floor, lighter than a thrown man's. True when it was one.</summary>
-        bool DominoHit(Enemy other)
-        {
-            if (!domino) return false;
-            bowling = true;
-            other.TakeHit(new HitInfo { damage = 8f, direction = velocity.x >= 0 ? 1 : -1, knockback = 5f, knockdown = true, heavy = true, attacker = launchedBy });
-            bowling = false;
-            if (WaveDirector.Instance != null)
-            {
-                if (!other.Alive) WaveDirector.Instance.OnEnvironmentKill(other, "DOMINO", 120);
-                else WaveDirector.Instance.AddStyle(40, "DOMINO");
-            }
-            if (CameraDirector.Instance != null) CameraDirector.Instance.Shake(0.1f, 0.12f);
-            Sound.Play(Sfx.BodyFall, 0.8f, other.Chest);
-            return true;
         }
     }
 

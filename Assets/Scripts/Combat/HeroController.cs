@@ -217,9 +217,10 @@ namespace ProjectInk
             var at = transform.position;
             bool blade = Style == FightStyle.Sword || Style == FightStyle.Pipe;
             int hits = 0;
+            var only = OnlyMan(diveTarget, -1.9f, 1.9f);
             foreach (var e in Enemy.All.ToArray())
             {
-                if (!e.Targetable) continue;
+                if (!e.Targetable || Spared(e, only)) continue;
                 var q = e.transform.position;
                 if (Mathf.Abs(q.x - at.x) > 1.9f || Mathf.Abs(q.y - at.y) > 0.8f) continue;
                 bool main = e == diveTarget || Mathf.Abs(q.x - at.x) < 0.8f;
@@ -261,9 +262,10 @@ namespace ProjectInk
             Sound.Play(Sfx.Boom, 0.6f, at);
             Sound.Play(Sfx.Land, 1f, at, 0.85f);
             if (CameraDirector.Instance != null) CameraDirector.Instance.Shake(0.18f, 0.25f);
-            // anyone right beside him is knocked off his feet
+            // a man right beside him is knocked off his feet
+            var only = OnlyMan(null, -1.2f, 1.2f);
             foreach (var e in Enemy.All.ToArray())
-                if (e.Targetable && Mathf.Abs(e.transform.position.x - at.x) < 1.2f && Mathf.Abs(e.transform.position.y - at.y) < 0.6f)
+                if (e.Targetable && !Spared(e, only) && Mathf.Abs(e.transform.position.x - at.x) < 1.2f && Mathf.Abs(e.transform.position.y - at.y) < 0.6f)
                     e.TakeHit(new HitInfo { damage = 8f, direction = e.transform.position.x >= at.x ? 1 : -1, knockback = 6f, knockdown = true, attacker = this });
             state = State.Dive;            // reuse the dive's short crouch-and-rise
             diveLanded = true;
@@ -549,7 +551,7 @@ namespace ProjectInk
             // anyone standing where he comes down goes over too
             foreach (var o in Enemy.All.ToArray())
             {
-                if (o == e || !o.Targetable) continue;
+                if (o == e || !o.Targetable || Contact) continue;                 // (one blow, one man: HeroOneTarget)
                 if (Mathf.Abs(o.transform.position.x - at.x) < 1.2f && Mathf.Abs(o.transform.position.y - at.y) < 0.6f)
                 {
                     o.TakeHit(new HitInfo { damage = 18f, direction = -dir, knockback = 7f, knockdown = true, heavy = true, attacker = this });
@@ -653,6 +655,15 @@ namespace ProjectInk
                     iaiVictims.Add(e);
                     if ((e.transform.position.x - far) * attackDir > 0f) far = e.transform.position.x;
                 }
+            }
+            if (Contact && iaiVictims.Count > 1)                                  // one man: the one it's for, or the nearest
+            {
+                var one = iaiVictims.Contains(target) ? target : iaiVictims[0];
+                if (one != target)
+                    foreach (var e in iaiVictims) if (Mathf.Abs(e.transform.position.x - x) < Mathf.Abs(one.transform.position.x - x)) one = e;
+                iaiVictims.Clear();
+                iaiVictims.Add(one);
+                far = one.transform.position.x;
             }
             iaiTo = Mathf.Clamp(far + attackDir * 1.25f, arenaMinX + 0.3f, arenaMaxX - 0.3f);
             foreach (var e in iaiVictims) e.Interrupt();
@@ -2067,7 +2078,7 @@ namespace ProjectInk
             e.transform.rotation = Quaternion.Euler(0f, swingAngle + 180f, 0f);  // feet to the hero, head out
             foreach (var other in Enemy.All.ToArray())
             {
-                if (other == e || !other.Targetable || swingHit.Contains(other)) continue;
+                if (Contact || other == e || !other.Targetable || swingHit.Contains(other)) continue;
                 if (Vector3.Distance(other.Chest, holdPos) < 1.0f)
                 {
                     swingHit.Add(other);
@@ -2277,9 +2288,25 @@ namespace ProjectInk
             bool landed = false;
             int cut = 0;
             bool bladeCut = Style == FightStyle.Sword && currentAttack.clip != null && currentAttack.clip.StartsWith("sword");
+            Enemy only = null;
+            if (Contact)
+            {
+                // one blow, one man: the one it's for if it reaches him, or else the nearest
+                float d0 = float.MaxValue;
+                foreach (var e in Enemy.All)
+                {
+                    if (!e.Targetable && !(e.OnLedge && e == target)) continue;
+                    float d = (e.transform.position.x - transform.position.x) * attackDir;
+                    float tall = currentAttack.clip == "flying_kick" || currentAttack.clip == "sword_leap" ? 1.8f : 1.0f;
+                    if (d < -0.2f || d > Reach(currentAttack) + (e == target ? 0.4f : 0.1f) || FloorDy(e) > tall) continue;
+                    if (e == target) { only = e; break; }
+                    if (Mathf.Abs(d) < d0) { d0 = Mathf.Abs(d); only = e; }
+                }
+            }
             foreach (var e in Enemy.All.ToArray())
             {
                 if (!e.Targetable && !(e.OnLedge && e == target)) continue;
+                if (Spared(e, only)) continue;
                 float dx = (e.transform.position.x - transform.position.x) * attackDir;
                 float dy = FloorDy(e);
                 bool primary = e == target;

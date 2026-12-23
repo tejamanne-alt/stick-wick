@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ProjectInk
 {
     /// <summary>Each fight-mode level is a game of its own: a CAMPAIGN of nine designed rounds (the chapter's boss
-    /// ends rounds 3, 6 and 9), then endless. Every level starts gently and climbs slowly:
+    /// ends the last of them, and is met only there), then endless. Every level starts gently and climbs slowly:
     ///   · round 1: two men on him at most, one attacking at a time, softer than usual, all from in front of him;
     ///   · a new kind of man every round or two, never two at once; the first of each comes ALONE, from in front, when
     ///     the floor is nearly clear, with a line on how to beat him (TEACH);
@@ -77,10 +77,10 @@ namespace ProjectInk
             {
                 R(2, 1, 0.80f, Ways.Front,    "B5"),
                 R(3, 1, 0.85f, Ways.BothEnds, "B4 R3", 'R'),
-                Boss(2, 1, 0.85f, Ways.BothEnds, "B3"),
+                R(3, 1, 0.88f, Ways.BothEnds, "B4 R3"),
                 R(3, 2, 0.90f, Ways.BothEnds, "B4 R2 T1", 'T'),
                 R(3, 2, 0.95f, Ways.AllRound, "B4 R1 G2 T1", 'G'),
-                Boss(3, 2, 0.95f, Ways.AllRound, "B2 R1 T1"),
+                R(4, 2, 0.98f, Ways.AllRound, "B3 R2 G2 T2"),
                 R(4, 2, 1.00f, Ways.AllRound, "B3 R3 G1 T2 P1", 'P'),
                 R(4, 2, 1.05f, Ways.AllRound, "B3 R2 G2 T2 P2 D1", 'D'),
                 Boss(4, 2, 1.05f, Ways.AllRound, "B2 T2 P1"),
@@ -90,10 +90,10 @@ namespace ProjectInk
             {
                 R(2, 1, 0.80f, Ways.Front,    "B4"),
                 R(2, 1, 0.85f, Ways.BothEnds, "B3 G2", 'G'),
-                Boss(2, 1, 0.85f, Ways.BothEnds, "B2"),
+                R(3, 1, 0.88f, Ways.BothEnds, "B4 G2"),
                 R(3, 2, 0.90f, Ways.BothEnds, "B4 G1 R2", 'R'),
                 R(3, 2, 0.95f, Ways.AllRound, "B3 G2 R1 P1", 'P'),
-                Boss(3, 2, 0.95f, Ways.AllRound, "B2 G1 P1"),
+                R(4, 2, 0.98f, Ways.AllRound, "B3 G2 R2 P1"),
                 R(3, 2, 1.00f, Ways.AllRound, "B4 G2 R1 P1 T1", 'T'),
                 R(4, 2, 1.05f, Ways.AllRound, "B3 G2 R2 P2 T1"),
                 Boss(4, 2, 1.05f, Ways.AllRound, "B2 G1 P2"),
@@ -103,10 +103,10 @@ namespace ProjectInk
             {
                 R(2, 1, 0.80f, Ways.Front,    "B5"),
                 R(3, 1, 0.85f, Ways.BothEnds, "B3 R3", 'R'),
-                Boss(2, 1, 0.85f, Ways.BothEnds, "B3"),
+                R(3, 1, 0.88f, Ways.BothEnds, "B4 R3"),
                 R(3, 2, 0.90f, Ways.AllRound, "B3 R3 T1", 'T'),
                 R(4, 2, 0.95f, Ways.AllRound, "B4 R2 G1 T1", 'G'),
-                Boss(3, 2, 0.95f, Ways.AllRound, "B2 R2"),
+                R(4, 2, 0.98f, Ways.AllRound, "B4 R3 G1 T2"),
                 R(4, 2, 1.00f, Ways.AllRound, "B3 R3 G1 T2 P1", 'P'),
                 R(5, 2, 1.05f, Ways.AllRound, "B4 R3 G1 T2 P2"),
                 Boss(4, 2, 1.05f, Ways.AllRound, "B2 R1 T1 P1"),
@@ -116,10 +116,10 @@ namespace ProjectInk
             {
                 R(2, 1, 0.85f, Ways.Front,    "B5"),
                 R(3, 1, 0.90f, Ways.BothEnds, "B4 R2", 'R'),
-                Boss(2, 1, 0.90f, Ways.BothEnds, "B3"),
+                R(3, 1, 0.92f, Ways.BothEnds, "B5 R2"),
                 R(3, 2, 0.95f, Ways.BothEnds, "B4 G1 P1", 'P'),
                 R(3, 2, 1.00f, Ways.AllRound, "B3 G1 P1 R1 S1", 'S'),
-                Boss(3, 2, 1.00f, Ways.AllRound, "B2 P1 S1"),
+                R(4, 2, 1.02f, Ways.AllRound, "B4 R1 P2 S1 G1"),
                 R(4, 2, 1.05f, Ways.AllRound, "B3 P2 S2 G1 D1", 'D'),
                 R(5, 2, 1.10f, Ways.AllRound, "B3 P2 S2 T1 R2", 'T'),
                 Boss(4, 2, 1.10f, Ways.AllRound, "B2 S2"),
@@ -144,9 +144,8 @@ namespace ProjectInk
             if (Plans.TryGetValue(id, out var plan) && r <= plan.Length) return Copy(plan[r - 1]);
             // endless: everything of the level's mixed, a little more and a little tougher every round
             int e = r - Campaign;
-            bool boss = r % 3 == 0;
-            var round = new Round { cap = id == "house" ? 4 : 5, attackers = 2, tough = 1.1f + 0.05f * e, ways = Ways.AllRound, boss = boss };
-            int n = boss ? Mathf.Min(3 + e / 2, 7) : Mathf.Min(10 + e, 18);
+            var round = new Round { cap = id == "house" ? 4 : 5, attackers = 2, tough = 1.1f + 0.05f * e, ways = Ways.AllRound };
+            int n = Mathf.Min(10 + e, 18);
             float armed = Mathf.Min(0.35f + 0.02f * e, 0.55f);
             var arms = Armed(id);
             for (int i = 0; i < n; i++)
@@ -168,8 +167,8 @@ namespace ProjectInk
             return c;
         }
 
-        /// <summary>The boss's strength in round r: gentle the first time, then a step up each time round.</summary>
-        public static float BossStrength(int r) => r <= 3 ? 0.85f : r <= 6 ? 1.0f : r <= 9 ? 1.15f : 1.15f + 0.15f * ((r - 9) / 3);
+        /// <summary>The boss's strength: he is met once, at the end of the campaign, as the story made him.</summary>
+        public const float BossStrength = 1f;
 
         /// <summary>The roster in arrival order: shuffled, the round's new kind held back to come alone two-fifths of
         /// the way through (TEACH), and the armed ones never first.</summary>

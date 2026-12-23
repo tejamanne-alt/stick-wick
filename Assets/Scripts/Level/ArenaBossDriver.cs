@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace ProjectInk
 {
-    /// <summary>FIGHT MODE: THE DRIVER's set piece on his own ground, the crossroads (StoryArena, every third round): the
+    /// <summary>FIGHT MODE: THE DRIVER's set piece on his own ground, the crossroads (StoryArena, the campaign's last round): the
     /// story's S4 (StoryStreet) without the story around it.
     ///   · GROUND: zone 3 as the story sets it up after a defeat (its walls, the stalled bus at the far end, its ways in,
     ///     him at the near end, released), none of the story's men; the black car parked out of sight, ready.

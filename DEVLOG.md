@@ -3767,3 +3767,17 @@ the phone before the other four levels follow.
 - **Found:** every man who spawned reset `AttackTokens.Max` to 3, so the round plans' "one attacking at a time" never held.
   Fixed for squads; the other levels are left as they play now until they get theirs.
 - Compile check OK. Not run in Unity here: the feel, the balance and the frame rate want the phone.
+
+## 2026-12-23: Fight mode: the boss once, at the end; one blow, one man
+
+From the first go at the Warehouse's squads:
+- **The boss comes only in round 9**, in every level, at full strength; never in rounds 3 and 6 or in the endless ones.
+  The Warehouse's round 3 ends with a crew boss and his men, round 6 with two of them, one from each end (196 men in its
+  campaign now). The other levels' rounds 3 and 6 are full rounds of their own men.
+- **One blow, one man** (`HeroOneTarget`), the story as well as fight mode. Heavy kicks, the katana's and the pipe's level
+  cuts, dives and landings used to take everyone in reach: now the man it was for, or the nearest. CROSSFIRE takes one in
+  front and one behind, as before, and so does the pipe's full turn. The Tower keeps its own rules.
+- **A thrown rod takes the first man it meets and nobody else.** It always stopped at him; it was his body, knocked flying,
+  that took the rest down (yesterday's DOMINO, gone). A man thrown by hand no longer bowls the others over either.
+- The set's own dangers (rolling drums, a swing on the chain, the train) still take whoever is in their way.
+- Compile check OK. Not run in Unity here.
