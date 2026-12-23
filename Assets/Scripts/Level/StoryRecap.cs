@@ -150,7 +150,7 @@ namespace ProjectInk
                 Q("MAYA  ·  ON THE WALKIE|I knew you'd answer. Mama said you always answer."),
                 T("RIBBON", "WALKIE"), chapter: 4, fin: "BROKEN GRIP"),
             Card(2, "CHAPTER 5  ·  THE ROAD", "", "THE ROAD", "Story/Recap/road", 0.45f, 0.5f,
-                N("He drove up the hill with Maya on the walkie, counting the thunder.",
+                N("He drove up the hill with Maya on the walkie, the thunder closer each time she counted.",
                   "At the top he understood: with the book out of the box, Voss didn't need him alive."),
                 Q("YOU|It was never a trade."),
                 T("WALKIE", "BOOK"), chapter: 5),

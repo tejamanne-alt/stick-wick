@@ -27,6 +27,8 @@ namespace ProjectInk
         Explosion, Debris, FireRoar, WalkieClick, Plunger, Birds, Ember,
         // the fortress's chain of charges (the walk-out's big blasts, the collapse, the slow motion)
         ExplosionBig, Collapse, GlassRain, Shockwave, Rumble,
+        // the road's thunder as Maya's walkie sends it, and the real one after it (heard on a phone's speaker too)
+        ThunderWalkie, ThunderOpen,
     }
 
     /// <summary>The mixer. Plays recorded takes with no immediate repeats, small pitch and
@@ -372,6 +374,8 @@ namespace ProjectInk
                 case Sfx.Splat: level = 0.9f; spread = 0.03f; slows = false; break;
                 case Sfx.Tinnitus: level = 0.22f; spread = 0f; gap = 1f; slows = false; break;
                 case Sfx.Heartbeat: level = 0.8f; spread = 0.02f; gap = 0.3f; slows = false; break;
+                case Sfx.ThunderWalkie: level = 0.75f; spread = 0f; gap = 0.3f; slows = false; break;
+                case Sfx.ThunderOpen: level = 1f; spread = 0f; gap = 0.5f; slows = false; break;
                 case Sfx.Static: level = 0.45f; spread = 0.05f; gap = 0.1f; slows = false; break;
                 case Sfx.Whispers: level = 0.55f; spread = 0.05f; gap = 0.3f; slows = false; break;
                 case Sfx.Drone: level = 0.5f; spread = 0f; gap = 2f; slows = false; break;

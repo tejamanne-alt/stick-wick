@@ -710,6 +710,18 @@ namespace ProjectInk
             TowerGirlTalks(true);                                                      // and hers, up there, at hers
             Walkie("Papa! I see you! You're tiny!", 2.6f);
             yield return Cut(2.8f, u => Static(HeroHead() + new Vector3(0.45f, -0.12f, -0.6f), HeroHead() + Vector3.down * 0.1f, 28f), 0.015f);
+            // the road's thunder, paid off: on her walkie and in the air at the same moment. He's there
+            Sound.PlayTake(Sfx.ThunderWalkie, 0, 1f);
+            Sound.PlayTake(Sfx.ThunderOpen, 0, 1f);
+            Lightning(1f, 0f, 0f);
+            nextStrike = Time.unscaledTime + 8f;
+            if (cam != null) cam.Shake(0.12f, 0.45f);
+            Haptics.Vibrate();
+            yield return Cut(1.1f, u => Static(HeroHead() + new Vector3(0.45f, -0.12f, -0.6f), HeroHead() + Vector3.down * 0.1f, 28f), 0.015f);
+            Walkie("We heard it together!", 2.0f);
+            yield return Cut(2.2f, u => Static(gal + new Vector3(-2.6f, -1.4f, -3.4f), gal + Vector3.up * 1.0f, 30f), 0.03f);
+            Say("YOU", "I told you. I'm here.", 2.0f);
+            yield return Cut(2.2f, u => Static(HeroHead() + new Vector3(0.45f, -0.12f, -0.6f), HeroHead() + Vector3.down * 0.1f, 28f), 0.015f);
             Walkie("The cane man is taking me up to the roof.", 2.8f);
             yield return Cut(3.0f, u => Static(gal + new Vector3(-2.6f, -1.4f, -3.4f), gal + Vector3.up * 1.0f, 30f), 0.03f);
             TowerGirlTalks(false);

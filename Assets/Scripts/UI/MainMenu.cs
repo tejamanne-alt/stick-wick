@@ -241,7 +241,7 @@ namespace ProjectInk
             ("CHAPTER 4  ·  THE BACKYARD", "The Handler (the fight)", () => Backyard(4)),
             ("CHAPTER 4  ·  THE BACKYARD", "The address  ·  the hill", () => Backyard(5)),
             ("CHAPTER 5  ·  THE ROAD", "The drive  ·  her voice", () => Road(0)),
-            ("CHAPTER 5  ·  THE ROAD", "Counting the thunder", () => Road(1)),
+            ("CHAPTER 5  ·  THE ROAD", "\"When will you come to me?\"  ·  the thunder", () => Road(1)),
             ("CHAPTER 5  ·  THE ROAD", "\"Are you a bad man?\"  ·  the song", () => Road(2)),
             ("CHAPTER 5  ·  THE ROAD", "The battery", () => Road(3)),
             ("CHAPTER 5  ·  THE ROAD", "The last hairpin  ·  never a trade", () => Road(4)),

@@ -327,6 +327,91 @@ namespace ProjectInk
             yield return Cut(secs + 0.2f, u => shot(), 0.004f);
         }
 
+        // the thunder on its way from her to him: when it left her (0: none), how long it takes, whether it's in, and tapped
+        float thunderT = -1f, thunderGap, thunderTapT = -1f;
+        bool thunderIn;
+
+        /// <summary>One strike over the fortress: on her walkie at once, in the air here `gap` seconds later. `ask`: the player
+        /// taps on the real one (a tap too soon says so and nothing more; none at all, and it goes on). She counts between.</summary>
+        IEnumerator ThunderGap(float gap, float loud, bool ask, params string[] count)
+        {
+            SeatHero(false);
+            nextStrike = Time.unscaledTime + 60f;
+            yield return Cut(Random.Range(0.9f, 1.4f), u => Pov(), 0.003f);
+            // the flash, far up over the fortress: light needs no time
+            Lightning(0.5f, 0f, 0f);
+            if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(CarPt(new Vector3(70f + Random.Range(0f, 20f), 60f, Random.Range(-20f, 20f))), CarPt(new Vector3(80f, 0f, Random.Range(-12f, 12f))), 0.5f);
+            yield return Cut(0.3f, u => Pov(), 0.003f);
+            Sound.PlayTake(Sfx.ThunderWalkie, 0, 1f);
+            walkieRxUntil = Time.unscaledTime + 1.1f;
+            thunderT = 0f; thunderGap = gap; thunderTapT = -1f; thunderIn = false;
+            if (ask) ScBegin(ScAsk.Own, "WAIT FOR THE THUNDER", M("TAP WHEN YOU HEAR IT OUTSIDE", "E  WHEN YOU HEAR IT OUTSIDE"));
+            bool wasDown = PointerDown();
+            int said = 0;
+            float onWalkie = Mathf.Min(0.95f, gap * 0.6f);
+            while (thunderT < gap + (ask ? 1.5f : 1.1f))
+            {
+                if (SkipNow) break;
+                float dt = StoryDt;
+                thunderT += dt;
+                // on the walkie as it comes through; then the two of them, waiting
+                Cine(thunderT < onWalkie ? OnWalkie() : Nobody());
+                if (said < count.Length && thunderT > (ask ? 0.45f + said : 1.2f) && !thunderIn) Walkie(count[said++], ask ? 0.8f : 1.5f);
+                if (!thunderIn && thunderT >= gap)
+                {
+                    thunderIn = true;
+                    Sound.PlayTake(Sfx.ThunderOpen, 0, loud);
+                    if (cam != null) cam.Shake(0.04f + 0.08f * loud, 0.45f);
+                    Haptics.Vibrate();
+                    if (ask && thunderTapT < 0f) scTitle = "NOW!";
+                }
+                if (ask && dt > 0f)
+                {
+                    bool down = PointerDown();
+                    if ((down && !wasDown) || KeyTapped(SKey.E, SKey.Space, SKey.Enter))
+                    {
+                        if (thunderT < gap - 0.15f) scHow = "NOT YET  ·  THAT WAS HERS";
+                        else if (thunderTapT < 0f)
+                        {
+                            thunderTapT = thunderT;
+                            scTitle = "YOU HEARD IT";
+                            scHow = "";
+                        }
+                    }
+                    wasDown = down;
+                    if (thunderTapT >= 0f && thunderIn && thunderT > thunderTapT + 0.7f) break;
+                }
+                yield return null;
+            }
+            if (ask) ScEnd();
+            thunderT = -1f;
+        }
+
+        /// <summary>The thunder crossing from her to him, for a phone with its sound low: a line as long as the wait (always the
+        /// same speed: the line gets shorter as he gets nearer), a dot going along it, a ring as it's in.</summary>
+        void ThunderLine(float w, float h)
+        {
+            if (thunderT < 0f || scAsk != ScAsk.Own) return;
+            float len = w * 0.095f * thunderGap, y = h * 0.76f, x0 = (w - len) * 0.5f, x1 = x0 + len;
+            float x = Mathf.Lerp(x0, x1, thunderT / thunderGap);
+            Fill(new Rect(x0, y - 1f, len, 2f), new Color(1f, 1f, 1f, 0.28f));
+            Fill(new Rect(x0, y - 1.5f, x - x0, 3f), new Color(1f, 1f, 1f, 0.85f));
+            Fill(new Rect(x - 5f, y - 5f, 10f, 10f), Color.white);
+            var al = cap.alignment; int fs = cap.fontSize;
+            cap.fontSize = 18;
+            cap.normal.textColor = new Color(0.72f, 0.82f, 0.95f, 0.95f);
+            cap.alignment = TextAnchor.MiddleRight;
+            GUI.Label(new Rect(x0 - 176f, y - 14f, 160f, 28f), Spaced("MAYA"), cap);
+            cap.normal.textColor = new Color(1f, 1f, 1f, 0.95f);
+            cap.alignment = TextAnchor.MiddleLeft;
+            GUI.Label(new Rect(x1 + 18f, y - 14f, 160f, 28f), Spaced("YOU"), cap);
+            cap.alignment = al; cap.fontSize = fs;
+            float first = Mathf.Clamp01(thunderT / 0.5f), last = Mathf.Clamp01((thunderT - thunderGap) / 0.5f);
+            if (first < 1f) DrawRing(new Vector2(x0, y), 8f + 26f * first, new Color(0.72f, 0.82f, 0.95f, 1f - first));
+            if (thunderIn && last < 1f) DrawRing(new Vector2(x1, y), 8f + 44f * last, new Color(1f, 1f, 1f, 1f - last));
+            if (thunderTapT >= 0f) DrawRing(new Vector2(x1, y), 14f, Color.white);
+        }
+
         IEnumerator Road(int from)
         {
             barsPx = 92f;
@@ -374,39 +459,27 @@ namespace ProjectInk
             {
                 if (from == 1) yield return FadeIn(0.5f);
                 DriveTo(RoadShots.D54From, RoadShots.D54To);
-                // ------------------------------------------------ 5.4 the thunder: count with her
-                yield return Her("I don't like the thunder.", 2.2f, OnWalkie);
-                yield return Talk("Count with me. When the light comes, count. The thunder comes after.", 3.6f, () => Face(0.35f));
-                yield return Talk("The bigger the number, the further away it is.", 2.8f, Ots);
-                SeatHero(false);
-                int[] counts = { 4, 3, 2 };
-                for (int r = 0; r < counts.Length; r++)
-                {
-                    // his eyes on the road; the flash comes in the windscreen
-                    yield return Cut(Random.Range(1.2f, 2.0f), u => Pov(), 0.003f);
-                    Lightning(r == 2 ? 0.9f : 0.5f, 0.01f, 99f);              // the flash only: the thunder comes when she gets there
-                    if (LightningSwap.Instance != null) LightningSwap.Instance.Bolt(CarPt(new Vector3(60f + Random.Range(0f, 30f), 60f, Random.Range(-30f, 30f))), CarPt(new Vector3(70f, 0f, Random.Range(-20f, 20f))), 0.5f);
-                    // the player marks the flash
-                    StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Pov())));
-                    yield return SwipeTo("THE FLASH!", 0, 2.2f, null, M("TAP", "E"), true);
-                    for (int c = 1; c <= counts[r]; c++)
-                    {
-                        Walkie(c == 1 ? "One..." : c == 2 ? "Two..." : c == 3 ? "Three..." : "Four...", 0.9f);
-                        yield return Cut(0.95f, u => Nobody(), 0.003f);
-                    }
-                    Sound.Play(Sfx.Thunder, 0.5f + r * 0.25f);
-                    if (cam != null) cam.Shake(0.05f + r * 0.05f, 0.4f);
-                    if (r == 0) yield return Her("It's far away!", 1.8f, OnWalkie);
-                    if (r == 1) yield return Her("...It's getting closer, Papa.", 2.4f, OnWalkie);
-                    if (r == 2)
-                    {
-                        // right on top of them: outside, the whole hill lit by the strike, the car small on it
-                        DriveTo(RoadShots.D54Strike, RoadShots.D54To);
-                        Strike(1f, 0.05f);
-                        yield return Cut(2.2f, u => Follow(RoadShots.StrikePos, CarAt, 1f, RoadShots.StrikeFov), 0.01f);
-                        yield return Her("Two! It's right on top of us!", 2.4f, OnWalkie);
-                    }
-                }
+                // ------------------------------------------------ 5.4 the thunder: "when will you come to me?" The storm is over
+                // her: her walkie sends him the thunder at once, and the sound itself comes up the valley after it (3 s a
+                // kilometre). The nearer he is, the shorter the wait between the two
+                nextStrike = Time.unscaledTime + 60f;                     // (the storm's own strikes hold off: only these are heard)
+                yield return Her("Papa? When will you come to me?", 2.6f, OnWalkie);
+                yield return Talk("Soon, sweetheart.", 1.6f, () => Face(0.35f));
+                yield return ThunderGap(5.0f, 0.6f, false, "That was loud!");
+                yield return Talk("Did you hear that? You heard it first. Then I did.", 3.2f, () => Face(0.4f));
+                yield return Talk("The storm's over you. The closer I get, the sooner it reaches me.", 3.8f, Ots);
+                yield return Talk("When we hear it together, I'm there.", 2.8f, () => Face(0.45f));
+                yield return Her("I'll count!", 1.4f, OnWalkie);
+                yield return ThunderGap(4.2f, 0.65f, true, "One...", "Two...", "Three...", "Four...");
+                yield return Her("Four! That's a long time, Papa.", 2.6f, OnWalkie);
+                yield return ThunderGap(2.5f, 0.8f, true, "One...", "Two...");
+                yield return Her("Only two! You're coming!", 2.4f, OnWalkie);
+                yield return ThunderGap(1.0f, 1f, true, "One...");
+                yield return Her("One! It was nearly the same!", 2.4f, OnWalkie);
+                // outside: the whole hill lit by the strike, the car small on it, nearly under the storm
+                DriveTo(RoadShots.D54Strike, RoadShots.D54To);
+                Strike(1f, 0.8f);
+                yield return Cut(2.4f, u => Follow(RoadShots.StrikePos, CarAt, 1f, RoadShots.StrikeFov), 0.01f);
                 yield return Talk("That's where I'm going. Right under it.", 2.6f, () => Face(0.5f));
             }
             if (from <= 2)
@@ -588,6 +661,7 @@ namespace ProjectInk
                 }
             }
             PromptsGUI(w, h);
+            ThunderLine(w, h);
         }
     }
 }

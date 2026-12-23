@@ -1092,22 +1092,19 @@ def shot_list():
     shot("5.3e", "MAYA: ...I already drank it.", 2.8, ("in", "InHand"), hero="listen", sub=("WALKIE", "...I already drank it. It was nice."))
     shot("5.3f", "He almost smiles", 2.0, ("in", lambda u: face_rig(0.3 + 0.1 * u)), hero="listen")
     add(("drive", S["D54From"], S["D54To"]))
-    shot("5.4a", "MAYA: I don't like the thunder.", 2.4, ("in", "InHand"), hero="listen", sub=("WALKIE", "I don't like the thunder."))
-    shot("5.4b", "YOU: Count with me.", 3.8, ("in", lambda u: face_rig(0.35)), hero="talk",
-         sub=("YOU", "Count with me. When the light comes, count. The thunder comes after."))
-    shot("5.4c", "Over his shoulder: the road in the windscreen", 3.0, ("in", "Ots"), hero="talk",
-         sub=("YOU", "The bigger the number, the further away it is."))
-    for r, n in enumerate((4, 3, 2)):
-        shot("5.4%s" % "dgj"[r], "His eyes on the road: the flash (round %d)" % (r + 1), 1.6, ("in", "Pov"),
-             flash=0.5 if r < 2 else 0.9, prompt="THE FLASH: TAP" if r == 0 else None)
-        shot("5.4%s" % "ehk"[r], "The count on the two-shot (round %d)" % (r + 1), 0.95 * n, ("in", "Nobody"), hero="listen", sub=("WALKIE", "One..."))
-        if r < 2:
-            shot("5.4%s" % "fi"[r], "MAYA on the walkie (round %d)" % (r + 1), 2.2, ("in", "InHand"), hero="listen",
-                 sub=("WALKIE", "It's far away!" if r == 0 else "...It's getting closer, Papa."))
+    shot("5.4a", "MAYA: Papa? When will you come to me?", 2.8, ("in", "InHand"), hero="listen", sub=("WALKIE", "Papa? When will you come to me?"))
+    shot("5.4b", "YOU: Did you hear that? You heard it first.", 3.4, ("in", lambda u: face_rig(0.4)), hero="talk",
+         sub=("YOU", "Did you hear that? You heard it first. Then I did."))
+    shot("5.4c", "Over his shoulder: the road in the windscreen", 4.0, ("in", "Ots"), hero="talk",
+         sub=("YOU", "The storm's over you. The closer I get, the sooner it reaches me."))
+    for r, (gap, line) in enumerate(((4.2, "Four! That's a long time, Papa."), (2.5, "Only two! You're coming!"), (1.0, "One! It was nearly the same!"))):
+        shot("5.4%s" % "dgj"[r], "The flash over the fortress (round %d)" % (r + 1), 1.4, ("in", "Pov"), flash=0.5)
+        shot("5.4%s" % "ehk"[r], "The wait between her thunder and his, %.1f s" % gap, gap, ("in", "Nobody"), hero="listen",
+             sub=("WALKIE", "One..."), prompt="WAIT FOR THE THUNDER")
+        shot("5.4%s" % "fim"[r], "MAYA on the walkie (round %d)" % (r + 1), 2.6, ("in", "InHand"), hero="listen", sub=("WALKIE", line))
     add(("drive", S["D54Strike"], S["D54To"]))
-    shot("5.4l", "The strike right on top of them: the car small on the hill, lit by it", 2.2, ("follow", V("StrikePos"), None, 1.0, S["StrikeFov"]),
+    shot("5.4l", "The whole hill lit by the strike, the car small on it", 2.4, ("follow", V("StrikePos"), None, 1.0, S["StrikeFov"]),
          lightning=True, flash=1.0)
-    shot("5.4m", "MAYA: Two! It's right on top of us!", 2.6, ("in", "InHand"), hero="listen", sub=("WALKIE", "Two! It's right on top of us!"))
     shot("5.4n", "YOU: That's where I'm going.", 2.8, ("in", lambda u: face_rig(0.5)), hero="talk",
          sub=("YOU", "That's where I'm going. Right under it."))
     add(("drive", S["D55From"], S["D55To"]))

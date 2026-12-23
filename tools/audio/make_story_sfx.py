@@ -1604,7 +1604,37 @@ def ember():
         save("ember", outdoors(y, 0.25), take, peak=0.35)
 
 
-ALL = ("thunder", "drip", "splat", "splash", "breath", "tinnitus", "heartbeat", "static",
+def thunder_walkie():
+    """The same thunder (the built thunder_1: its crack is on the first sample) as Maya's walkie hears it, over her, and his
+    plays it: a small speaker's band, driven hard, the carrier's hiss under it, the squelch opening and closing."""
+    with wave.open(os.path.join(ROOT, "thunder", "thunder_1.wav"), "rb") as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64) / 32768
+    n = int(2.0 * SR)
+    x = x[:n] * np.concatenate((np.ones(int(1.1 * SR)), np.linspace(1, 0, n - int(1.1 * SR)) ** 1.5))
+    y = bp(x, 420, 2900, 3)
+    y = np.tanh(y / (np.max(np.abs(y)) + 1e-9) * 5.0)                              # the little microphone overloaded
+    y = bp(y, 420, 2900, 2)
+    drop = np.clip(lp((rng.random(n) > 0.0009).astype(float), 220, 1), 0.25, 1)      # the signal breaking up
+    hiss = bp(rng.standard_normal(n), 700, 3400, 2)
+    hiss = hiss / np.max(np.abs(hiss)) * np.linspace(1, 0.4, n)
+    y = y / np.max(np.abs(y)) * drop + 0.16 * hiss
+    k = int(0.05 * SR)
+    y[-k:] += 0.35 * hiss[-k:]                                                    # the squelch's tail
+    save("thunder_walkie", y, 1, peak=0.85)
+
+
+def thunder_open():
+    """The same thunder again, outside the car: the built thunder_1 with its crack and roll brought up between 200 and
+    1800 Hz (its own harmonics). thunder_1 is 93% below 300 Hz: on a phone's speaker, the one to tap on was hardly there."""
+    with wave.open(os.path.join(ROOT, "thunder", "thunder_1.wav"), "rb") as w:
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64) / 32768
+    x = x[:int(5.0 * SR)]
+    m = bp(np.tanh(x * 5.0), 200, 1800, 2)
+    m = m / np.max(np.abs(m)) * env(len(x), 0.0005, 1.5)
+    save("thunder_open", mix((x, 0.75, 0.0), (m, 0.9, 0.0)), 1)
+
+
+ALL = ("thunder", "thunder_walkie", "thunder_open", "drip", "splat", "splash", "breath", "tinnitus", "heartbeat", "static",
        "whispers", "drone", "latch", "wind", "rotor", "piano",
        "chain", "body_splash", "crawl", "glint", "knife_grab", "flash_cut", "phone_buzz", "phone_click", "gunshot_indoor", "gun_draw", "gun_cock", "shell_casing",
        "gun_drop_water", "struggle", "death_breath", "memory_elena", "train_pass", "car_rev", "car_door",

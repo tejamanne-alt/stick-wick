@@ -3997,3 +3997,14 @@ stands it on the empty seat; at the top he takes it again and gets out with it. 
 walkie: nothing jumps. Her close shots are from the passenger seat, on the walkie in his hand. Staged and checked with
 tools/blender/road_shots.py (updated to match): his hand meets it on the seat within 2 cm. The lightning's prompt said TAP over
 SWIPE, and only a swipe counted: THE FLASH! / TAP, and a tap does it. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: "When will you come to me?": the thunder on her walkie
+
+The count from flash to thunder is replaced by the user's idea. The storm is over Maya: her walkie sends him the thunder at once, the
+sound itself reaches the car seconds later, and the wait shrinks as he climbs (5 s shown, then 4.2, 2.5, 1.0 with her counting it
+out loud: the last roof's count still has its root). The player taps on the real one; too soon says NOT YET, none at all and it goes on.
+For a phone with its sound low: the walkie's screen lights, the car shakes, the phone buzzes, and a line from MAYA to YOU, as long as
+the wait, carries a dot across (`ThunderLine`). Paid off at the foot of the tower: both at once, "We heard it together!" The
+radio's thunder is the same recording through a small speaker (`thunder_walkie`, make_story_sfx.py); the storm's own strikes hold off meanwhile.
+The one outside is `thunder_open`: the built thunder is 93% below 300 Hz, all but silent on a phone's speaker.
+Compile check OK. Not run in Unity here.
