@@ -186,8 +186,16 @@ namespace ProjectInk
             // the furthest it may pull back: the whole building from wall to wall, and no further (the
             // walls win over minDistance: in a small room the camera comes in rather than see outside)
             float wallLo = WallLo - boundsSlack, wallHi = WallHi + boundsSlack;
-            if (laneSlackLo > 0f && !float.IsNaN(boundMinX)) wallLo = Mathf.Min(wallLo, boundMinX - laneSlackLo - backZ * tanH);
-            if (laneSlackHi > 0f && !float.IsNaN(boundMaxX)) wallHi = Mathf.Max(wallHi, boundMaxX + laneSlackHi + backZ * tanH);
+            // the limits are the fight lane's (its ends, 0.9 m past where he can go), not the back wall's: there he was pinned to
+            // the edge of the screen at either end of every zone
+            if (!float.IsNaN(boundMinX)) wallLo = Mathf.Min(wallLo, boundMinX - laneSlackLo - backZ * tanH);
+            if (!float.IsNaN(boundMaxX)) wallHi = Mathf.Max(wallHi, boundMaxX + laneSlackHi + backZ * tanH);
+            // limits that aren't this place's (none set yet, so the first hall's 13 m either side of x 0; or the last zone's):
+            // he's outside them, so they don't hold. (Voss's fight began with the frame stuck at x 13 and him at 152; the same
+            // after every walk the player is handed, until the next zone set its own)
+            var at = hero.position;
+            if (at.x < wallLo || at.x > wallHi) { wallLo = at.x - 40f; wallHi = at.x + 40f; }
+            if (at.y + BodyHeight > roofY) roofY = at.y + 40f;
             float dMax = Mathf.Min((roofY - floorY) * 0.5f / tanV, (wallHi - wallLo) * 0.5f / tanH) - backZ;
             dMax = Mathf.Min(Mathf.Max(dMax, 4f), Mathf.Min(maxDistance2, storyMax));
             bool duel = duelists.Count > 0 && duelists[0] != null;
