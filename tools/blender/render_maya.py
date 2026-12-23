@@ -125,7 +125,7 @@ def maya(pose, at, facing=1, size=0.6, smile="smile", eyes="open", hair="pigtail
     hc = Vector((0, 0, B.HEAD_CENTER + 0.02))
     face = [sph(hc, 0.25, RM.SKIN, mat=skin)]
     for s in (1, -1):
-        eye = hc + Vector((0.2, s * 0.085, 0.0))
+        eye = hc + Vector((0.2, s * 0.085, 0.0)).normalized() * 0.243              # on the ball (r 0.25): at 0.217 they were inside it, only the sparkles out
         if eyes == "closed":
             face.append(rod(eye + Vector((0.01, -s * 0.025, 0)), eye + Vector((0.01, s * 0.025, -0.008)), 0.006, RM.EYES, verts=6))
         else:

@@ -3980,3 +3980,10 @@ set, before and after. Compile check OK. Not run in Unity here.
 - The shots of the hands were from Voss's left: his head filled them. All from his right now, where the arm comes up; the choice
   has the two of them clear of its buttons; the grip giving and the fall are clear of the hero's head; the storm glow behind.
 - Every subtitle keeps clear of the SKIP and TO PLAY buttons. Previewed offline. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Maya's eyes
+
+- **In the game:** everyone had the same off-white eyes; hers were lost on her white face. A pale figure (Maya in every chapter,
+  the girl on the tower, Elena) has dark eyes, a little larger (`Fighter.PaleEyes`). They blink as before.
+- **In the stills:** her dark eyes were inside the ball of her head, only the sparkles out (render_maya.py). On its surface now;
+  the thirteen pictures she's seen in are redrawn (memories, flashes, the recap). Compile check OK. Not run in Unity here.

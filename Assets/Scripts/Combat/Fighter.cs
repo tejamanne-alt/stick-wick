@@ -89,7 +89,36 @@ namespace ProjectInk
         public void SetBaseColor(Color c)
         {
             baseColor = c;
+            PaleEyes(Mathf.Min(c.r, Mathf.Min(c.g, c.b)) > 0.6f);
             UpdateTint();
+        }
+
+        static Material darkEyes;
+        Material ownEyes;
+        float ownEyeY;
+        const float DarkEyeW = 0.052f, DarkEyeH = 0.09f;
+
+        /// <summary>A pale figure (Maya, Elena) has dark eyes, a little larger: everyone's off-white ones were lost on her
+        /// white face. Back to the ordinary ones if the figure goes dark again.</summary>
+        void PaleEyes(bool pale)
+        {
+            if (eyes == null || pale == (ownEyes != null)) return;
+            if (pale)
+            {
+                ownEyeY = eyeOpenY;
+                eyeOpenY = Mathf.Max(eyeOpenY, DarkEyeH);
+                if (darkEyes == null) darkEyes = new Material(Shader.Find("Unlit/Color")) { name = "DarkEyes", color = new Color(0.05f, 0.05f, 0.06f) };
+            }
+            else eyeOpenY = ownEyeY;
+            foreach (var e in eyes)
+            {
+                var r = e != null ? e.GetComponent<Renderer>() : null;
+                if (r == null) continue;
+                if (pale) ownEyes = r.sharedMaterial;
+                r.sharedMaterial = pale ? darkEyes : ownEyes;
+                e.localScale = new Vector3(pale ? DarkEyeW : 0.04f, e.localScale.y, pale ? DarkEyeW : 0.04f);
+            }
+            if (!pale) ownEyes = null;
         }
 
         public void SetFacing(int dir)
