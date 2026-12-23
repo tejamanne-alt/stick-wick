@@ -149,12 +149,16 @@ namespace ProjectInk
             foreach (var r in renderers) if (r != null) r.SetPropertyBlock(block);
         }
 
+        /// <summary>Dead in the story, his eyes shut for good. A man who dies in a scene (the Foreman, Silas, Elena) is
+        /// never brought to 0 health (a boss is held at 1 for his finale), so <see cref="Alive"/> still says he lives.</summary>
+        public bool EyesShut { get; set; }
+
         void UpdateEyes()
         {
             if (eyes == null || eyes.Length == 0) return;
             float t = Time.time;
             if (t > nextBlink) { blinkUntil = t + 0.11f; nextBlink = t + Random.Range(2.2f, 5.5f); }
-            bool closed = !Alive || t < blinkUntil;
+            bool closed = !Alive || EyesShut || t < blinkUntil;
             foreach (var e in eyes)
                 if (e != null) e.localScale = new Vector3(e.localScale.x, closed ? 0.012f : eyeOpenY, e.localScale.z);
         }

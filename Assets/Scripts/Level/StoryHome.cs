@@ -143,6 +143,7 @@ namespace ProjectInk
                     elenaBody.PuppetPose(new Vector3(HomePlan.ElenaX - 0.6f, 0f, 0.7f));
                     elenaBody.SetFacing(1);
                     elenaBody.PuppetPlay("prone", 0f, 0f);                // still: prone breathes (its first frame, held)
+                    elenaBody.EyesShut = true;
                     elenaBody.transform.localScale = Vector3.one * 0.94f;
                 }
             }

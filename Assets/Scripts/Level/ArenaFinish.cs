@@ -319,6 +319,7 @@ namespace ProjectInk
         {
             float hx = hero.transform.position.x;
             // ------------------------------------------------------------ F: the hold
+            if (b != null) b.EyesShut = true;                    // (he's a body from here, though he only counts as dead at G)
             fnTitleAt = Time.unscaledTime;
             Sound.Play(Sfx.CineHit, 0.9f);
             hero.CineTrails(false);

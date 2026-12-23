@@ -3672,3 +3672,13 @@ frame (x his facing, y his left, z up; `ClipPt` puts them in the world at his sc
   from the clip's last speed (11.4 m/s down, 1.15 m/s out). The camera looks straight down from the lip, and the shot
   ends before the ground comes up.
 - Fight mode's Voss finisher is untouched. Compile check OK. Not run in Unity here.
+
+## 2026-12-23: The dead keep their eyes shut
+
+The Foreman kept blinking after the shot in the warehouse. The eyes only closed for good at 0 health, and a boss is held
+at 1 for his finale, so a man who dies in a scene still counted as alive.
+- `Fighter.EyesShut`: shut for good, whatever his health.
+- Set on the Foreman at his last breath (and at the checkpoint that starts at the search), on Silas when he slumps in
+  the chair, on Elena on the kitchen floor, and on every fight mode boss once he's down under the DOWN title.
+- The Driver, the Handler and the Warden still blink: they're beaten, not dead, and they talk.
+- Compile check OK. Not run in Unity here.

@@ -64,6 +64,7 @@ namespace ProjectInk
                     boss.SetFacing(1);
                     boss.PuppetPose(new Vector3(landX, 0f, 0f));
                     boss.PuppetPlay("lie", 0f);
+                    boss.EyesShut = true;
                     for (int i = 0; i < 4; i++)
                         if (InkFx.Instance != null) InkFx.Instance.Stain(new Vector3(landX + 0.2f * i - 0.3f, 0f, 0f), boss.InkColor, 0.8f + 0.4f * i, false);
                 }
@@ -317,7 +318,12 @@ namespace ProjectInk
             while (tdie < 4.2f)
             {
                 tdie += StoryDt;
-                if (!breathed && tdie > 0.6f) { breathed = true; Sound.Play(Sfx.DeathBreath, 0.9f); }
+                if (!breathed && tdie > 0.6f)
+                {
+                    breathed = true;
+                    Sound.Play(Sfx.DeathBreath, 0.9f);
+                    if (boss != null) boss.EyesShut = true;                // his last breath: they close, and stay closed
+                }
                 if (!dropped && tdie > 1.3f)
                 {
                     dropped = true;
