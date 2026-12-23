@@ -374,6 +374,7 @@ namespace ProjectInk
             plt.GetComponent<Renderer>().sharedMaterial = bandMat;
             root.position = new Vector3(x, 8.5f, 0f);
             loads.Add(new Load { tr = root, x = x, y = 8.5f, wait = 0.35f });
+            FallingThings.Warn(x, 0f, 1.15f, 0.35f + Mathf.Sqrt(2f * 8.5f / 22f));
         }
 
         void UpdateLoads()
@@ -423,6 +424,7 @@ namespace ProjectInk
         {
             foreach (var l in loads) if (l.tr != null) Destroy(l.tr.gameObject);
             loads.Clear();
+            FallingThings.Clear();
             if (pendant != null) { Destroy(pendant.gameObject); pendant = null; }
             if (pendantCable != null) { Destroy(pendantCable.gameObject); pendantCable = null; }
         }

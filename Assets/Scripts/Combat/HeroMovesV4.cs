@@ -619,6 +619,7 @@ namespace ProjectInk
             if (FarTraverseUpdate(dt)) return;
             var e = body.Current;
             if (e == null) { EndTraverse(); return; }
+            UpdateFallRoll();
             // the vault: slide into place for the hands to land on the lid
             if (traverse == "vault" && stateTime < 0.12f)
             {

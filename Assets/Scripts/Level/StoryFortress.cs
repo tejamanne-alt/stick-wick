@@ -580,6 +580,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Chain, 0.9f, root.position);
             chandeliers.Add(root);
             chandeliers.Add(shadow.transform);
+            FallingThings.Warn(x, floorY, 1.2f, 0.9f + Mathf.Sqrt(2f * Mathf.Max(0.1f, from.y - floorY - 0.15f) / 22f));
             StartCoroutine(FallChandelier(root, shadow.transform, floorY));
         }
 

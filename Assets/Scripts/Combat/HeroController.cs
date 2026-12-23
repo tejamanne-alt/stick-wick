@@ -904,6 +904,7 @@ namespace ProjectInk
                 StreakFx.Sparks(transform.position + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.1f, 1.0f), 0f), Vector3.up, 2, 3.2f);
             }
             if (UpdateLedge(dt)) { UpdateTint(); return; }
+            TryFallRoll();                                  // something coming down on him: a sideways swipe is out from under it (HeroFallDodge)
 
             switch (state)
             {

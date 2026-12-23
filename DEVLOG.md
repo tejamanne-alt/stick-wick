@@ -3958,3 +3958,11 @@ The run's tap threw a punch or a kick (since a tap became always a blow). With a
 with nobody there it waits 0.2 s (while a second press is down, until it's a hold or a tap): held, he runs and no blow is
 thrown; let go, the string goes on. A blow at the air already begun gives over to the run. Story and fight mode, bare hands
 and weapons. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The falling dodge
+
+With something about to land on him, any sideways swipe is a roll out from under it (`HeroFallDodge.cs`): bare hands, pipe, knife
+or katana, men in the way or not, even out of a punch or a swing. Everything that falls says so (`FallingThings.Warn`): the
+passage's stones, the chandeliers (story and fight mode), the Foreman's crane loads. The roll goes as far as it takes to be
+clear; at a wall or an edge with no way clear he goes out by the other side. A hint shows until he's done it once (3 times
+at most). Otherwise swipes are as they were. Compile check OK. Not run in Unity here.

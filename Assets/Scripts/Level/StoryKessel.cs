@@ -475,6 +475,7 @@ namespace ProjectInk
 
         IEnumerator DropStone(Vector3 at)
         {
+            FallingThings.Warn(at.x, at.y, 0.9f, 1.2f + 6.2f / 20f);
             var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.Destroy(ring.GetComponent<Collider>());
             ring.transform.position = at + Vector3.up * 0.02f;
