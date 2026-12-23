@@ -3743,3 +3743,11 @@ They showed a woman's face before the ring could ask who E. is, and nothing late
 book, the letter with the cash, and the deed: who he loved, what he did, who's in danger, where to go. The black book is
 modelled in the box where they lay (it never was). The recap's picture of the box matches. Compile check OK. Not run in
 Unity here.
+
+## 2026-12-23: The hero walks faster
+
+Every hold-to-walk, in the story and between fights, was capped at the walk clip's own ground speed, 0.99 m/s, whatever
+pace the scene asked for. It's now 1.35 m/s (`HoldWalkSpeed`), 36% faster, the clip played faster to match so his feet
+stay planted (about 160 steps a minute). With the pipe or the katana he walks at their own clips' speeds (1.35 and 1.3).
+The footsteps' sound follows his pace. Runs, and the walks a scene makes for him, are unchanged. Compile check OK. Not
+run in Unity here.

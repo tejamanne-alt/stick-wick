@@ -19,6 +19,9 @@ namespace ProjectInk
         // 2.6), building to RunSpeedV4 over RunBuild seconds (the barge needs 4.0: half a second's run-up)
         const float WalkSpeed = 0.991f, JogSpeed = 3.4f, RunSpeedV4 = 4.6f, SneakSpeed = 0.8f, RunBuild = 0.9f;
         // (WalkSpeed: walk_alone's own ground speed, the walk from life: tools/blender/v4_walk_mocap.py)
+        /// <summary>How fast a hold walks him: brisk, the clip played as much faster (its own 0.99 m/s was a crawl), so his
+        /// feet stay planted.</summary>
+        const float HoldWalkSpeed = 1.35f;
         const float RunClipSpeed = 4.0f;          // the run clip's own ground speed (played 0.85-1.15 across the range)
         /// <summary>A directed story walk's pace (StoryBank.PlayerWalk): a hold there moves at it, walking or running
         /// by how fast it is (the walk to the bank doors walks; the chase after the van runs). 0: none.</summary>
@@ -308,9 +311,9 @@ namespace ProjectInk
                 // walking or running into a man takes nothing: he goes on past (the grab is a swipe at him; the barge,
                 // the running finger's slide across at a man too close to fly at: RunShot)
                 // hold: the walk; tap, then hold: the run, off quick and building (the barge comes with the run-up)
-                float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : WalkSpeed;
+                float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : HoldWalkSpeed;
                 // a directed story walk: its own pace (a walk, or a run if it's that fast)
-                if (ScriptedPace > 0f && !(runHeld && ScriptedRunOK)) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(WalkSpeed, ScriptedPace);
+                if (ScriptedPace > 0f && !(runHeld && ScriptedRunOK)) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(HoldWalkSpeed, ScriptedPace);
                 if (KatanaMode)
                 {
                     if (sheathed && !GestureInput.IaiHolding) { sheathed = false; body.Play("katana_guard", 0.15f); }   // walking off: the blade comes out

@@ -918,7 +918,7 @@ namespace ProjectInk
                 if (hero.WalkBlocked) break;               // held short of the mark (something in the way): the scene goes on
                 float moved = Mathf.Abs(hero.transform.position.x - from);
                 walkAlpha = Mathf.MoveTowards(walkAlpha, moved < 1.2f ? 1f : 0f, StoryDt * 2f);
-                if (Time.unscaledTime > footAt && hero.Velocity.sqrMagnitude > 0.2f) { footAt = Time.unscaledTime + 0.5f; Sound.Play(Sfx.Footstep, 0.4f, hero.transform.position, 1.0f); }
+                if (Time.unscaledTime > footAt && hero.Velocity.sqrMagnitude > 0.2f) { footAt = Time.unscaledTime + Mathf.Clamp(0.5f / hero.Velocity.magnitude, 0.27f, 0.6f); Sound.Play(Sfx.Footstep, 0.4f, hero.transform.position, 1.0f); }   // (half a metre a step)
                 frame?.Invoke();
                 yield return null;
             }
