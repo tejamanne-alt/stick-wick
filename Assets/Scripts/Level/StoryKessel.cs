@@ -13,6 +13,8 @@ namespace ProjectInk
         readonly List<Enemy> kMen = new List<Enemy>();
         int kLevel = -1;
         bool kesselDark, bellCut, bellRung;
+        Vector3 kSafe;                                        // where he last stood on a floor of this level
+        int kSafeLevel = -1;
         float kx0, kx1, nextGust, nextBarrel, nextDrop, kBarkAt;
         readonly List<Enemy> kWatch = new List<Enemy>();
         readonly List<(Transform t, bool torn)> shoji = new List<(Transform, bool)>();
@@ -204,12 +206,25 @@ namespace ProjectInk
             foreach (var e in kMen)
                 if (e != null && e.Alive && e.transform.position.y < lowest - 4f)
                     e.Kill(new HitInfo { damage = 999f, direction = 1, knockdown = true, attacker = hero });
+            // the last floor he stood on, a step in from its ends
+            if (hero.Grounded && !hero.CinematicLock)
+            {
+                int on = LevelNav.PlatformAt(hero.transform.position);
+                if (on >= 0)
+                {
+                    var P = KesselPlan.Platforms[on];
+                    kSafe = new Vector3(Mathf.Clamp(hero.transform.position.x, P.x0 + 1f, P.x1 - 1f), P.y, 0f);
+                    kSafeLevel = kLevel;
+                }
+            }
             if (hero.transform.position.y < lowest - 4f && !hero.CinematicLock)
             {
-                // fallen out of the level (a missed jump, a shove off an edge): back on its floor, a little hurt
+                // fallen out of the level (a missed jump, a shove off an edge): back where he last stood, a little hurt (it was
+                // the level's start: a fall at its far end sent him back through a room he'd cleared)
                 hero.TakeHit(new HitInfo { damage = 10f, direction = 1, knockback = 0f });
                 if (hero.IsDead) return;                    // that was the last of him: the K.O., not a revival
-                hero.CinePose(new Vector3(kx0 + 1.4f, FloorAt(kx0 + 1.4f, floorY), 0f));
+                bool safe = kSafeLevel == kLevel && kSafe.x > hero.arenaMinX - 0.5f && kSafe.x < hero.arenaMaxX + 0.5f;
+                hero.CinePose(safe ? kSafe : new Vector3(kx0 + 1.4f, FloorAt(kx0 + 1.4f, floorY), 0f));
                 hero.CineRelease();
             }
             if (kMen.Count > 0 && Time.unscaledTime > kBarkAt)

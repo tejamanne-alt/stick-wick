@@ -33,6 +33,7 @@ namespace ProjectInk
             float edge = dir > 0 ? plat.x1 : plat.x0;
             float to = (edge - transform.position.x) * dir;
             if (to > 0.22f || to < -0.05f) return false;
+            if (LevelNav.StairFrom(edge, plat.y, dir)) return false;         // a flight starts here (a steep one rises over the ray below: it saw a cliff)
             float below = GroundY(new Vector3(edge + dir * 0.45f, plat.y + 0.2f, 0f), 0.1f);
             if (below > plat.y - 0.9f) return false;                         // stairs or another floor there: walk on
             hangEdge = edge;

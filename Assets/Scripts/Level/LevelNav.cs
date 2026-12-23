@@ -244,6 +244,18 @@ namespace ProjectInk
             return 0f;
         }
 
+        /// <summary>Does a flight of stairs, up or down, lead on from this end of a floor (its edge at x, its height y) that way?</summary>
+        public static bool StairFrom(float edge, float y, int dir)
+        {
+            if (stairs == null) return false;
+            foreach (var s in stairs)
+            {
+                if (Mathf.Abs(s.x0 - edge) < 0.4f && Mathf.Abs(s.y0 - y) < 0.4f && (s.x1 - s.x0) * dir > 0f) return true;
+                if (Mathf.Abs(s.x1 - edge) < 0.4f && Mathf.Abs(s.y1 - y) < 0.4f && (s.x0 - s.x1) * dir > 0f) return true;
+            }
+            return false;
+        }
+
         /// <summary>The highest intact platform strictly below height y at x.</summary>
         public static int Below(float x, float y)
         {

@@ -3919,3 +3919,13 @@ battlements' stones: 2.6 m higher, over them. Compile check OK. Not run in Unity
 - Blood splashes hung in the air wherever there's no wall 2 m behind the lane (the street, the park, the hill): not made there
   now; in the house they land on its own wall.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Kessel Hill: the stair up to the wall, and the room over again
+
+From the player's video: at the foot of the stair up from the gate passage he turned round, hung inside it by his hands, fell,
+and stood at the passage's start again.
+- **He took the stair for a cliff.** `TryLowerDown` (walking off a raised floor's edge: he lowers himself) looks for ground
+  0.45 m past the edge from 0.3 m up; the two stairs to the wall walk rise 0.39 there, so it looked from under them. A flight
+  that starts at the edge (`LevelNav.StairFrom`) is walked on to, whatever its slope.
+- **A fall puts him back where he last stood**, not at the level's start.
+- Compile check OK. Not run in Unity here.
