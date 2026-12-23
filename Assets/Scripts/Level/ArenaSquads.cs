@@ -41,6 +41,8 @@ namespace ProjectInk
             public string[] pool;
             /// <summary>The wave an endless round ends on.</summary>
             public string last;
+            /// <summary>What the leader fights as.</summary>
+            public EnemyType leaderType = Br;
             public string leader, teach, down, downBanner;
         }
 
@@ -49,6 +51,8 @@ namespace ProjectInk
             "warehouse" => WarehouseStyle,
             "street" => StreetStyle,
             "house" => HouseStyle,
+            "park" => ParkStyle,
+            "fortress" => FortressStyle,
             _ => null,
         };
         /// <summary>The style of the level being fought (null: man by man).</summary>
@@ -171,18 +175,31 @@ namespace ProjectInk
                         call = "THE BIG ONES  ·  DON'T GET HELD";
                         for (int i = 0; i < n; i++) Add(Gr, i % 2 == 0 ? Door.Front : Door.Behind);
                         break;
+                    case "pack":                                       // circling, from both ends and the dark behind
+                        call = "THE PACK";
+                        for (int i = 0; i < n; i++) Add(Ru, (i % 3) switch { 0 => Door.Left, 1 => Door.Right, _ => Door.Back });
+                        break;
+                    case "dark":
+                        call = "OUT OF THE DARK";
+                        for (int i = 0; i < n; i++) Add(i % 4 == 3 ? Gr : Br, Door.Back);
+                        break;
+                    case "shields":                                    // shields in front, a blade behind them
+                        call = "SHIELDS  ·  GO LOW";
+                        for (int i = 0; i < n; i++) Add(Dm, i % 2 == 0 ? Door.Front : Door.Behind);
+                        Add(Sw, Door.Front);
+                        break;
                     case "drop":
                         call = "FROM ABOVE";
                         for (int i = 0; i < n; i++) Add(Br, Door.Above);
                         break;
                     case "crew":
                         call = st.leader;
-                        Add(Br, Door.Front, true);
+                        Add(st.leaderType, Door.Front, true);
                         for (int i = 1; i < n; i++) Add(Br, i % 3 == 0 ? Door.Back : Door.Front);
                         break;
                     case "rearcrew":                                   // a second boss and his men, from the other end
                         w.call = "TWO LEADERS  ·  BOTH ENDS";
-                        Add(Br, Door.Behind, true);
+                        Add(st.leaderType, Door.Behind, true);
                         for (int i = 1; i < n; i++) Add(i % 4 == 3 ? Pi : Br, Door.Behind);
                         break;
                     default:
@@ -253,27 +270,27 @@ namespace ProjectInk
         // ---------------------------------------------------------------- the level's own (SquadsStreet...)
         void SquadsLevelStart()
         {
-            switch (chapter) { case 3: StreetSquadsStart(); break; case 4: HouseSquadsStart(); break; }
+            switch (chapter) { case 3: StreetSquadsStart(); break; case 4: HouseSquadsStart(); break; case 5: ParkSquadsStart(); break; case 6: FortressSquadsStart(); break; }
         }
         void SquadsLevelTick(int active)
         {
-            switch (chapter) { case 3: StreetSquadsTick(active); break; case 4: HouseSquadsTick(active); break; }
+            switch (chapter) { case 3: StreetSquadsTick(active); break; case 4: HouseSquadsTick(active); break; case 5: ParkSquadsTick(active); break; case 6: FortressSquadsTick(active); break; }
         }
         /// <summary>Leaving the arena, or the run over: everything of the level's put away (safe at any time).</summary>
         void SquadsLevelClear()
         {
-            switch (chapter) { case 3: StreetSquadsClear(); break; case 4: HouseSquadsClear(); break; }
+            switch (chapter) { case 3: StreetSquadsClear(); break; case 4: HouseSquadsClear(); break; case 5: ParkSquadsClear(); break; case 6: FortressSquadsClear(); break; }
         }
         void WaveHappens(string what)
         {
-            switch (chapter) { case 3: StreetHappens(what); break; }
+            switch (chapter) { case 3: StreetHappens(what); break; case 6: FortressHappens(what); break; }
         }
         void WaveBegins()
         {
             if (sqWave < sqWaves.Count && !string.IsNullOrEmpty(sqWaves[sqWave].happens)) WaveHappens(sqWaves[sqWave].happens);
         }
 
-        Look SquadLeaderLook() => chapter switch { 3 => Look.CrewCaller, 4 => Look.CrewSmoker, _ => Look.CrewBoss };
+        Look SquadLeaderLook() => chapter switch { 3 => Look.CrewCaller, 4 => Look.CrewSmoker, 5 => Look.CrewTracker, 6 => Look.CrewCaptain, _ => Look.CrewBoss };
 
         /// <summary>One more man than the round planned (a leader's call): in as soon as there's room.</summary>
         void SquadMore(EnemyType type, ArenaSquads.Door door)
@@ -348,6 +365,7 @@ namespace ProjectInk
                 e.transform.localScale *= 1.1f;
                 Dress(e.body, SquadLeaderLook());
             }
+            if (chapter == 5) ParkManIn(e);
             // a new kind: a look at him and how to beat him (once a run); else the wave's name
             string teach = m.leader ? (sqLeaderTaught ? null : sqStyle.teach) : arTaught.Contains(m.type) ? null : ArenaPlan.Teach(m.type);
             if (teach != null)
@@ -379,12 +397,13 @@ namespace ProjectInk
                     if (hero.arenaMaxX - hero.arenaMinX > 26f)
                     {
                         float x = side > 0 ? Mathf.Min(hero.arenaMaxX - 0.8f, hx + SquadOutOfShot) : Mathf.Max(hero.arenaMinX + 0.8f, hx - SquadOutOfShot);
-                        t.position = new Vector3(x, chapter == 6 ? FloorAt(x, hero.transform.position.y) : t.position.y, 0f);
+                        t.position = new Vector3(x, chapter == 6 ? FloorAt(x, hero.transform.position.y) + 0.1f : t.position.y, 0f);
                     }
                     if (Mathf.Abs(t.position.x - hx) >= 2.2f) return k;           // (not the way in he's standing on)
                 }
-                return SpawnKind.Background;
+                return chapter == 6 ? SpawnKind.RightDoor : SpawnKind.Background;          // (Kessel Hill has no back way in)
             }
+            if (chapter == 6 && (d == ArenaSquads.Door.Back || d == ArenaSquads.Door.Above)) return End(-sqSide);
             switch (d)
             {
                 case ArenaSquads.Door.Left: return End(-1);

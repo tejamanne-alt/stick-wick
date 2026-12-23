@@ -49,10 +49,10 @@ on its card); after that it's endless, everything of the level's mixed, a little
 - **The ways in widen:** in front of him, then both ends in turn, then out of the back too.
 - **Men at once (cap) and men attacking together rise round by round:** 2/1 to 4-5/2. Toughness rises from 0.8 to 1.1.
 
-**The Warehouse fights in squads (`ArenaSquads`), the first level to; the other four still send men one by one.** About
-three times the men (179 in the campaign, 4 at once in round 1, 10 in round 8), but only two swing at him together (three
-late on, and one more while a crew boss stands), and an ordinary man goes down in about two good blows. A round is waves,
-a wave is squads, the next one coming when this one is nearly down (with a small breath of health):
+**Every level but the Tower fights in squads (`ArenaSquads`).** About three times the men of the first version (160 to 225
+in a campaign, 3 or 4 at once in round 1, 10 in round 8; 6 at most in the House), but only two swing at him together (three
+late on, and one more while a leader stands), and an ordinary man goes down in about two good blows. A round is waves, a
+wave is squads, the next one coming when this one is nearly down (with a small breath of health):
 
 | Squad | Who | What beats it |
 |---|---|---|
@@ -63,7 +63,18 @@ a wave is squads, the next one coming when this one is nearly down (with a small
 | The hold | a grappler, and a pipe to use it | the grappler first |
 | Pipes, blades | armed men | dodge, punish, take it |
 | From above | men down from the beams, or off the mezzanine | don't stand still |
-| The crew boss | a red hard hat and his men (round 6: two of them, one from each end) | him first: the rest lose their nerve for four seconds |
+| The leader | something red on his head, and his men | him first: the rest lose their nerve for four seconds |
+
+**Each level has its own idea, and a leader with a trick (`Squads<Level>.cs`).** The trick always starts with him standing
+still for about a second: hit him then and it never happens (CUT OFF, a style bonus).
+
+| Level | Its idea | Its leader |
+|---|---|---|
+| The Warehouse | the basics: rushes, pincers, men from above | THE CREW BOSS, a red hard hat: one more may swing while he stands |
+| The Street | everything comes by car: it's full of men at the kerb, it unloads them beside the fight, and at the crossroads it's driven through the fight (swipe to dive clear; it hits his men too). Under the railway the train makes them flinch | THE CALLER, a red cap: phones for two more |
+| The House | small rooms: every door at once, down the stairs, big ones who grab | THE SMOKER, a red mask: pale smoke, black shapes walking out of it, going round him |
+| The Park | a night hunt: packs of runners, men out of the dark, torches | THE TRACKER, a red headband: his torch stays on the hero, his whistle brings knives from both sides |
+| The Fortress | soldiers: shields with a blade behind, swords, the bell; the barrels and the wind go on | THE CAPTAIN, a red crest: SHIELDS UP (high is blocked, go low), CHARGE (the line at once), then they're spent |
 
 **One blow, one man (`HeroOneTarget`, the story too):** a strike, a cut or a thrown weapon takes the man it was meant for, or
 the nearest in reach, and nobody else goes down with him. CROSSFIRE takes two, one in front and one behind; so does the
@@ -80,7 +91,7 @@ stay on the floor (the older ones sink away), so a phone draws about as many as 
 |---|---|---|
 | The Warehouse | the night crew | the basics, one thing at a time; pipes at round 5, the doorman at 7, a blade at 8 |
 | The Street | the Driver's men | out in the open from both ends; knife throwers at round 4 |
-| The House | the cleaners | tight rooms, never more than four at once; grapplers from round 2 |
+| The House | the cleaners | tight rooms, never more than six at once; grapplers from round 2 |
 | The Park | the Handler's crew | open ground, runners, men round the back, knives across the grass |
 | The Fortress | Voss's guard | blades; the hardest climb, but it still starts with fists |
 

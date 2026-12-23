@@ -76,9 +76,22 @@ namespace ProjectInk
         public bool Ordering => Alive && state == State.Recover && Time.time < orderedUntil;
 
         /// <summary>Standing where he may swing from: the line, and out of the crowd's depth.</summary>
-        bool InLine => !Crowd || Boss || Ranged || (crowdRank == 0 && Mathf.Abs(transform.position.z) < 0.25f);
+        bool InLine => !Holding && (!Crowd || Boss || Ranged || (crowdRank == 0 && Mathf.Abs(transform.position.z) < 0.25f));
+        /// <summary>Holding the line on an order: a pace back, guards up, nobody swings.</summary>
+        bool Holding => Crowd && !Boss && Time.time < holdUntil;
+        static float holdUntil = -1f;
+
+        /// <summary>The order: hold, for that long.</summary>
+        public static void HoldLine(float seconds) => holdUntil = Time.time + seconds;
+
+        /// <summary>The order: at him, everyone in the line, now.</summary>
+        public static void Charge()
+        {
+            holdUntil = -1f;
+            foreach (var e in All) if (e != null && e.Alive && !e.Boss) e.waitUntil = Mathf.Min(e.waitUntil, Time.time + 0.05f);
+        }
         /// <summary>The crowd stands further off than the line.</summary>
-        float CrowdRing => Crowd && !Boss && !Ranged && crowdRank != 0 ? 0.7f : 0f;
+        float CrowdRing => (Crowd && !Boss && !Ranged && crowdRank != 0 ? 0.7f : 0f) + (Holding ? 0.8f : 0f);
 
         public static void CrowdReset()
         {
@@ -87,6 +100,7 @@ namespace ProjectInk
             crosser = null;
             CrowdDepth = 0.7f;
             Smoke = false;
+            holdUntil = -1f;
             CrowdFloor = 0f;
             LeaderDown = null;
         }

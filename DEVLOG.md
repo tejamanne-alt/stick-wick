@@ -3820,3 +3820,17 @@ Third level to fight in squads: 161 men (never more than six up: the rooms are s
 - **Every door** at the same moment, and down the stairs in the hall. **The big ones** grab from both sides.
 - The crowd's depth now works on the landing and in the bedroom too.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Fight mode, the Park and the Fortress: squads; and thrown knives that never flew
+
+All five story levels now fight in squads.
+- **The Park (224 men), a night hunt:** packs of runners from three sides, men walking out of the dark, up to three torches
+  among them. **The Tracker** (red headband) keeps his torch on the hero; his whistle brings three or four knives, one at a
+  time, from both sides. Drop him and they stop.
+- **The Fortress (223 men), soldiers:** shields with a blade behind them, swords, the bell in the courtyard. **The Captain**
+  (red crest) gives orders: SHIELDS UP (a pace back, high is blocked, go low), CHARGE (the whole line), then THEY'RE SPENT
+  (two seconds open). The crowd's depth follows the hero's floor up the stair and along the wall.
+- **Old bug, story too: enemy knives vanished as they were thrown** anywhere more than 14 m from x 0, which is most of the
+  street, the house, the park and the fortress (the limit was the Tower's walls). They fly now, so throwers in the story's
+  chapters are a real danger for the first time.
+- Compile check OK. Not run in Unity here.

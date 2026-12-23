@@ -386,8 +386,13 @@ namespace ProjectInk
                          : Type == EnemyType.DoorMan ? 0.4f : Type == EnemyType.Grabber ? 0.3f : Type == EnemyType.Runner ? 0.1f : 0.22f;
             if (Crowd && Type == EnemyType.Brawler && !Leader) chance *= 0.5f;         // (a crowd's man goes down quick)
             if (repeat) chance += 0.45f;
+            if (Holding)                                              // the line's guards are up: high's shut, low's open
+            {
+                if (hit.low) { guardHits = 0; return false; }
+                chance = 0.9f;
+            }
             // his guard stance decides it: the level he covers is blocked, the other is open
-            if (guardLevel != 0 && state == State.Wait)
+            else if (guardLevel != 0 && state == State.Wait)
             {
                 if ((guardLevel == 2) == hit.low) chance = 0.85f;
                 else { guardHits = 0; return false; }

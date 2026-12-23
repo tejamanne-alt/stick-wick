@@ -58,7 +58,11 @@ namespace ProjectInk
                     }
                 }
             }
-            if (Time.time - born > 2.2f || Mathf.Abs(transform.position.x) > 14f) Destroy(gameObject);
+            // gone: its time is up, or it's past the wall. (The tower is 14 m either side of x 0; the story's places lie
+            // anywhere along x, and there this used to destroy every knife the moment it was thrown.)
+            float x = transform.position.x;
+            bool out_ = StoryIntro.Instance == null ? Mathf.Abs(x) > 14f : hero != null && (x < hero.arenaMinX - 2f || x > hero.arenaMaxX + 2f);
+            if (Time.time - born > 2.2f || out_) Destroy(gameObject);
         }
 
         /// <summary>The hero caught it.</summary>

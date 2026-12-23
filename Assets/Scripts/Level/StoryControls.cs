@@ -519,7 +519,7 @@ namespace ProjectInk
         // ================================================================ how they look
 
         /// <summary>One silhouette each (docs/story/story_v2.md §4), built onto the stick rig.</summary>
-        enum Look { CrewBoss, CrewCaller, CrewSmoker, Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
+        enum Look { CrewBoss, CrewCaller, CrewSmoker, CrewTracker, CrewCaptain, Foreman, Clerk, Driver, Cleaner, Handler, Warden, Voss, Harrow, Maya }
 
         static Material Ink(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
@@ -575,6 +575,22 @@ namespace ProjectInk
                     Bit(head, PrimitiveType.Cylinder, new Vector3(0.09f, -0.01f, -0.16f), new Vector3(0.085f, 0.03f, 0.085f), black, new Vector3(70f, 0f, -40f));
                     Bit(head, PrimitiveType.Sphere, new Vector3(-0.055f, 0.11f, -0.175f), new Vector3(0.075f, 0.06f, 0.03f), black);
                     Bit(head, PrimitiveType.Sphere, new Vector3(0.055f, 0.11f, -0.175f), new Vector3(0.075f, 0.06f, 0.03f), black);
+                    break;
+                case Look.CrewTracker:  // the park's: a red band round his head, its two tails behind
+                    var redt = Ink(new Color(0.85f, 0.07f, 0.06f));
+                    Bit(head, PrimitiveType.Cylinder, new Vector3(0f, 0.13f, 0f), new Vector3(0.305f, 0.026f, 0.31f), redt);
+                    Bit(head, PrimitiveType.Cube, new Vector3(-0.03f, 0.06f, 0.18f), new Vector3(0.04f, 0.17f, 0.012f), redt, new Vector3(-24f, 0f, 9f));
+                    Bit(head, PrimitiveType.Cube, new Vector3(0.03f, 0.08f, 0.19f), new Vector3(0.04f, 0.14f, 0.012f), redt, new Vector3(-38f, 0f, -11f));
+                    break;
+                case Look.CrewCaptain:  // the fortress's: a steel cap, a red crest over it from front to back
+                    var redk = Ink(new Color(0.85f, 0.07f, 0.06f));
+                    var steelk = Ink(new Color(0.3f, 0.31f, 0.34f));
+                    Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.15f, 0f), new Vector3(0.32f, 0.25f, 0.33f), steelk);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float ca = Mathf.Lerp(-58f, 78f, i / 5f) * Mathf.Deg2Rad;
+                        Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.15f + Mathf.Cos(ca) * 0.16f, Mathf.Sin(ca) * 0.19f), new Vector3(0.05f, 0.13f, 0.1f), redk, new Vector3(ca * Mathf.Rad2Deg, 0f, 0f));
+                    }
                     break;
                 case Look.Foreman:      // a hard hat, a hi-vis vest with its two pale bands
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0f), new Vector3(0.3f, 0.2f, 0.3f), white);

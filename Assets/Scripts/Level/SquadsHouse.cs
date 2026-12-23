@@ -45,7 +45,7 @@ namespace ProjectInk
         void HouseSquadsStart()
         {
             HouseSquadsClear();
-            Enemy.CrowdDepth = 0.6f;                                                   // (the rooms are clear to 0.8)
+            Enemy.CrowdDepth = 0.68f;                                                  // (the rooms are clear to 0.8)
             Enemy.CrowdFloor = arZone == 3 || arArena == BossGround ? HomePlan.Floor2 : 0f;
         }
 
