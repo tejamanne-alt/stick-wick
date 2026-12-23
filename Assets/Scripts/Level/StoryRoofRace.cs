@@ -1207,7 +1207,7 @@ namespace ProjectInk
                 Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, slap);
             }
             SlowTo(0.1f, 0.15f);
-            yield return Cut(1.2f, u => Static(gunAt + new Vector3(0.04f, 0.24f, -0.62f), gunAt + Vector3.up * 0.05f, 32f), 0.002f);
+            yield return Cut(1.2f, u => Static(gunAt + (lead == voss ? new Vector3(1.0f, 0.42f, -1.4f) : new Vector3(0.04f, 0.10f, -0.78f)), gunAt + (lead == voss ? new Vector3(-0.35f, 0.2f, 0f) : Vector3.up * 0.06f), lead == voss ? 42f : 30f), 0.002f);
             // (c) up out of it: the winner up onto one knee, aiming (the grab's own end; from his knees after the skid, the
             // gun up off the stone), the loser on his knees up the barrel; time comes back. Both in, head to foot
             SlowTo(1f, 1.4f);
@@ -1446,7 +1446,7 @@ namespace ProjectInk
             voss.LookAtXZ(S + face);
             voss.PuppetPlay(Pick(voss.body, "idle_loose", "idle"), 0.3f);
             // (b) him: the rain, the open hands
-            var vh = HeadOf(voss);
+            var vh = HeadBone(voss);
             Say("VOSS", "Go on. I taught you that too.", 2.8f, vh);
             var toH = rrH - S; toH.y = 0f; toH.Normalize();
             var sideH = Vector3.Cross(Vector3.up, toH);
@@ -1730,7 +1730,7 @@ namespace ProjectInk
             // F1 him, hanging by one hand in the rain: along the wall
             yield return Cut(2.2f, u => HangWide(), 0.008f);
             // F2 the pistol slips out of the hero's fingers onto the stone (hero_edge_reach wants his right hand empty)
-            var gp = Stone(rrH + hero.transform.right * 0.55f);
+            var gp = Stone(rrH + hero.transform.right * 0.8f + Vector3.back * 0.3f);       // clear of his foot (it fell under it, unseen)
             hero.CineArm(FightStyle.Fists);
             FloorGunAt(gp + Vector3.up * 0.5f, Random.Range(0f, 360f));
             { var fp = floorGun.GetComponentInChildren<VossPistol>(true); if (fp != null) fp.Locked = true; }      // empty: as he fired it
@@ -1751,7 +1751,7 @@ namespace ProjectInk
             else hero.body.Play(Pick(hero.body, "prone"), 0f);
             var hrig = PuppetRig.On(hero.body);
             if (hrig != null) { hrig.R.Off(30f); hrig.L.Off(30f); }
-            var vh = HeadOf(voss);
+            var vh = HeadBone(voss);
             var mid = (LipOrigin + HangRoot) * 0.5f;
             // (all of these from Voss's right, where his free arm comes up to the hero's hand: from his left, his own head was
             // over it, and filled the close shots)
@@ -1797,7 +1797,7 @@ namespace ProjectInk
             {
                 // (no reach: the pair stays on its first frames, the hands never near)
                 Say("YOU", "No. We're not.", 1.8f);
-                yield return Cut(2.0f, u => Static(HeroHead() + new Vector3(0.55f, -0.35f, -0.75f), HeroHead(), 30f), 0.008f);
+                yield return Cut(2.0f, u => Glow(Static(HeroHead() + new Vector3(0.8f, -0.42f, -0.8f).normalized * Mathf.Lerp(1.45f, 1.35f, u), HeroHead(), 34f), 6f, 18f, 11f), 0.008f);
                 Say("YOU", "I came home.", 2.4f);
                 yield return Cut(2.6f, under, 0.008f);
             }

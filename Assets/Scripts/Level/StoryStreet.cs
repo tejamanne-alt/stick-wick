@@ -847,6 +847,7 @@ namespace ProjectInk
                 hero.SetFacing(1);
                 if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.2f);
             }
+            ClearStage(dx, 3.2f, d);
             float m = -d.Facing;                                  // +1 as first laid out (he faced -1); -1 turned round
             barsPx = 92f;
             Sound.Play(Sfx.Cloth, 1f, d.Chest);
@@ -854,8 +855,8 @@ namespace ProjectInk
             var dh = HeadOf(d);
             // the grip, between his collar and the hero's fist; his face from beyond his head; the hero's face from there
             float grip = driverFinished ? 0.25f : -0.3f;           // (his collar is 0.25 towards his head; the old kneel_hold fist hung over his knees)
-            System.Action close = () => EndShot(new Vector3(dx + m * (grip + 0.1f), 0.9f, -2.2f), new Vector3(dx + m * grip, 0.55f, 0f), 34f);
-            System.Action onHim = () => EndShot(new Vector3(dx + m * 1.4f, 0.7f, -1.4f), dh != null ? dh.position : d.Chest, 30f);
+            System.Action close = () => EndShot(new Vector3(dx + m * (grip + 0.1f), 1.0f, -3.1f), new Vector3(dx + m * grip, 0.68f, 0f), 34f);
+            System.Action onHim = () => { var sh = FaceOf(d, 1.7f, 32f); EndShot(sh.pos, sh.look, sh.fov); };
             System.Action onYou = () => EndShot(new Vector3(dx + m * 0.6f, 1.0f, -1.6f), HeadC(), 28f);
             yield return Hold(1.0f, close);
             Say("THE DRIVER", "You'd sit in the back and never say a word.", 3.4f, dh);

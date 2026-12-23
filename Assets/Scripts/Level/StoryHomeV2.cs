@@ -212,7 +212,7 @@ namespace ProjectInk
 
         IEnumerator ChairTalk(Transform ch, System.Func<Vector3> cHead, Vector3 two)
         {
-            System.Action overShoulder = () => Cine(new CineCam.Shot(new Vector3(27.1f, 1.55f, 0.05f), cHead(), 34f));
+            System.Action overShoulder = () => Cine(new CineCam.Shot(new Vector3(26.9f, 1.6f, -1.05f), cHead() + Vector3.left * 0.25f, 36f));
             System.Action onSilas = () => Cine(new CineCam.Shot(new Vector3(30.1f, 0.95f, -1.3f), cHead(), 30f));
             System.Action onYou = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.7f, -0.05f, -1.0f), HeroHead(), 30f));
             Say("YOU", "Look at me.", 1.6f);

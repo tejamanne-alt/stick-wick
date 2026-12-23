@@ -89,7 +89,7 @@ namespace ProjectInk
             }
         }
 
-        Vector3 HeroHead() => head != null ? head.position + Vector3.up * 0.1f : hero.transform.position + Vector3.up * 1.2f;
+        Vector3 HeroHead() => head != null ? HeadMid(hero.body).position : hero.transform.position + Vector3.up * 1.2f;
 
         // ================================================================ setting up
 
@@ -392,7 +392,7 @@ namespace ProjectInk
                 Sound.Tension(false);
                 {
                     var herFace = new Vector3(HomePlan.ElenaX - 0.2f, 0.28f, 0.7f);
-                    StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(new CineCam.Shot(herFace + new Vector3(-0.4f, 0.9f, -0.9f), herFace, 30f))));
+                    StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(new CineCam.Shot(herFace + new Vector3(-1.2f, 0.95f, -0.2f), herFace + new Vector3(0f, 0.05f, -0.15f), 40f)      /* from beyond her: from the front he knelt across the lens */)));
                     yield return HoldTo("CLOSE HER EYES", 2.8f, null, herFace);
                 }
                 yield return RealWait(0.6f);
@@ -836,14 +836,15 @@ namespace ProjectInk
             var p0 = hero.transform.position;
             var atPrints = new Vector3(30.2f, 0f, 0.2f);
             hero.LookAtXZ(atPrints);
-            yield return Move(4.6f, u => CineCam.OverheadRotation(floorAt, u, 4.4f, -20f, 24f, 50f),
+            // (under the ceiling, 3.2 up: from 4.4 it was above it, and the shot was eight seconds of the floor upstairs)
+            yield return Move(4.6f, u => CineCam.OverheadRotation(floorAt, u, 2.75f, -20f, 24f, 76f),
                 u =>
                 {
                     hero.CinePose(Vector3.Lerp(p0, atPrints, WalkPace(u * 2f)));
                     if (u > 0.5f && u - StoryDt / 4.6f <= 0.5f) hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0.3f);
                 });
             Say("YOU", "...Small feet. She ran.", 2.6f);
-            yield return Hold(2.4f, () => Cine(CineCam.OverheadRotation(floorAt, 1f, 4.4f, -20f, 24f, 50f)));
+            yield return Hold(2.4f, () => Cine(CineCam.OverheadRotation(floorAt, 1f, 2.75f, -20f, 24f, 76f)));
             // H21 out through the back door: the garden, the swing still moving; the camera pulls away from him.
             // Past Elena (her body along z 0.5-0.9) and through the middle of the doorway (|z| < 0.62; the open door's
             // leaf lies outside along z 0.62-0.87), over its step, at a walk's own pace (6.3 m in 2.6 s was a 2.4 m/s

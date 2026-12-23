@@ -48,6 +48,8 @@ namespace ProjectInk
         {
             Sound.Tension(false);
             hero.CinePuppet();
+            ClearStage(boss != null ? boss.transform.position.x : hero.transform.position.x, 5f, boss);
+            ClearStage(56.2f, 4.5f, boss);                                 // (where he comes down)
             float bx = boss != null ? boss.transform.position.x : hero.transform.position.x + 1.6f;
             // he comes down under the torn skylight, in the column of rain the floodlight pours through
             float landX = Mathf.Clamp(bx + 1.4f * Mathf.Sign(bx - hero.transform.position.x), 54.8f, 57.6f);
@@ -178,7 +180,7 @@ namespace ProjectInk
                 var hand = HandOf(boss, landX);
                 PoseGun(hand, Vector3.Slerp(new Vector3(0.3f, -1f, 0f), Vector3.right, Mathf.SmoothStep(0f, 1f, td / 1.4f)));
                 Heart(); Rain();
-                EndShot(hand + new Vector3(-0.1f, 0.1f, -0.85f), hand, 24f);
+                EndShot(hand + new Vector3(-0.1f, 0.14f, -1.25f), hand, 26f);
                 yield return null;
             }
 
@@ -189,7 +191,7 @@ namespace ProjectInk
                 var hand = HandOf(boss, landX);
                 PoseGun(hand, Vector3.right + Vector3.up * 0.2f);
                 Heart(); Rain();
-                EndShot(HeadC() + new Vector3(0.05f, 0.02f, -0.75f), HeadC(), 28f);
+                EndShot(HeadC() + new Vector3(0.3f, 0.02f, -1.2f), HeadC(), 28f);
             });
 
             // ---------------------------------------------------------------- 4c the gun comes up into his face
@@ -216,7 +218,7 @@ namespace ProjectInk
                 PoseGun(hand, HeadC() - hand);
                 Heart(); Rain();
                 var gp = gun != null ? gun.position : hand;
-                EndShot(gp + new Vector3(-0.05f, 0.04f, -0.62f), gp + (HeadC() - gp) * 0.35f, 24f);
+                EndShot(gp + new Vector3(-0.05f, 0.08f, -1.2f), gp + (HeadC() - gp) * 0.35f, 27f);
             });
 
             // ---------------------------------------------------------------- 4e his eyes: the world closes in to the barrel
@@ -227,7 +229,7 @@ namespace ProjectInk
                 var hand = HandOf(boss, landX);
                 PoseGun(hand, HeadC() - hand);
                 Heart(); Rain();
-                EndShot(HeadC() + new Vector3(0.18f, -0.02f, -0.5f), HeadC(), 22f);
+                EndShot(HeadC() + new Vector3(0.35f, -0.02f, -1.05f), HeadC(), 27f);
             });
 
             // ---------------------------------------------------------------- 5a instinct: he grabs the wrist
@@ -245,7 +247,7 @@ namespace ProjectInk
                 var hand = HandOf(boss, landX);
                 PoseGun(Vector3.Lerp(hand, Vector3.Lerp(hand, HeroHand(), 0.45f), k), HeadC() - hand);
                 Heart(); Rain();
-                EndShot(Vector3.Lerp(HeadC() + new Vector3(0.18f, -0.02f, -0.5f), new Vector3(mx, 0.32f, -2.4f), k), Vector3.Lerp(HeadC(), new Vector3(mx, 0.55f, 0f), k), Mathf.Lerp(22f, 30f, k));
+                EndShot(Vector3.Lerp(HeadC() + new Vector3(0.35f, -0.02f, -1.05f), new Vector3(mx, 0.32f, -2.4f), k), Vector3.Lerp(HeadC(), new Vector3(mx, 0.55f, 0f), k), Mathf.Lerp(27f, 30f, k));
                 yield return null;
             }
 
@@ -268,9 +270,9 @@ namespace ProjectInk
                 switch (cut)
                 {
                     case 0: EndShot(new Vector3(mx, 0.32f, -2.4f) + shake, new Vector3(mx, 0.55f, 0f) + shake * 0.5f, 30f); break;   // the two of them
-                    case 1: EndShot(gp + new Vector3(0.02f, 0.06f, -0.55f) + shake * 0.6f, gp, 22f); break;                          // the gun between them
-                    case 2: EndShot(BossHead(boss, landX) + new Vector3(-0.1f, 0.1f, -0.7f) + shake, BossHead(boss, landX), 24f); break; // his teeth bared
-                    default: EndShot(HeadC() + new Vector3(0.15f, -0.05f, -0.6f) + shake, HeadC(), 24f); break;                     // his
+                    case 1: EndShot(gp + new Vector3(0.05f, 0.12f, -1.15f) + shake * 0.6f, gp, 26f); break;                          // the gun between them
+                    case 2: EndShot(BossHead(boss, landX) + new Vector3(-0.35f, 0.12f, -1.5f) + shake, BossHead(boss, landX), 27f); break; // his teeth bared
+                    default: EndShot(HeadC() + new Vector3(0.35f, -0.05f, -1.15f) + shake, HeadC(), 28f); break;                     // his
                 }
                 if (ts > gruntAt) { gruntAt += Random.Range(0.45f, 0.75f); Sound.Play(Random.value < 0.5f ? Sfx.HeroEffort : Sfx.EnemyEffort, 0.8f, null, Random.Range(0.85f, 1f)); }
                 if (ts > 1.3f && ts - StoryDt <= 1.3f) Sound.Play(Sfx.Struggle, 0.9f);

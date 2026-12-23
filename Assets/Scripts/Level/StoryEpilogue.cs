@@ -322,7 +322,7 @@ namespace ProjectInk
                         maya.PuppetPose(pivot + turn * (rest - pivot));
                         maya.transform.rotation = turn;
                     }
-                    Cine(new CineCam.Shot(seat + new Vector3(-0.8f, 0.4f, -3.4f), seat + new Vector3(0.6f, -0.3f, 0f), 40f));
+                    Cine(new CineCam.Shot(seat + new Vector3(-0.6f, 0.5f, -4.1f), seat + new Vector3(0.45f, 0.08f, 0f), 42f));
                 };
                 if (mRig != null)
                 {

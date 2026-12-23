@@ -106,7 +106,7 @@ namespace ProjectInk
 
         static Transform HeadOf(Enemy e)
         {
-            var hd = e.body != null ? e.body.Bone("head") : null;
+            var hd = HeadMid(e.body);
             return hd != null ? hd : e.transform;
         }
 
@@ -116,8 +116,8 @@ namespace ProjectInk
             at = Vector2.zero;
             var c = Camera.main;
             if (subSource == null || c == null || subKind == VoiceKind.OffScreen) return false;
-            bool isHead = subSource == head || subSource.name == "head";
-            var world = subSource.position + Vector3.up * (isHead ? 0.42f : 1.75f) * Mathf.Max(1f, subSource.root.localScale.y * 0.85f);
+            bool isMid = subSource.name == "HeadMid", isHead = isMid || subSource == head || subSource.name == "head";
+            var world = subSource.position + Vector3.up * (isMid ? 0.25f : isHead ? 0.42f : 1.75f) * Mathf.Max(1f, subSource.root.localScale.y * 0.85f);
             var sp = c.WorldToScreenPoint(world);
             if (sp.z <= 0.05f) return false;
             at = new Vector2(sp.x / scale, (Screen.height - sp.y) / scale);

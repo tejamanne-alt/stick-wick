@@ -4008,3 +4008,23 @@ the wait, carries a dot across (`ThunderLine`). Paid off at the foot of the towe
 radio's thunder is the same recording through a small speaker (`thunder_walkie`, make_story_sfx.py); the storm's own strikes hold off meanwhile.
 The one outside is `thunder_open`: the built thunder is 93% below 300 Hz, all but silent on a phone's speaker.
 Compile check OK. Not run in Unity here.
+
+## 2026-12-24: The whole game's cameras reviewed
+
+Every chapter's story was played to its end outside Unity (all the game's own scripts, on a stand-in for the engine, each shot drawn and
+looked at). About thirty shots were at fault. The shared causes, in the new StoryShots.cs:
+- **Heads cut off:** a close shot looked at the head's bone, which is at the neck. `HeadMid`, the true middle of the head, is what
+  `HeroHead()`, `HeadOf()` and the subtitles go by now (SceneVersion 67: the scenes rebuild).
+- **A face behind something:** `FaceOf` tries the sides a face can be seen from and takes the clearest.
+- **The last fight's dead lying through the next scene:** `ClearStage` takes away the bodies, drums and crates where one is to play
+  (the Foreman, the Driver, the Handler).
+
+Then shot by shot. Ch1: the struggle for the gun was black, the lens inside a head; the katana's landing showed bare floor. Bank: the clerk on the
+phone sunk behind her counter. Street: the Driver's last words behind an oil drum. Home: Silas behind the hero's head; the blank eight
+seconds over the footprints (the camera was above the ceiling); closing Elena's eyes. Park: the hero talking with his head out of the
+picture; the Handler's back. Fortress: the drop into the passage, the generator, the Warden, the tower call, the stair, Voss's speech, the
+duel's opening, the race for the pistol, the refusal, "Let's go home". Walk-out: they sank out of the foot of the picture as Maya asked to
+go home; the camera stays further back. Epilogue: the swing and the drawer.
+
+Also: on a computer, holding E could never finish a drag prompt (it slipped back faster than it filled).
+Compile check OK. The stand-in has no particles, rain, glows or wet floors, and one screen shape. Not run in Unity here.

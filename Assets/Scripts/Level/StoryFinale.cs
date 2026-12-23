@@ -148,8 +148,8 @@ namespace ProjectInk
                 if (i == 2) Say("MAYA", "Papa! Look!", 1.8f);
                 // low, beside him, up past him at the sky: a silhouette on the lightning. The lens just off the floor's
                 // front edge (z -1.6) and under its top, so the stone's edge hides his feet and nothing cuts the frame
-                var camAt = p0 + (i == 1 ? new Vector3(2.2f, -0.4f, -2.4f) : new Vector3(-1.6f, -0.4f, -2.2f));
-                yield return Cut(i == 1 ? 2.8f : 1.9f, u => Static(camAt, hero.transform.position + new Vector3(0f, 1.6f, 0f), 40f), 0.03f);
+                var camAt = p0 + (i == 1 ? new Vector3(1.8f, 0.3f, -1.5f) : new Vector3(-1.5f, 0.3f, -1.5f));      // (on the floor: under its edge there was only the edge)
+                yield return Cut(i == 1 ? 2.8f : 1.9f, u => Static(camAt, hero.transform.position + new Vector3(0f, 1.05f, 0f), 46f), 0.03f);
             }
             // high, down on him: the drop under the dome's open front, the storm round him
             yield return Cut(2.0f, u => Static(p0 + new Vector3(-1.4f, 4.2f, -2.2f), p0 + new Vector3(0f, 0.6f, 0f), 44f), 0.04f);
@@ -193,21 +193,21 @@ namespace ProjectInk
             yield return Cut(2.0f, u => CineCam.DollyIn(HeroHead(), new Vector3(-0.5f, -0.05f, 1f), u, 2.2f, 1.4f, 30f), 0.015f);
             // flash 3: three nights... last night, the window, the phone: the order he gave
             Say("VOSS", "You know why we're here. You remember now. That night.", 3.0f, vh);
-            yield return Cut(2.4f, u => Static(vHead() + new Vector3(-1.4f, -0.1f, -1.2f), vHead(), 28f), 0.015f);
+            yield return Cut(2.4f, u => FaceOf(voss, 2.0f, 30f, true), 0.015f);
             yield return VossFlash(2, 3.0f, "VOSS", "Bring them to me. All of them. Alive.");
             Say("VOSS", "Six years I lived on your mercy. One phone call, and I'm finished.", 3.6f, vh);
-            yield return Cut(3.6f, u => CineCam.DollyIn(vHead(), new Vector3(1f, -0.1f, 0.6f), u, 2.4f, 1.6f, 28f), 0.015f);
+            yield return Cut(3.6f, u => FaceOf(voss, Mathf.Lerp(2.4f, 1.8f, CineCam.Ease(u)), 30f, true), 0.015f);
             Say("VOSS", "So I learned your trick. If I fall, Kessel falls with me. Every page of it.", 3.6f, vh);
-            yield return Cut(3.6f, u => Static(vHead() + new Vector3(-1.0f, 0.1f, -1.0f), vHead(), 30f), 0.015f);
+            yield return Cut(3.6f, u => FaceOf(voss, 1.7f, 30f, true), 0.015f);
             Say("VOSS", "Then a detective at your door. What was I meant to do? Wait?", 3.4f, vh);
             yield return Cut(3.4f, u => Static(Roof(154f, -6.5f) + Vector3.up * 1.6f, Roof(154.5f, 0f) + Vector3.up * 1.2f, 40f), 0.025f);
             Say("VOSS", "I told him to bring her. He never listened. Not once in his life.", 3.6f, vh);
-            yield return Cut(3.6f, u => Static(vHead() + new Vector3(-0.9f, 0.3f, -0.9f), vHead(), 28f), 0.015f);
+            yield return Cut(3.6f, u => FaceOf(voss, 1.6f, 30f, true), 0.015f);
             Say("YOU", "Your boy killed Elena.", 2.2f);
             Sound.Play(Sfx.Heartbeat, 0.9f);
             yield return Cut(2.4f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.4f, 0.2f, 1f), u, 1.5f, 1.0f, 28f), 0.01f);
             Say("VOSS", "...I know. And I still loved him. That's what fathers do. You'd know.", 4.0f, vh);
-            yield return Cut(4.0f, u => Static(vHead() + new Vector3(-0.8f, -0.2f, -0.8f), vHead(), 26f), 0.01f);
+            yield return Cut(4.0f, u => FaceOf(voss, 1.45f, 30f, true), 0.01f);
             Say("YOU", "And I killed him.", 2.0f);
             yield return Cut(2.2f, u => Static(HeroHead() + new Vector3(-0.8f, -0.3f, -0.8f), HeroHead(), 30f), 0.01f);
             Say("VOSS", "Yes. So here we are.", 2.2f, vh);
@@ -265,7 +265,7 @@ namespace ProjectInk
             Say("VOSS", "...I did teach you better than to trust me.", 2.8f, vh);
             Sound.Play(Sfx.SwordSwing, 0.9f, vHead());
             Sound.Play(Sfx.Glint, 0.8f, vHead());
-            yield return Cut(2.8f, u => KLowArc(FortressPlan.RoofY, vHead() + Vector3.down * 0.6f, u, 2.4f, -20f, 10f, 32f), 0.015f);
+            yield return Cut(2.8f, u => Glow(KLowArc(FortressPlan.RoofY, vHead() + Vector3.down * 0.6f, u, 2.8f, -20f, 10f, 34f), 6f, 18f, 11f), 0.015f);
             Say("YOU", "...I remember. All of it.", 2.4f);
             yield return Cut(2.4f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.4f, 0.2f, 1f), u, 1.5f, 0.9f, 28f), 0.01f);
         }
@@ -390,7 +390,14 @@ namespace ProjectInk
                 yield return RealWait(1.2f);
             }
             Say("VOSS", "Show me what's left of my best student.", 2.6f, HeadOf(voss));
-            yield return Cut(2.6f, u => KLowArc(FortressPlan.RoofY, new Vector3(155f, FortressPlan.RoofY + 1.2f, 0f), u, 5.0f, -70f, -110f, 40f), 0.02f);
+            // over the hero's shoulder, to him, the storm's glow behind him (from down the terrace he was a speck past a black shape)
+            yield return Cut(2.6f, u =>
+            {
+                var vm = HeadOf(voss).position;
+                var to = vm - HeroHead(); to.y = 0f; to.Normalize();
+                var side = Vector3.Cross(Vector3.up, to);
+                return Glow(Static(HeroHead() - to * Mathf.Lerp(1.35f, 1.1f, CineCam.Ease(u)) + side * 0.5f + Vector3.up * 0.12f, vm + Vector3.down * 0.3f, 34f), 6f, 20f, 12f);
+            }, 0.02f);
             SetArena(138f, FortressPlan.RoofX1);
             // the duel's shot: the two of them, centred and big, at every phone's width (16:9 to 21:9); the child in the
             // doorway when she fits. Open air at both ends of the terrace (the broken end is the drop, the storm): the
@@ -688,7 +695,7 @@ namespace ProjectInk
         void TieRibbon()
         {
             if (maya == null) return;
-            var hd = HeadOf(maya);
+            var hd = HeadBone(maya);
             if (wristBand != null) { Destroy(wristBand.gameObject); wristBand = null; }
             var bow = Ribbon.Bow(hd, 0.08f, true);
             // the bow is built in world metres: undo the head's scale (she is small), then sit it on top, facing out
@@ -736,9 +743,9 @@ namespace ProjectInk
             // off, she stood inside his body)
             if (maya != null) { maya.PuppetPose(new Vector3(bp.x - 0.75f, FortressPlan.RoofY, bp.z + 0.2f - 0.46f)); maya.PuppetPlay(Pick(maya.body, "idle_loose"), 0.2f); }
             Say("MAYA", "Papa?", 1.4f, maya != null ? HeadOf(maya) : null);
-            yield return Cut(1.8f, u => Static(Roof(bp.x - 1.0f, -3.5f) + Vector3.up * 1.0f, Roof(bp.x - 1.0f, bp.z) + Vector3.up * 0.8f, 36f), 0.01f);
+            yield return Cut(1.8f, u => Static(Roof(bp.x - 1.0f, -2.9f) + Vector3.up * 1.05f, Roof(bp.x - 0.5f, bp.z) + Vector3.up * 0.95f, 56f), 0.01f);
             Say("YOU", "...Let's go home.", 2.2f);
-            yield return Cut(2.6f, u => Static(Roof(bp.x - 1.0f, -3.2f) + Vector3.up * 0.9f, Roof(bp.x - 1.0f, bp.z) + Vector3.up * 0.75f, Mathf.Lerp(36f, 33f, u)), 0.01f);
+            yield return Cut(2.6f, u => Static(Roof(bp.x - 1.0f, -2.9f) + Vector3.up * 1.05f, Roof(bp.x - 0.5f, bp.z) + Vector3.up * 0.95f, Mathf.Lerp(56f, 52f, u)), 0.01f);
             Sound.MusicStop(2.0f);
             for (float t0 = 0f; t0 < 1.4f; t0 += StoryDt) { blackout = t0 / 1.4f; yield return null; }
             blackout = 1f;

@@ -495,7 +495,7 @@ namespace ProjectInk
                 AttachPhone(clerk);
             }
             Say("CLERK", "Yes, Mr. V... He's here. He's opening it now.", 3.0f, HeadT(clerk));
-            yield return Hold(3.0f, () => EndShot(Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)) + new Vector3(1.3f, 0.1f, -1.6f), Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)), 30f));
+            yield return Hold(3.0f, () => EndShot(Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)) + new Vector3(1.2f, 0.75f, -1.5f), Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)), 30f));
             if (phoneProp != null) phoneProp.gameObject.SetActive(false);
 
             }
@@ -661,7 +661,7 @@ namespace ProjectInk
             if (clerk != null) { clerk.SetFacing(1); AttachPhone(clerk); }
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
             Say("CLERK", "...Yes, Mr. V. He took it with him. He's leaving now.", 3.0f, HeadT(clerk));
-            yield return Hold(3.2f, () => EndShot(Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)) + new Vector3(-1.1f, 0.0f, -1.4f), Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)), 30f));
+            yield return Hold(3.2f, () => EndShot(Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)) + new Vector3(-1.05f, 0.6f, -1.35f), Head(clerk, new Vector3(TellerX, 1.5f, ClerkZ)), 30f));
             Sound.Play(Sfx.Heartbeat, 0.7f);
             Say("YOU", "...\"Mr. V.\"", 1.8f);
             yield return Hold(2.0f, () => EndShot(HeadC() + new Vector3(-0.45f, 0.02f, -0.9f), HeadC(), 28f));

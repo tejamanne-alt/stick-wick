@@ -324,7 +324,7 @@ namespace ProjectInk
                     float along = Vector2.Dot(pos - dragFrom, scDragDir) / (Screen.height * 0.28f);
                     pulled = Mathf.Max(pulled, Mathf.Clamp01(along));
                 }
-                else pulled = Mathf.MoveTowards(pulled, scProgress >= 0.98f ? 1f : Mathf.Floor(pulled * 4f) / 4f, StoryDt);
+                else if (!KeyHeld(SKey.E, SKey.Space)) pulled = Mathf.MoveTowards(pulled, scProgress >= 0.98f ? 1f : Mathf.Floor(pulled * 4f) / 4f, StoryDt);
                 pointerWasDown = down;
                 if (KeyHeld(SKey.E, SKey.Space)) pulled = Mathf.Min(1f, pulled + StoryDt / 1.2f);
                 scProgress = pulled;

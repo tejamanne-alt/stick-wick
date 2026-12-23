@@ -254,6 +254,9 @@ namespace ProjectInk
             }
             // where a mouth would be (none is drawn): on the ball's front, below the eyes. A walkie held up to talk goes
             // just in front of it (StoryControls.MouthOf); the old guess, 16 cm out from the bone, was inside the ball
+            var mid = new GameObject("HeadMid").transform;           // (the middle of the head: what a close shot looks at, StoryShots)
+            mid.SetParent(head, true);
+            mid.position = center;
             var mouth = new GameObject("Mouth").transform;
             mouth.SetParent(head, true);
             mouth.position = center + (fwd * 0.9f - Vector3.up * 0.42f).normalized * radius;

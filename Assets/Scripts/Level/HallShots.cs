@@ -25,8 +25,8 @@ namespace ProjectInk
         public const float RiseFov = 38f, RiseDrop = 0.04f;
         // him and the drawer, from his left, head to foot: the pull, and the push (the drag)
         public static readonly Vector3 ProfilePos = new Vector3(0.62f, 1.26f, -1.72f);
-        public static readonly Vector3 ProfileLook = new Vector3(0.22f, 0.95f, 0.03f);
-        public const float ProfileFov = 44f;
+        public static readonly Vector3 ProfileLook = new Vector3(0.22f, 1.03f, 0.03f);
+        public const float ProfileFov = 47f;
         // the book in his hand, against the light wall beyond him; his head bowed over it
         public static readonly Vector3 BookPos = new Vector3(0.4f, 1.15f, -1.55f);
         public static readonly Vector3 BookLook = new Vector3(0.3f, 1.05f, 0.05f);
@@ -37,8 +37,8 @@ namespace ProjectInk
         public const float InsertFov = 40f;
         // him, his hand on it ("It'll be me.")
         public static readonly Vector3 MediumPos = new Vector3(0.15f, 1.22f, -1.6f);
-        public static readonly Vector3 MediumLook = new Vector3(0.42f, 1.0f, 0.05f);
-        public const float MediumFov = 40f;
+        public static readonly Vector3 MediumLook = new Vector3(0.42f, 1.08f, 0.05f);
+        public const float MediumFov = 44f;
         // the way out: from the corridor by the stairs, down the hall to the kitchen's door; then to her photo
         public static readonly Vector3 EndPos = new Vector3(0.06f, 1.42f, 1.83f);
         public static readonly Vector3 EndLook = new Vector3(0.74f, 1.0f, -3.12f);

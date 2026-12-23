@@ -515,7 +515,7 @@ namespace ProjectInk
                 hero.CinePuppet();
                 var hole = new Vector3(KesselPlan.MurderHoleDrop.x, KesselPlan.MurderHoleDrop.y, 0f);
                 hero.CinePose(hole);
-                yield return Cut(0.8f, u => Static(hole + new Vector3(0f, -1.0f, -4.5f), hole, 40f), 0.02f,
+                yield return Cut(0.8f, u => Static(new Vector3(hole.x - 2.4f, 16.5f, -2.4f), hero.transform.position + Vector3.up * 0.8f, 50f), 0.02f,
                     u => hero.CinePose(Vector3.Lerp(hole, new Vector3(hole.x, 15.4f, 0f), u * u)));
                 hero.body.Play(hero.body.Has("land_heavy") ? "land_heavy" : "idle", 0.05f);
                 Sound.Play(Sfx.Land, 1.2f, hero.transform.position);
@@ -699,7 +699,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Glass, 1f, gen);
             Sound.Play(Sfx.Buzz, 1f, gen);
             if (InkFx.Instance != null) { InkFx.Instance.Splash(gen, Vector3.up, 60, new Color(0.95f, 0.95f, 0.95f)); InkFx.Instance.ImpactFlash(0.08f); }
-            yield return Cut(1.2f, u => Static(gen + new Vector3(-2.6f, 0.4f, -3.2f), gen, 40f), 0.05f);
+            yield return Cut(1.2f, u => Static(gen + new Vector3(2.1f, -0.7f, -5.4f), gen, 42f), 0.05f);
             fBlackout = true;
             kesselDark = true;
             Sound.Music("dark", 0.55f, true, 0.8f);
@@ -913,15 +913,15 @@ namespace ProjectInk
             warden.DriverPhase = 2;
             warden.arenaMinX = kx0; warden.arenaMaxX = kx1;
             warden.Puppet();
-            warden.PuppetPose(new Vector3(641.6f, 15.4f, 3.0f));            // at the table's head, behind his chair (behind the lane)
+            warden.PuppetPose(new Vector3(642.1f, 15.4f, 3.0f));            // at the table's head, clear of his chair's back (behind the lane)
             warden.SetFacing(-1);
             warden.PuppetPlay("sentry", 0f);                                // the man who kept the door, on his post (not a fighter's guard yet)
             wardenStage = 0;
             Enemy.StoryFinale = EndIt((e, hit) => StartCoroutine(WardenFinish(e)));                       // END IT, THE BELL (Finishers.cs)
-            yield return Cut(3.6f, u => CineCam.LateralReveal(new Vector3(kx0 + 0.6f, 17.6f, -1.6f), new Vector3(kx0 + 4f, 17.8f, -2.4f), new Vector3(640f, 17f, 2f), u, 46f), 0.02f);
+            yield return Cut(3.6f, u => CineCam.LateralReveal(new Vector3(kx0 + 3.0f, 17.3f, 0.9f), new Vector3(kx0 + 8f, 17.5f, 0.2f), new Vector3(640f, 16.8f, 2.4f), u, 40f), 0.02f);
             Dress(warden.body, Look.Warden);
             Say("THE WARDEN", "Twenty years I kept his door. Boss says whoever brings the book gets the chair.", 3.6f, HeadOf(warden));
-            yield return Cut(3.6f, u => CineCam.DollyIn(HeadOf(warden).position, new Vector3(1f, -0.1f, 0.4f), u, 7f, 3.2f, 30f), 0.015f);
+            yield return Cut(3.6f, u => Static(Vector3.Lerp(new Vector3(638.9f, 17.1f, 1.75f), new Vector3(640.0f, 17.1f, 1.95f), CineCam.Ease(u)), HeadOf(warden).position + Vector3.down * 0.05f, 36f), 0.015f);
             // round the table's head into the lane: past his chair (x 640.4..641.2, z 2.7..3.5), clear of the table
             // (x 626..640, z 2.4..3.8) and of the gallery stair's treads (x 640..644, in front of z 1.6); his own width
             // is 0.3 either side. (He used to walk straight through the chair and the table's end to x 624: 18 m in 2.6 s

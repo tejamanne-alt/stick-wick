@@ -471,10 +471,12 @@ namespace ProjectInk
             float dist = 3.4f;
             dist = Mathf.Lerp(dist, 2.9f, WoEase(16.2f, 24.5f, t));
             dist = Mathf.Lerp(dist, 3.4f, WoEase(25.2f, 29.5f, t));
-            dist = Mathf.Lerp(dist, 4.6f, reveal);
-            dist = Mathf.Lerp(dist, 6.0f, slow);
+            // (far enough back to keep the two of them in it, down to her chest, under the whole of the hill: at 4.6 and 6.0
+            // she sank out of the picture as she asked to go home, and he was a head at its foot)
+            dist = Mathf.Lerp(dist, 6.2f, reveal);
+            dist = Mathf.Lerp(dist, 8.6f, slow);
             float camY = hp.y + heroHeight * 0.8f + 0.25f * reveal + 0.45f * slow;
-            float lookY = hp.y + heroHeight * 0.7f + 1.4f * reveal + 0.9f * slow;
+            float lookY = hp.y + heroHeight * 0.7f + 1.3f * reveal + 0.9f * slow;
             float fov = 36f + 6f * reveal + 4f * slow;
             // waiting at the porch until they come to it, then backing away in front of them
             float zStatic = -8.6f, zFollow = hp.z - dist;

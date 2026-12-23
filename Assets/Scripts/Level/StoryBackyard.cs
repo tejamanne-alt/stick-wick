@@ -176,7 +176,7 @@ namespace ProjectInk
                 hero.CinePose(new Vector3(2.2f, 0f, 0f));
                 hero.body.Play("walk", 0.2f, true, 0.8f);
                 StartCoroutine(FadeIn(1.0f));
-                yield return Move(4.2f, u => CineCam.Truck(new Vector3(1.4f, 0.45f, -2.6f), new Vector3(7.6f, 0.45f, -2.6f), new Vector3(1.4f, 0.1f, 2.6f), u, 44f),
+                yield return Move(4.2f, u => CineCam.Truck(new Vector3(1.4f, 0.45f, -2.6f), new Vector3(7.6f, 0.45f, -2.9f), new Vector3(1.4f, 0.42f, 2.6f), u, 48f),
                     u =>
                     {
                         hero.CinePose(new Vector3(Mathf.Lerp(2.2f, 8.2f, u), 0f, 0f));
@@ -217,7 +217,7 @@ namespace ProjectInk
                 HoldWalkie(true);
                 WalkieUp(true, 3f);                         // its speaker at his lips (the clip's hand, set right by the arm IK)
                 // ------------------------------------------------ 4.4 he answers: an extreme close on the walkie at his mouth
-                System.Action atMouth = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.45f, -0.12f, -0.55f), HeroHead() + Vector3.down * 0.12f, 26f));
+                System.Action atMouth = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.85f, -0.06f, -0.95f), HeroHead() + Vector3.down * 0.06f, 29f));
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, atMouth));
                 yield return HoldTo("HOLD TO TALK", 1.2f, null);
                 Sound.Play(Sfx.Static, 0.3f, null, 2f);
@@ -598,7 +598,7 @@ namespace ProjectInk
                     handler.SetFacing(-1);
                     handler.PuppetPlay(handler.body.Has("kneel_hurt") ? "kneel_hurt" : "idle", 0.2f);
                 }
-                hero.CinePose(at + new Vector3(-0.95f, 0f, -0.2f));
+                hero.CinePose(at + new Vector3(-1.3f, 0f, -0.2f));
                 hero.SetFacing(1);
                 // face to face across the 0.2 m of depth between them: his fist goes to the man's collar
                 hero.LookAtXZ(at);
@@ -608,17 +608,18 @@ namespace ProjectInk
             Sound.Play(Sfx.Breath, 0.8f, hero.Chest, 0.9f);
             var hh = handler != null ? HeadOf(handler) : null;
             System.Func<Vector3> hHead = () => hh != null ? hh.position : at + Vector3.up * 1.2f;
+            ClearStage(at.x, 2.6f, handler);
             var two = at + new Vector3(-0.5f * m, 0.8f, 0f);
             // held, wide: the two of them against the van
             yield return Hold(1.4f, () => Cine(new CineCam.Shot(two + new Vector3(-0.2f, 0.4f, -3.8f), two, 34f)));
             Say("YOU", "Where's the van going?", 2.0f);
             yield return Hold(2.2f, () => Cine(new CineCam.Shot(two + new Vector3(-0.2f, 0.4f, -3.8f), two, 34f)));
             Say("THE HANDLER", "...Kessel Hill. The old fort, with the observatory.", 3.2f, hh);
-            yield return Move(3.4f, u => CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), u, 2.6f, 1.4f, 32f));
+            yield return Move(3.4f, u => FaceOf(handler, Mathf.Lerp(2.4f, 1.6f, CineCam.Ease(u)), 32f));
             Say("THE HANDLER", "He won't hurt her. She was bait. We kept her by the swings till you came home.", 3.2f, hh);
-            yield return Hold(3.4f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
+            yield return Hold(3.4f, () => Cine(FaceOf(handler, 1.6f, 32f)));
             Say("THE HANDLER", "He pulled you off the street at nineteen. You were more his son than Silas ever was...", 4.0f, hh);
-            yield return Hold(4.2f, () => Cine(CineCam.DollyIn(hHead(), new Vector3(-m, -0.15f, 0.7f), 1f, 2.6f, 1.4f, 32f)));
+            yield return Hold(4.2f, () => Cine(FaceOf(handler, 1.6f, 32f)));
             Say("THE HANDLER", "...and you just killed Silas.", 2.4f, hh);
             Sound.Play(Sfx.Heartbeat, 0.8f);
             yield return Hold(2.6f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(m * 1.4f, 0.1f, -1.1f), HeroHead(), 32f)));

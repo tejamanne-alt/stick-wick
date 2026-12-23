@@ -534,7 +534,7 @@ namespace ProjectInk
                 PoseKatana(flyingKatana, pos, spin);
                 DisarmSettle(a, ent, reelEntry, ref kickDone, ref reelDone);
                 if (!landed) DisarmShot(pos + new Vector3(side * 0.9f, -0.25f, -2.1f), pos, 40f);
-                else DisarmShot(pos + new Vector3(side * 1.4f, 0.18f, -1.0f), pos + new Vector3(-side * 0.2f, 0.02f, 0f), 36f);
+                else DisarmShot(pos + new Vector3(side * 0.9f, 0.62f, -1.35f), pos + new Vector3(-side * 0.1f, 0.05f, 0f), 40f);
                 if (landed && slideV <= 0.001f && Mathf.Abs(Mathf.DeltaAngle(spin, Mathf.Round(spin / 180f) * 180f)) < 0.5f)
                 {
                     Sound.Play(Sfx.MetalClang, 0.4f, pos, 1.3f);
