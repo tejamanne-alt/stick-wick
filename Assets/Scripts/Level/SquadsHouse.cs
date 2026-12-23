@@ -116,6 +116,9 @@ namespace ProjectInk
         Vector3 from;
         float t, hold, level, leaving = -1f;
 
+        /// <summary>One soft cloud (the pistol's smoke is made of them too).</summary>
+        public static Texture2D Puffs { get { if (tex == null) tex = Texture(128); return tex; } }
+
         /// <summary>Thick enough to hide in.</summary>
         public bool Thick => level > 0.5f;
 
@@ -134,8 +137,7 @@ namespace ProjectInk
         void Build(float x0, float x1, float y)
         {
             block = new MaterialPropertyBlock();
-            if (tex == null) tex = Texture(128);
-            if (mat == null) mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = tex };
+            if (mat == null) mat = new Material(Shader.Find("Sprites/Default")) { mainTexture = Puffs };
             float width = x1 - x0;
             int behind = Mathf.Clamp(Mathf.RoundToInt(width * 1.9f), 10, 24), front = Mathf.Clamp(Mathf.RoundToInt(width * 0.5f), 4, 8);
             for (int i = 0; i < behind; i++)

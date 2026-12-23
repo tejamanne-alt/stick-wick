@@ -304,16 +304,17 @@ namespace ProjectInk
 
         static Material Flat(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
-        /// <summary>The pistol, free in the world (FighterFactory's model), lying on its side, its middle at the root.</summary>
+        /// <summary>The pistol, free in the world, lying on its side, its middle at the root.</summary>
         static Transform MakePistol(string name)
         {
             var t = new GameObject(name).transform;
             var m = new GameObject("Model").transform;
             m.SetParent(t, false);
-            FighterFactory.Model(m, FightStyle.Gun, Flat(new Color(0.025f, 0.025f, 0.03f)));
-            // on its side: its +x up (it is 4.5 cm thick), the grip turned out flat; centred on the root
+            bool real = VossPistol.On(m) != null;
+            if (!real) FighterFactory.Model(m, FightStyle.Gun, Flat(new Color(0.025f, 0.025f, 0.03f)));
+            // on its side: its +x up, the grip turned out flat; centred on the root
             m.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            m.localPosition = new Vector3(-0.03f, 0.0225f, -0.06f);
+            m.localPosition = new Vector3(-0.03f, real ? VossPistol.HalfThick : 0.0225f, -0.06f);
             foreach (var c in t.GetComponentsInChildren<Collider>()) Destroy(c);
             return t;
         }
@@ -333,9 +334,32 @@ namespace ProjectInk
         {
             get
             {
+                if (heroGun != null) return heroGun.TransformPoint(VossPistol.Muzzle);
                 var m = hero.pistol != null ? hero.pistol.transform.Find("Muzzle") : null;
                 return m != null ? m.position : ClipPt(hero, RoofClips.AimMuzzle);
             }
+        }
+
+        Transform heroGun;                                 // Voss's pistol, in the hero's hand
+
+        /// <summary>The hero has the gun: the same pistol, not his own plain one (hidden while this one's in his hand).</summary>
+        void HeroTakesGun()
+        {
+            hero.CineArm(FightStyle.Gun, 1);
+            if (hero.pistol == null || heroGun != null) return;
+            var g = GunInHand(hero, "RoofGunHeld");
+            if (g == null) return;
+            if (g.GetComponent<VossPistol>() == null) { Destroy(g.gameObject); return; }      // (no model: he keeps the plain one)
+            foreach (var r in hero.pistol.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            g.SetParent(hero.pistol.transform, true);                                       // shown and hidden with it
+            heroGun = g;
+        }
+
+        /// <summary>A shot from it: the slide, the case, the flash, the smoke.</summary>
+        void GunFires(Transform gun, bool last)
+        {
+            var p = gun != null ? gun.GetComponent<VossPistol>() : null;
+            if (p != null) p.Fire(last, FortressPlan.RoofY + 0.012f);
         }
 
         /// <summary>His right shoulder (vs_shoulder_hit is made for a shot there: the left hand goes onto it).</summary>
@@ -655,9 +679,20 @@ namespace ProjectInk
             voss.PuppetPlay(Pick(voss.body, "gun_aim", "gun_idle", "idle"), 0.12f);
             ShowGun(true);
             Sound.Play(Sfx.GunDraw, 1f, voss.Chest);
-            Sound.PlayLater(Sfx.GunCock, 0.5f, 1f, voss.Chest);
             Say("VOSS", "Enough of the old ways.", 1.6f, HeadOf(voss));
-            yield return Cut(1.5f, u => Static(hero.transform.position + new Vector3(-1.0f, 1.55f, -1.25f), voss.Chest + Vector3.up * 0.15f, 38f), 0.012f);
+            yield return Cut(1.3f, u => Static(hero.transform.position + new Vector3(-1.0f, 1.55f, -1.25f), voss.Chest + Vector3.up * 0.15f, 38f), 0.012f);
+            // (a2) the pistol itself, close: the slide drawn back and let go, the rain on it
+            if (vossGun != null && vossGun.GetComponent<VossPistol>() != null)
+            {
+                vossGun.GetComponent<VossPistol>().Rack(0.22f);
+                Sound.PlayLater(Sfx.GunCock, 0.26f, 1f, vossGun.position);
+                yield return Cut(1.15f, u =>
+                {
+                    var c = vossGun.TransformPoint(new Vector3(0f, 0.015f, 0.055f));
+                    return Static(c + new Vector3(-0.16f + 0.05f * u, 0.07f, -0.50f), c, 30f);
+                }, 0.0025f);
+            }
+            else Sound.Play(Sfx.GunCock, 1f, voss.Chest);
             // (b) he goes in under it: both hands on the wrist
             var hc = Roof(gunAt.x - 0.31f, GunZ);
             hero.body.Play(Pick(hero.body, "clinch_enter", "rush_in", "walk"), 0.05f);
@@ -689,6 +724,7 @@ namespace ProjectInk
                 fired = true;
                 var mz = VossMuzzle;
                 if (InkFx.Instance != null) { InkFx.Instance.Shot(mz, mz + Vector3.up * 9f + Vector3.forward * 2f); InkFx.Instance.ImpactFlash(0.05f); }
+                GunFires(vossGun, false);
                 Sound.Play(Sfx.GunshotIndoor, 1f, mz);
                 MayaFlinch(1.4f);
                 if (cam != null) cam.Shake(0.14f, 0.2f);
@@ -1156,7 +1192,7 @@ namespace ProjectInk
             if (leaderWins)
             {
                 if (floorGun != null) floorGun.gameObject.SetActive(false);
-                if (winner == (Fighter)hero) hero.CineArm(FightStyle.Gun, 1); else ShowGun(true);
+                if (winner == (Fighter)hero) HeroTakesGun(); else ShowGun(true);
                 Sound.Play(Sfx.GunCock, 0.6f, gunAt, winner == (Fighter)hero ? 1.1f : 0.9f);
                 Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, slap);                      // the other palm on the wet stone, short
                 WaterUp(gunAt, 10);
@@ -1192,7 +1228,7 @@ namespace ProjectInk
             {
                 // the gun up off the stone into his hand as he comes up
                 if (floorGun != null) floorGun.gameObject.SetActive(false);
-                if (winner == (Fighter)hero) hero.CineArm(FightStyle.Gun, 1); else ShowGun(true);
+                if (winner == (Fighter)hero) HeroTakesGun(); else ShowGun(true);
                 Sound.Play(Sfx.GunCock, 0.6f, squirtTo, winner == (Fighter)hero ? 1.1f : 0.9f);
             }
             StartCoroutine(ShiftAlong(loser, lsh, Pick(loser.body, RoofClips.Kneel, "kneel_hand", "kneel_hold"), 0.35f));
@@ -1240,6 +1276,7 @@ namespace ProjectInk
             var aimAt = hPos + Vector3.up * 0.75f;
             var miss = mz + (aimAt - mz).normalized * 14f;
             if (InkFx.Instance != null) { InkFx.Instance.Shot(mz, rolled ? miss : aimAt); InkFx.Instance.ImpactFlash(0.05f); }
+            GunFires(vossGun, false);
             Sound.Play(Sfx.GunshotIndoor, 1f, mz);
             if (rolled) Sound.Play(Sfx.Whoosh, 0.7f, aimAt, 1.6f);                // it goes over him
             MayaFlinch(1.6f);
@@ -1424,6 +1461,7 @@ namespace ProjectInk
             hero.body.Play(Pick(hero.body, RoofClips.Fire, "gun_shoot"), 0.03f);
             var shoulder = VossShoulder;
             if (InkFx.Instance != null) { InkFx.Instance.Shot(HeroMuzzle, shoulder); InkFx.Instance.ImpactFlash(0.07f); InkFx.Instance.Splash(shoulder, dir, 24, voss.InkColor); }
+            GunFires(heroGun, true);                                              // the last round: the slide stays back
             Sound.Play(Sfx.GunshotIndoor, 1f, HeroMuzzle);
             Sound.Play(Sfx.Boom, 0.5f, shoulder);
             Lightning(0.9f, 0f, 0f);
@@ -1653,7 +1691,7 @@ namespace ProjectInk
                 rrH = Roof(GunX + 0.6f, GunZ);
                 rrLipX = LipX;
                 hero.CinePose(rrH);
-                hero.CineArm(FightStyle.Gun, 1);
+                HeroTakesGun();
                 hero.body.Play(Pick(hero.body, RoofClips.KneelAim, "gun_aim"), 0f);
                 LipStones();
                 HangPose(false);
@@ -1666,6 +1704,7 @@ namespace ProjectInk
             var gp = Stone(rrH + hero.transform.right * 0.55f);
             hero.CineArm(FightStyle.Fists);
             FloorGunAt(gp + Vector3.up * 0.5f, Random.Range(0f, 360f));
+            { var fp = floorGun.GetComponentInChildren<VossPistol>(true); if (fp != null) fp.Locked = true; }      // empty: as he fired it
             floorGunSpin = 0f;
             bool clank = false;
             yield return Cut(1.1f, u => Static(gp + new Vector3(-0.3f, 0.16f, -0.55f), gp + Vector3.up * 0.06f, 30f), 0.003f, u =>

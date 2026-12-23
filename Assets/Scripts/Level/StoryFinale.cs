@@ -604,31 +604,35 @@ namespace ProjectInk
 
         void ShowGun(bool on)
         {
-            if (vossGun == null && on && voss != null && voss.body != null)
-            {
-                var hand = voss.body.Bone("hand.R");
-                if (hand == null) return;
-                // the pistol (FighterFactory's: its barrel along +z, the grip down -y) with its barrel along the hand,
-                // wrist to knuckles (measured: the hand bone to its fingers), its top on the thumb's side (the V4 hand's
-                // +x, tools/blender/v4_rig.py), at its real size. (It hung off the bone unturned: the barrel stuck out of
-                // his palm, square to his arm, and the aim line started beside it.)
-                var fing = voss.body.Bone("fingers.R");
-                var along = fing != null ? hand.InverseTransformDirection(fing.position - hand.position) : Vector3.up;
-                along = along.sqrMagnitude > 1e-8f ? along.normalized : Vector3.up;
-                var top = Vector3.right - along * Vector3.Dot(Vector3.right, along);
-                float s = Mathf.Max(0.01f, hand.lossyScale.x);
-                vossGun = new GameObject("VossGun").transform;
-                vossGun.SetParent(hand, false);
-                vossGun.localRotation = Quaternion.LookRotation(along, top.sqrMagnitude > 1e-6f ? top.normalized : Vector3.forward);
-                vossGun.localScale = Vector3.one / s;
-                vossGun.localPosition = along * (0.03f / s);
-                FighterFactory.Model(vossGun, FightStyle.Gun, new Material(Shader.Find("Unlit/Color")) { color = new Color(0.02f, 0.02f, 0.02f) });
-            }
+            if (vossGun == null && on && voss != null) vossGun = GunInHand(voss, "VossGun");
             if (vossGun != null) vossGun.gameObject.SetActive(on);
         }
 
-        /// <summary>The muzzle: the end of the barrel (FighterFactory's pistol: z 0.17, 0.02 up).</summary>
-        Vector3 VossMuzzle => vossGun != null ? vossGun.TransformPoint(new Vector3(0f, 0.02f, 0.17f)) : voss != null ? voss.Chest + Vector3.up * 0.25f : Vector3.zero;
+        /// <summary>The pistol in a man's right hand (Voss's, and the hero's once he has it off him).</summary>
+        static Transform GunInHand(Fighter f, string name)
+        {
+            var hand = f != null && f.body != null ? f.body.Bone("hand.R") : null;
+            if (hand == null) return null;
+            // the pistol (FighterFactory's: its barrel along +z, the grip down -y) with its barrel along the hand,
+            // wrist to knuckles (measured: the hand bone to its fingers), its top on the thumb's side (the V4 hand's
+            // +x, tools/blender/v4_rig.py), at its real size. (It hung off the bone unturned: the barrel stuck out of
+            // his palm, square to his arm, and the aim line started beside it.)
+            var fing = f.body.Bone("fingers.R");
+            var along = fing != null ? hand.InverseTransformDirection(fing.position - hand.position) : Vector3.up;
+            along = along.sqrMagnitude > 1e-8f ? along.normalized : Vector3.up;
+            var top = Vector3.right - along * Vector3.Dot(Vector3.right, along);
+            float s = Mathf.Max(0.01f, hand.lossyScale.x);
+            var gun = new GameObject(name).transform;
+            gun.SetParent(hand, false);
+            gun.localRotation = Quaternion.LookRotation(along, top.sqrMagnitude > 1e-6f ? top.normalized : Vector3.forward);
+            gun.localScale = Vector3.one / s;
+            gun.localPosition = along * (0.03f / s);
+            if (VossPistol.On(gun) == null) FighterFactory.Model(gun, FightStyle.Gun, new Material(Shader.Find("Unlit/Color")) { color = new Color(0.02f, 0.02f, 0.02f) });
+            return gun;
+        }
+
+        /// <summary>The muzzle: the end of the barrel.</summary>
+        Vector3 VossMuzzle => vossGun != null ? vossGun.TransformPoint(VossPistol.Muzzle) : voss != null ? voss.Chest + Vector3.up * 0.25f : Vector3.zero;
 
         // ================================================================ the fall: StoryRoofRace.cs (TheFall)
 

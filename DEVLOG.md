@@ -3850,3 +3850,18 @@ player's (hold to walk or run, swipe to rush in). Story and fight mode; the Towe
 
 The player didn't like the long chain he picks up and whips with (it lay under the crane). In fight mode a bottle to throw
 lies there instead. Then the same in chapter 1's story. Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Chapter 6, the roof: Voss's pistol, a real one
+
+It was two black boxes, in close-up too. Now (`tools/blender/build_pistol.py`, `VossPistol.cs`, `Pistol.shader`):
+- **The model:** a blued officer's automatic. The slide with its serrations, sights, ejection port, silver inlaid scrolls,
+  KESSEL ARSENAL on one side and No. 0001 on the other; the barrel and its bore; hammer, trigger and guard, slide stop,
+  safety, magazine and its catch; walnut grips cut in diamonds with a silver V, their screws; a lanyard ring. 250 beads of
+  rain standing on it. About 43,000 triangles, one 2048 texture, one material.
+- **Its light:** the sets are baked and nothing lights a thing that moves, so its shader carries the storm: a key, a rim, the
+  sky's reflection sliding along it as it spins, and the lightning.
+- **It works:** he racks it as he draws (a new close shot, 1.15 s); each shot sends the slide back, throws a case that bounces
+  on the stone, flashes, and leaves smoke. The hero's is the last round: the slide stays back, and it's still back when the
+  pistol drops from his fingers.
+- The hero now holds the same pistol when he wins it (it used to change into his own plain one).
+- Compile check OK. Not run in Unity here.

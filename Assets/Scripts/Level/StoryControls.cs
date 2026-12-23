@@ -455,7 +455,7 @@ namespace ProjectInk
         /// <summary>A prop's FBX in the walkie's frame, whatever axes the import gave it (as StoryBuilder.AlignAxes
         /// does for the sets): its Mark_X/Y/Z empties say where Blender's axes went; Blender (x, y, z) is the
         /// prop's (x, z, y).</summary>
-        static void AlignProp(Transform model)
+        internal static void AlignProp(Transform model)
         {
             Transform mx = null, my = null, mz = null;
             foreach (var t in model.GetComponentsInChildren<Transform>(true))
