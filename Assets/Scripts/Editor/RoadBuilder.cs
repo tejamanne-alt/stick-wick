@@ -137,29 +137,42 @@ namespace ProjectInk.EditorTools
 
             var beamTex = EnvironmentBuilder.SaveTex("RoadBeam", EnvironmentBuilder.ConeTexture(128, 256), TextureWrapMode.Clamp);
             var glowTex = EnvironmentBuilder.SaveTex("RoadGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
-            // the headlights, in the body: a beam from each lamp (three planes round its axis, so it reads from any
-            // side: from above, from behind, from the front), the lamps' glare, the long pool they throw up the road
+            // the headlights, in the body: from each lamp a wide, shallow, soft beam (a true volume: LightBeam.cs), the
+            // lamps' glare; and the two lamps' light on the road, lying on it with the car (not rolling with the body)
             if (bodyPivot != null)
             {
-                var beamMat = EnvironmentBuilder.TexMat("RoadHeadBeam", "Legacy Shaders/Particles/Additive", beamTex, Vector2.one, new Color(0.26f, 0.26f, 0.26f, 0.5f));
                 var lampMat = EnvironmentBuilder.TexMat("RoadHeadGlow", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.6f, 0.6f, 0.6f, 0.5f));
-                var poolMat = EnvironmentBuilder.TexMat("RoadHeadPool", "Legacy Shaders/Particles/Additive", glowTex, Vector2.one, new Color(0.46f, 0.46f, 0.46f, 0.5f));
+                const float L = LightBeam.HeadLength;
+                float dip = LightBeam.HeadDip * Mathf.Deg2Rad;
+                var ahead = new Vector3(Mathf.Cos(dip), -Mathf.Sin(dip), 0f);
+                var hull = Saved(LightBeam.Hull(LightBeam.HeadLens, LightBeam.HeadSpread, L), "Road_HeadBeamHull.asset");
+                var beamMat = Saved(LightBeam.BeamMaterial(LightBeam.HeadLens, LightBeam.HeadSpread, L, LightBeam.HeadHot, LightBeam.HeadPower), "RoadHeadBeam.mat");
+                var poolMat = Saved(LightBeam.PoolMaterial(LightBeam.HeadSpread, LightBeam.HeadFlat, L, LightBeam.HeadHot, LightBeam.HeadLift, LightBeam.HeadSheen), "RoadHeadPool.mat");
                 var lights = new GameObject("Headlights").transform;
                 lights.SetParent(bodyPivot, false);
                 foreach (float side in new[] { 1f, -1f })
                 {
                     var lamp = RoadPlan.HeadlampLocal; lamp.z *= side;
                     string nm = side > 0f ? "HeadlightL" : "HeadlightR";
-                    var beam = BeamMesh(lights, nm, 22f, 0.25f, 6.5f, beamMat, 3);
+                    var beam = LightBeam.Make(lights, nm, hull, beamMat);
                     beam.localPosition = lamp;
-                    beam.localRotation = Quaternion.Euler(0f, 0f, -3f);
-                    var glow = StoryBuilder.Quad(lights, nm + "Glow", Vector3.zero, new Vector2(0.9f, 0.6f), lampMat);
+                    beam.localRotation = Quaternion.LookRotation(ahead, Vector3.up);
+                    beam.localScale = new Vector3(1f, LightBeam.HeadFlat, 1f);
+                    // (the road under the car, in the lamp's space: the same for both, they are level)
+                    LightBeam.SetGround(beamMat, LightBeam.GroundPlane(beam, bodyPivot.position, bodyPivot.up));
+                    var glow = StoryBuilder.Quad(lights, nm + "Glow", Vector3.zero, new Vector2(1.1f, 0.75f), lampMat);
                     glow.localPosition = lamp + new Vector3(0.05f, 0f, 0f);
                     glow.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 }
-                var pool = StoryBuilder.Quad(lights, "HeadlightPool", Vector3.zero, new Vector2(26f, 8f), poolMat);
-                pool.localPosition = new Vector3(14f, 0.06f, 0f);
-                pool.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                // (tipped up a hair, so where the hill road steepens ahead it doesn't sink under it)
+                var sheet = Saved(LightBeam.PoolMesh(new Vector2(L, L), new Vector3(L * 0.5f + 2f, 0f, 0f)), "Road_HeadPoolSheet.asset");
+                var pool = LightBeam.Make(carPivot, "HeadlightPool", sheet, poolMat);
+                pool.localPosition = new Vector3(0f, 0.05f, 0f);
+                pool.localRotation = Quaternion.Euler(0f, 0f, 0.4f);
+                Vector3 In(float z) => pool.InverseTransformPoint(carPivot.TransformPoint(new Vector3(RoadPlan.HeadlampLocal.x, RoadPlan.HeadlampLocal.y, z)));
+                LightBeam.SetLamps(poolMat, In(RoadPlan.HeadlampLocal.z), In(-RoadPlan.HeadlampLocal.z), pool.InverseTransformDirection(carPivot.TransformDirection(ahead)));
+                EditorUtility.SetDirty(beamMat);
+                EditorUtility.SetDirty(poolMat);
             }
 
             // the fortress, readable from the hill: a beam down the face from each floodlight on its walls ("floodlights
@@ -241,6 +254,15 @@ namespace ProjectInk.EditorTools
             for (int i = 0; i < 5; i++)
                 points[i] = PrototypeBuilder.Point(spawnRoot, ((SpawnKind)i).ToString(), new Vector3(20f, 0f, 0f));
             heroStart = RoadPlan.GetOutSpot;
+        }
+
+        /// <summary>Kept as an asset, so the scene can hold on to it.</summary>
+        static T Saved<T>(T made, string file) where T : Object
+        {
+            string path = "Assets/Generated/" + file;
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(made, path);
+            return made;
         }
 
         /// <summary>A beam of light: `planes` quads crossed round local +x, from a narrow end at the lamp to a wide

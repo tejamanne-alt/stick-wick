@@ -3682,3 +3682,19 @@ at 1 for his finale, so a man who dies in a scene still counted as alive.
   the chair, on Elena on the kitchen floor, and on every fight mode boss once he's down under the DOWN title.
 - The Driver, the Handler and the Warden still blink: they're beaten, not dead, and they talk.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-23: Torchlight and headlights: wide, soft, and lying on the ground
+
+The torches (the backyard's men, the fortress's guards) and the car's headlamps on the hill road looked like sharp
+blades. Each beam was two or three crossed flat cards with a triangle painted on them, narrowed twice over (a torch came
+out about 20 degrees wide), with the cards' edges and creases showing from most angles.
+- `Resources/Fx/Light/LightBeam.shader`: the beam is now a true soft volume, worked out per pixel: a bright middle melting
+  into a wide spill, falling off with distance, the same from every side and with the camera inside it. It stops at the
+  ground. A torch is about 60 degrees wide and reaches 9 m; a headlamp about 80 across, shallow, 42 m.
+- `LightPool.shader`: where the light lands. It brightens the baked ground's own picture, so stones and road markings
+  come up in it. Torches had nothing on the ground before; the car had one oval glow.
+- `LightBeam.cs` holds the numbers, hulls and materials for both. A lens glares more when it looks into the camera.
+- The wall walk's sentries point down past their feet, so their light ignores the ground they stand on.
+- `node tools/light_preview.js OUT_DIR` draws old against new without Unity, from the game's own light maths and numbers.
+- SceneVersion 61 (the road scene must rebuild). Compile check OK, the shaders' HLSL checked. Not run in Unity here: how
+  bright it sits on the real baked sets wants an eye on the phone.

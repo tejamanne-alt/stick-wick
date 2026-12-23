@@ -41,7 +41,7 @@ namespace ProjectInk
         Texture2D ribbonTex;
         Texture2D[] takenStills;
         float parkSwingFrom = -1f;
-        Material torchMat, torchGlowMat;
+        Material torchGlowMat;
         /// <summary>The two men who come through the broken gate in 4.8: the first of the garden's fight.</summary>
         readonly List<Enemy> parkGateMen = new List<Enemy>();
 
@@ -121,31 +121,17 @@ namespace ProjectInk
 
         void EnsureTorchMat()
         {
-            if (torchMat != null) return;
-            var add = Shader.Find("Legacy Shaders/Particles/Additive");
-            torchMat = new Material(add);
-            if (torchMat.HasProperty("_TintColor")) torchMat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.48f, 0.32f));
-            // a soft beam: narrow and bright at the lens (v 0), widening and fading out ahead (v 1)
-            var beam = new Texture2D(64, 128, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < 128; y++)
-                for (int x = 0; x < 64; x++)
+            if (torchGlowMat != null) return;
+            // the glare round the lens, seen from any side: a hot heart in a wide soft halo
+            torchGlowMat = new Material(Shader.Find("Legacy Shaders/Particles/Additive"));
+            if (torchGlowMat.HasProperty("_TintColor")) torchGlowMat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.48f, 0.5f));
+            const int N = 64;
+            var glow = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
                 {
-                    float v = y / 127f, half = 0.035f + 0.43f * v, d = Mathf.Abs(x / 63f - 0.5f);
-                    float edge = Mathf.Clamp01(1f - d / half);
-                    float a = edge * edge * Mathf.Pow(1f - v, 1.6f);
-                    beam.SetPixel(x, y, new Color(1f, 1f, 1f, a));
-                }
-            beam.Apply();
-            torchMat.mainTexture = beam;
-            // the glow round the lens, seen from any side
-            torchGlowMat = new Material(add);
-            if (torchGlowMat.HasProperty("_TintColor")) torchGlowMat.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.48f, 0.45f));
-            var glow = new Texture2D(32, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < 32; y++)
-                for (int x = 0; x < 32; x++)
-                {
-                    float r = Mathf.Clamp01(new Vector2(x / 31f - 0.5f, y / 31f - 0.5f).magnitude * 2f);
-                    glow.SetPixel(x, y, new Color(1f, 1f, 1f, (1f - r) * (1f - r)));
+                    float r = Mathf.Clamp01(new Vector2(x / (N - 1f) - 0.5f, y / (N - 1f) - 0.5f).magnitude * 2f), e = (1f - r) * (1f - r);
+                    glow.SetPixel(x, y, new Color(1f, 1f, 1f, e * (0.35f + 0.65f * Mathf.Exp(-14f * r * r))));
                 }
             glow.Apply();
             torchGlowMat.mainTexture = glow;
@@ -160,7 +146,7 @@ namespace ProjectInk
             if (e == null || e.body == null || e.Boss) return null;
             if (e.Type != EnemyType.Brawler && e.Type != EnemyType.Runner) return null;
             EnsureTorchMat();
-            return TorchHold.Give(e, torchMat, torchGlowMat);
+            return TorchHold.Give(e, torchGlowMat);
         }
 
         // ================================================================ the chapter
@@ -784,10 +770,17 @@ namespace ProjectInk
         public float dip = 14f;
         /// <summary>A point he looks at (the beam and the arm follow it); null: straight ahead, where he faces.</summary>
         public System.Func<Vector3> lookAt;
+        /// <summary>Its light stops at the ground he stands on, and lies on it. Off for a man high on a wall, whose torch
+        /// points down past his feet.</summary>
+        public bool ground = true;
 
         Enemy man;
-        Transform body, upper, fore, hand, fingers, chest, glow;
-        GameObject[] beams;
+        Transform body, upper, fore, hand, fingers, chest, glow, beam, pool;
+        Renderer beamR, poolR;
+        MaterialPropertyBlock block;
+        bool wasLit = true;
+        static Mesh beamHull, poolSheet;
+        static Material beamMat, poolMat;
         float grip, deadFor, weight, want;
         Camera cam;
 
@@ -800,7 +793,7 @@ namespace ProjectInk
             "step_in", "step_out", "sidestep", "hold_cord",
         };
 
-        public static TorchHold Give(Enemy e, Material beamMat, Material glowMat)
+        public static TorchHold Give(Enemy e, Material glowMat)
         {
             var b = e != null ? e.body : null;
             var hand = b != null ? b.Bone("hand.R") : null;
@@ -828,20 +821,20 @@ namespace ProjectInk
             Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.03f), new Vector3(0.036f, 0.075f, 0.036f), dark, true);
             Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.125f), new Vector3(0.054f, 0.022f, 0.054f), grey, true);
             Part(root, PrimitiveType.Cylinder, new Vector3(0f, 0f, 0.148f), new Vector3(0.046f, 0.002f, 0.046f), lens, true);
-            // the beam: two crossed quads along +z from the lens (bright and narrow there, wide and faint
-            // ahead), one standing (seen side on, as the game is), one lying (seen from above)
-            const float L = 2.8f, W = 1.1f;
-            t.beams = new GameObject[2];
-            for (int i = 0; i < 2; i++)
-            {
-                var q = Part(root, PrimitiveType.Quad, new Vector3(0f, 0f, 0.15f + L * 0.5f), new Vector3(W, L, 1f), beamMat, false);
-                q.name = "TorchBeam";
-                q.localRotation = Quaternion.LookRotation(i == 0 ? Vector3.right : Vector3.up, Vector3.forward);
-                t.beams[i] = q.gameObject;
-            }
-            t.glow = Part(root, PrimitiveType.Quad, new Vector3(0f, 0f, 0.16f), Vector3.one * 0.24f, glowMat, false);
+            // the light: a wide soft cone in the damp air from the lens, and where it lands on the ground (LightBeam.cs)
+            const float L = LightBeam.TorchLength;
+            if (beamHull == null) beamHull = LightBeam.Hull(LightBeam.TorchLens, LightBeam.TorchSpread, L);
+            if (poolSheet == null) poolSheet = LightBeam.PoolMesh(new Vector2(L, L * 1.1f), new Vector3(0f, 0f, L * 0.45f));
+            if (beamMat == null) beamMat = LightBeam.BeamMaterial(LightBeam.TorchLens, LightBeam.TorchSpread, L, LightBeam.TorchHot, LightBeam.TorchPower);
+            if (poolMat == null) poolMat = LightBeam.PoolMaterial(LightBeam.TorchSpread, 1f, L, LightBeam.TorchHot, LightBeam.TorchLift, LightBeam.TorchSheen);
+            t.beam = LightBeam.Make(root, "TorchBeam", beamHull, beamMat);
+            t.beam.localPosition = new Vector3(0f, 0f, LensZ);
+            t.beamR = t.beam.GetComponent<Renderer>();
+            t.pool = LightBeam.Make(root, "TorchPool", poolSheet, poolMat);
+            t.poolR = t.pool.GetComponent<Renderer>();
+            t.block = new MaterialPropertyBlock();
+            t.glow = Part(root, PrimitiveType.Quad, new Vector3(0f, 0f, 0.16f), Vector3.one * GlowSize, glowMat, false);
             t.glow.name = "TorchGlow";
-            t.beams = new[] { t.beams[0], t.beams[1], t.glow.gameObject };
             t.cam = Camera.main;
             t.LateUpdate();                                            // on his fist from the first frame
             return t;
@@ -947,12 +940,43 @@ namespace ProjectInk
             // dead: the torch goes out
             deadFor = man.Alive ? 0f : deadFor + Time.deltaTime;
             bool lit = deadFor < 0.3f;
-            if (beams != null && beams[0].activeSelf != lit) foreach (var b in beams) b.SetActive(lit);
-            if (lit && glow != null)
+            if (lit != wasLit)
             {
-                if (cam == null) cam = Camera.main;
-                if (cam != null) glow.rotation = Quaternion.LookRotation(glow.position - cam.transform.position, Vector3.up);
+                wasLit = lit;
+                beam.gameObject.SetActive(lit);
+                pool.gameObject.SetActive(lit);
+                glow.gameObject.SetActive(lit);
             }
+            if (!lit) return;
+            Shine();
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            var toEye = cam.transform.position - glow.position;
+            glow.rotation = Quaternion.LookRotation(-toEye, Vector3.up);
+            // looking into the lamp it glares; from the side or behind there is only a little round the lens
+            float into = Mathf.Clamp01(Vector3.Dot(transform.forward, toEye.normalized));
+            glow.localScale = Vector3.one * (GlowSize * (1f + 1.8f * into * into * into));
+        }
+
+        const float LensZ = 0.15f, GlowSize = 0.26f;
+
+        /// <summary>The light kept to the ground he stands on: the beam stops at it, and the pool lies on it under the beam.</summary>
+        void Shine()
+        {
+            if (poolR.enabled != ground) poolR.enabled = ground;
+            if (!ground) { beamR.SetPropertyBlock(null); return; }
+            var lens = beam.position;
+            var f = beam.forward;
+            float y = man.transform.position.y;
+            block.Clear();
+            LightBeam.SetGround(block, LightBeam.GroundPlane(beam, new Vector3(lens.x, y, lens.z), Vector3.up));
+            beamR.SetPropertyBlock(block);
+            var flat = new Vector3(f.x, 0f, f.z);
+            pool.SetPositionAndRotation(new Vector3(lens.x, y + 0.04f, lens.z),
+                                        Quaternion.LookRotation(flat.sqrMagnitude > 1e-4f ? flat : Ahead(lens), Vector3.up));
+            block.Clear();
+            LightBeam.SetLamp(block, pool.InverseTransformPoint(lens), pool.InverseTransformDirection(f));
+            poolR.SetPropertyBlock(block);
         }
     }
 }
