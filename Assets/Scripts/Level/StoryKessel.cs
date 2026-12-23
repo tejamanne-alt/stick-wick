@@ -718,36 +718,104 @@ namespace ProjectInk
             yield return BeginLevel(7, cut);
             // the paper screens: men behind them are shadows; a cut through the paper tears it
             shoji.Clear();
-            var paper = new Material(Shader.Find("Sprites/Default")) { color = new Color(0.9f, 0.88f, 0.82f, 0.62f) };
             foreach (var m in KesselPlan.Shoji)
             {
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                Object.Destroy(q.GetComponent<Collider>());
-                q.name = "Shoji";
-                q.transform.position = new Vector3(m.x, m.y + 1.25f, -0.9f);
-                q.transform.localScale = new Vector3(1.9f, 2.5f, 1f);
-                q.GetComponent<Renderer>().sharedMaterial = paper;
-                shoji.Add((q.transform, false));
+                shoji.Add((MakeShoji(m), false));
                 KMan(EnemyType.Swordsman, m.x + 0.2f, 15.4f);
             }
+            HangPhoto();
             if (director != null) director.ShowBanner("VOSS'S COLLECTION  ·  SHADOWS BEHIND THE PAPER", 2.6f);
             yield return KFight();
-            SetPiece.Make("THE PHOTOGRAPH", new Vector3(KesselPlan.Photo.x, 15.4f, 0f), h => StartCoroutine(PhotoMemory()));   // once the room is clear
-            if (SetPiece.All.Exists(p => p != null && p.label == "THE PHOTOGRAPH" && p.usable) && director != null)
-                director.ShowBanner("A PHOTOGRAPH ON THE EASEL  ·  TAP IT", 2.4f);
-            float wait = 0f;
-            while (SetPiece.All.Exists(p => p != null && p.label == "THE PHOTOGRAPH" && p.usable) && wait < 20f) { wait += Time.deltaTime; yield return null; }
-            while (memoryPlaying) yield return null;
+            // then to the photograph on its easel: he's walked to it, and it's what the room is for. (It waited for a tap on it, or
+            // twenty seconds, its one hint gone in two: nothing to say why the way on wouldn't open)
+            float px = KesselPlan.Photo.x - 0.7f;
+            yield return KWalkOn(px, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO TO THE PHOTOGRAPH" : "HOLD  D  TO GO TO THE PHOTOGRAPH");
+            hero.CinePuppet();
+            barsPx = 92f;
+            float off = Mathf.Abs(hero.transform.position.x - px);
+            if (off > 0.6f) yield return KWalkTo(new Vector3(px, 15.4f, 0f), off / 1.6f);
+            hero.SetFacing(1);
+            yield return PhotoMemory();
             SetArena(kx0, KesselPlan.Levels[8].x0 + 2f);
             yield return KWalkOn(KesselPlan.Levels[8].x0 + 1.2f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO INTO THE HALL" : "HOLD  D  TO GO INTO THE HALL");
         }
 
-        bool memoryPlaying;
+        /// <summary>A paper screen standing in front of the lane: a dark wooden frame on feet, its lattice, and the paper (the
+        /// part that tears, and what is returned). Bare rectangles of paper read as cloths hung in the air.</summary>
+        Transform MakeShoji(Vector2 at)
+        {
+            const float w = 1.9f, h = 2.5f, z = -0.9f;
+            var root = new GameObject("ShojiFrame").transform;
+            root.position = new Vector3(at.x, at.y, z);
+            var wood = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.10f, 0.075f, 0.06f) };
+            var lath = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.17f, 0.13f, 0.10f) };
+            void Bar(float x, float y, float sx, float sy, float sz, Material m)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(b.GetComponent<Collider>());
+                b.transform.SetParent(root, false);
+                b.transform.localPosition = new Vector3(x, y, -0.02f);
+                b.transform.localScale = new Vector3(sx, sy, sz);
+                var br = b.GetComponent<Renderer>();
+                br.sharedMaterial = m;
+                br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            foreach (float x in new[] { -w * 0.5f, 0f, w * 0.5f }) Bar(x, h * 0.5f + 0.02f, 0.07f, h, 0.06f, wood);            // two leaves
+            foreach (float y in new[] { 0.06f, h }) Bar(0f, y, w + 0.07f, 0.07f, 0.06f, wood);
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                foreach (float k in new[] { 0.333f, 0.667f }) Bar(sx * w * 0.5f * k, h * 0.5f, 0.018f, h - 0.1f, 0.025f, lath);
+                Bar(sx * w * 0.42f, 0.02f, 0.10f, 0.05f, 0.5f, wood);                                                       // its feet
+            }
+            for (int i = 1; i < 7; i++) Bar(0f, 0.06f + i * (h - 0.06f) / 7f, w, 0.018f, 0.025f, lath);
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.Destroy(q.GetComponent<Collider>());
+            q.name = "Shoji";
+            q.transform.position = new Vector3(at.x, at.y + 0.06f + (h - 0.06f) * 0.5f, z);
+            q.transform.localScale = new Vector3(w, h - 0.06f, 1f);
+            q.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = PaperTex(), color = new Color(1f, 1f, 1f, 0.62f) };
+            return q.transform;
+        }
+
+        static Texture2D paperTex;
+        /// <summary>Washi: long pale fibres, warmer and brighter towards the top, where the lanterns are.</summary>
+        static Texture2D PaperTex()
+        {
+            if (paperTex != null) return paperTex;
+            const int n = 128;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "Washi", wrapMode = TextureWrapMode.Clamp };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float f = Mathf.PerlinNoise(x * 0.31f, y * 0.045f) * 0.6f + Mathf.PerlinNoise(x * 0.07f + 9f, y * 0.24f + 3f) * 0.4f;
+                    float k = Mathf.Lerp(0.70f, 0.93f, y / (n - 1f)) + (f - 0.5f) * 0.13f;
+                    px[y * n + x] = new Color(k, k * 0.965f, k * 0.88f, 1f);
+                }
+            t.SetPixels(px);
+            t.Apply(true);
+            return paperTex = t;
+        }
+
+        /// <summary>The print in the easel's frame (tools/art_student_photo.py): the set's own is a blank white board.</summary>
+        void HangPhoto()
+        {
+            var tex = Resources.Load<Texture2D>("Story/Memories/student");
+            if (tex == null || GameObject.Find("StudentPhoto") != null) return;
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.Destroy(q.GetComponent<Collider>());
+            q.name = "StudentPhoto";
+            q.transform.position = new Vector3(KesselPlan.Photo.x, 17.0f, 2.765f);                    // (the board's face: z 2.775)
+            q.transform.localScale = new Vector3(0.71f, 0.51f, 1f);
+            var qr = q.GetComponent<Renderer>();
+            qr.sharedMaterial = new Material(Shader.Find("Unlit/Texture")) { mainTexture = tex };
+            qr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
 
         /// <summary>The photograph: Voss, and him at twenty with a wooden sword. The Kata of Three, remembered.</summary>
         IEnumerator PhotoMemory()
         {
-            memoryPlaying = true;
             hero.CinePuppet();
             barsPx = 92f;
             var ph = new Vector3(KesselPlan.Photo.x, 17.0f, 2.8f);
@@ -781,7 +849,6 @@ namespace ProjectInk
             CineOff();
             barsPx = 0f;
             hero.CineRelease();
-            memoryPlaying = false;
         }
 
         void UpdateShoji()
@@ -790,6 +857,10 @@ namespace ProjectInk
             {
                 var (t, torn) = shoji[i];
                 if (torn || t == null) continue;
+                // him behind it: the paper thins, so he's never lost to sight
+                var pm = t.GetComponent<Renderer>().sharedMaterial;
+                float dxs = Mathf.Abs(hero.transform.position.x - t.position.x);
+                pm.color = new Color(1f, 1f, 1f, Mathf.MoveTowards(pm.color.a, dxs < 1.5f ? 0.05f : 0.62f, Time.deltaTime * 2.5f));
                 if (hero.IsCutting && Mathf.Abs(hero.transform.position.x - t.position.x) < 1.6f)
                 {
                     shoji[i] = (t, true);
@@ -806,7 +877,7 @@ namespace ProjectInk
             r.enabled = false;
             for (int k = 0; k < 2; k++)
             {
-                halves[k].transform.localScale = new Vector3(0.95f, 2.5f, 1f);
+                halves[k].transform.localScale = new Vector3(0.95f, t.localScale.y, 1f);
                 halves[k].transform.position = t.position + Vector3.right * (k == 0 ? -0.48f : 0.48f);
             }
             float a = 0f;

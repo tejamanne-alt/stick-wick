@@ -3942,3 +3942,12 @@ and stood at the passage's start again.
 - **Seen in the dark:** the blackout's veil 0.82 to 0.6. A strike's flash was a blank white screen: a pale wash over the play
   (0.3), 0.7 in a cutscene.
 - Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Voss's gallery: "what is this cream cloth?"
+
+- **The paper screens** were bare rectangles. They stand in dark wooden frames now, two leaves with a lattice, on feet, of
+  fibrous paper (`MakeShoji`); it thins when he's behind it, and a cut still tears it out of the frame.
+- **The way on waited, saying nothing:** for a tap on a small blank board, or twenty seconds. After the fight he's walked to the
+  photograph (HOLD TO GO TO THE PHOTOGRAPH), the memory plays, and the hall opens.
+- **The photograph is one:** Voss, and him at twenty on one knee with a wooden sword (`tools/art_student_photo.py`).
+- Compile check OK. Not run in Unity here.
