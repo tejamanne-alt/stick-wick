@@ -11,7 +11,7 @@ namespace ProjectInk
         // a hand torch: a wide flood with a brighter middle. Lens radius (m), tangent of the half angle, reach (m), how
         // tight the middle is; its strength in the air, on the ground's own picture, and as sheen
         public const float TorchLens = 0.023f, TorchSpread = 0.6f, TorchLength = 9f, TorchHot = 4.5f;
-        public const float TorchPower = 0.45f, TorchLift = 5f, TorchSheen = 0.3f;
+        public const float TorchPower = 0.95f, TorchLift = 9f, TorchSheen = 0.75f;
         // a car's dipped headlamp: very wide, much shallower (HeadFlat: its height to its width), a little down
         public const float HeadLens = 0.09f, HeadSpread = 0.85f, HeadFlat = 0.36f, HeadLength = 42f, HeadHot = 5f, HeadDip = 3f;
         public const float HeadPower = 0.6f, HeadLift = 8f, HeadSheen = 0.6f;

@@ -3710,3 +3710,9 @@ Every searchlight and floodlight still built from flat painted cards now uses th
 Searchlights are wider than they were but still shafts, as real ones are. The poles have no light pool added: theirs is
 in the bakes. `_Level` in LightBeam.shader keeps a turning beam above level ground. SceneVersion 62. Compile check OK.
 Not run in Unity here.
+
+## 2026-12-23: Brighter torches
+
+Seen in Unity on the park's footbridge (chapter 4): the torches' light was the right shape but weak on the dark planks.
+The beam is about twice as strong, its light on the ground about two and a half times (`TorchPower`, `TorchLift`,
+`TorchSheen` in LightBeam.cs). No scene rebuild needed: the torches are made at run time. Compile check OK.
