@@ -1053,6 +1053,8 @@ INSIDE = {
     "Nobody": lambda u: (V("NobodyPos"), V("NobodyLook"), SH["NobodyFov"]),
     "OnWalkie": lambda u: (V("WalkiePos"), V("WalkieLook"), SH["WalkieFov"]),
     "WalkieClose": lambda u: (V("WalkieClosePos"), V("WalkieCloseLook"), SH["WalkieCloseFov"]),
+    "InHand": lambda u: (V("HandWalkiePos"), V("HandWalkieLook"), SH["HandWalkieFov"]),
+    "InHandClose": lambda u: (V("HandWalkieClosePos"), V("HandWalkieCloseLook"), SH["HandWalkieCloseFov"]),
     "Pov": lambda u: (V("PovPos"), V("PovLook"), SH["PovFov"]),
     "Ots": lambda u: (V("OtsPos"), V("OtsLook"), SH["OtsFov"]),
 }
@@ -1076,20 +1078,21 @@ def shot_list():
     shot("5.2a", "His hands on the wheel, the ribbon on his wrist", 3.0, ("in", "Hands"))
     shot("5.2b", "The walkie on the empty seat crackles", 1.2, ("in", "OnWalkie"))
     shot("5.2c", "MAYA: ...pa? ...Papa?", 2.2, ("in", "OnWalkie"), sub=("WALKIE", "...pa? ...Papa?"))
+    shot("5.2c2", "He takes it off the seat", 1.0, ("in", "Nobody"), hero="take")
     shot("5.2d", "HOLD TO TALK, on his face", 1.5, ("in", lambda u: face_rig(0.0)), hero="talk", prompt="HOLD TO TALK")
     shot("5.2e", "YOU: I'm here, sweetheart (the push-in begins)", 2.8, ("in", lambda u: face_rig(0.2)), hero="talk",
          sub=("YOU", "I'm here, sweetheart. I'm driving to you."))
-    shot("5.3a", "The two-shot of nobody: him, and the walkie on the seat as if she sat there", 4.0, ("in", "Nobody"),
+    shot("5.3a", "The two-shot of nobody: him, and the walkie on the seat as if she sat there", 4.0, ("in", "Nobody"), hero="listen",
          sub=("WALKIE", "They put me in a big room with a window. There's a giant telescope."))
-    shot("5.3b", "The insert: her voice from the walkie, its screen lit", 3.0, ("in", "OnWalkie"),
+    shot("5.3b", "The insert: her voice from the walkie, its screen lit", 3.0, ("in", "InHand"), hero="listen",
          sub=("WALKIE", "The man with the cane gave me hot chocolate."))
     shot("5.3c", "YOU: Don't drink anything he gives you.", 2.4, ("in", lambda u: face_rig(0.35)), hero="talk",
          sub=("YOU", "Don't drink anything he gives you."))
-    shot("5.3d", "A beat: the two of them", 1.0, ("in", "Nobody"))
-    shot("5.3e", "MAYA: ...I already drank it.", 2.8, ("in", "OnWalkie"), sub=("WALKIE", "...I already drank it. It was nice."))
-    shot("5.3f", "He almost smiles", 2.0, ("in", lambda u: face_rig(0.3 + 0.1 * u)))
+    shot("5.3d", "A beat: the two of them", 1.0, ("in", "Nobody"), hero="listen")
+    shot("5.3e", "MAYA: ...I already drank it.", 2.8, ("in", "InHand"), hero="listen", sub=("WALKIE", "...I already drank it. It was nice."))
+    shot("5.3f", "He almost smiles", 2.0, ("in", lambda u: face_rig(0.3 + 0.1 * u)), hero="listen")
     add(("drive", S["D54From"], S["D54To"]))
-    shot("5.4a", "MAYA: I don't like the thunder.", 2.4, ("in", "OnWalkie"), sub=("WALKIE", "I don't like the thunder."))
+    shot("5.4a", "MAYA: I don't like the thunder.", 2.4, ("in", "InHand"), hero="listen", sub=("WALKIE", "I don't like the thunder."))
     shot("5.4b", "YOU: Count with me.", 3.8, ("in", lambda u: face_rig(0.35)), hero="talk",
          sub=("YOU", "Count with me. When the light comes, count. The thunder comes after."))
     shot("5.4c", "Over his shoulder: the road in the windscreen", 3.0, ("in", "Ots"), hero="talk",
@@ -1097,43 +1100,44 @@ def shot_list():
     for r, n in enumerate((4, 3, 2)):
         shot("5.4%s" % "dgj"[r], "His eyes on the road: the flash (round %d)" % (r + 1), 1.6, ("in", "Pov"),
              flash=0.5 if r < 2 else 0.9, prompt="THE FLASH: TAP" if r == 0 else None)
-        shot("5.4%s" % "ehk"[r], "The count on the two-shot (round %d)" % (r + 1), 0.95 * n, ("in", "Nobody"), sub=("WALKIE", "One..."))
+        shot("5.4%s" % "ehk"[r], "The count on the two-shot (round %d)" % (r + 1), 0.95 * n, ("in", "Nobody"), hero="listen", sub=("WALKIE", "One..."))
         if r < 2:
-            shot("5.4%s" % "fi"[r], "MAYA on the walkie (round %d)" % (r + 1), 2.2, ("in", "OnWalkie"),
+            shot("5.4%s" % "fi"[r], "MAYA on the walkie (round %d)" % (r + 1), 2.2, ("in", "InHand"), hero="listen",
                  sub=("WALKIE", "It's far away!" if r == 0 else "...It's getting closer, Papa."))
     add(("drive", S["D54Strike"], S["D54To"]))
     shot("5.4l", "The strike right on top of them: the car small on the hill, lit by it", 2.2, ("follow", V("StrikePos"), None, 1.0, S["StrikeFov"]),
          lightning=True, flash=1.0)
-    shot("5.4m", "MAYA: Two! It's right on top of us!", 2.6, ("in", "OnWalkie"), sub=("WALKIE", "Two! It's right on top of us!"))
+    shot("5.4m", "MAYA: Two! It's right on top of us!", 2.6, ("in", "InHand"), hero="listen", sub=("WALKIE", "Two! It's right on top of us!"))
     shot("5.4n", "YOU: That's where I'm going.", 2.8, ("in", lambda u: face_rig(0.5)), hero="talk",
          sub=("YOU", "That's where I'm going. Right under it."))
     add(("drive", S["D55From"], S["D55To"]))
-    shot("5.5a", "The slow push-in on his face begins", 1.4, ("in", lambda u: face_rig(0.45 + 0.15 * u)))
-    shot("5.5b", "MAYA: The cane man says you used to be like him.", 3.2, ("in", "Nobody"),
+    shot("5.5a", "The slow push-in on his face begins", 1.4, ("in", lambda u: face_rig(0.45 + 0.15 * u)), hero="listen")
+    shot("5.5b", "MAYA: The cane man says you used to be like him.", 3.2, ("in", "Nobody"), hero="listen",
          sub=("WALKIE", "Papa? The cane man says you used to be like him."))
-    shot("5.5c", "MAYA: Are you a bad man?", 2.4, ("in", "OnWalkie"), sub=("WALKIE", "Are you a bad man?"))
+    shot("5.5c", "MAYA: Are you a bad man?", 2.4, ("in", "InHand"), hero="listen", sub=("WALKIE", "Are you a bad man?"))
     shot("5.5d", "CHOOSE, on the push-in", 3.0, ("in", lambda u: face_rig(0.55 + 0.1 * u)), hero="talk",
          prompt='"I was."   "Not any more."   "I don\'t know, sweetheart."')
     shot("5.5e", "YOU: Not any more.", 2.0, ("in", lambda u: face_rig(0.85)), hero="talk", sub=("YOU", "Not any more."))
-    shot("5.5f", "MAYA: Good. Because I need a good one.", 2.8, ("in", "Nobody"), sub=("WALKIE", "Good. Because I need a good one."))
-    shot("5.5g", "A beat on the two of them", 1.6, ("in", "Nobody"))
+    shot("5.5f", "MAYA: Good. Because I need a good one.", 2.8, ("in", "Nobody"), hero="listen", sub=("WALKIE", "Good. Because I need a good one."))
+    shot("5.5g", "A beat on the two of them", 1.6, ("in", "Nobody"), hero="listen")
     add(("drive", S["D56Bend"], S["D55To"]))
     shot("5.6a", "A breath: the car round the third hairpin, from above", 3.0, ("follow", V("Bend3Pos"), None, 1.0, S["Bend3Fov"]))
-    shot("5.6b", "MAYA: Can you sing the music box song?", 3.6, ("in", "OnWalkie"),
+    shot("5.6b", "MAYA: Can you sing the music box song?", 3.6, ("in", "InHand"), hero="listen",
          sub=("WALKIE", "Can you sing the music box song? Mama sings it when it's dark."))
     shot("5.6c", "HOLD TO HUM, on his face", 4.0, ("in", lambda u: face_rig(0.8)), hero="talk", prompt="HOLD TO HUM")
-    shot("5.6d", "MAYA: Hee hee... That's wrong.", 2.4, ("in", "OnWalkie"), sub=("WALKIE", "Hee hee... That's wrong."))
+    shot("5.6d", "MAYA: Hee hee... That's wrong.", 2.4, ("in", "InHand"), hero="listen", sub=("WALKIE", "Hee hee... That's wrong."))
     shot("5.6e", "YOU: I'll practise.", 2.0, ("in", lambda u: face_rig(0.85)), hero="talk", sub=("YOU", "I'll practise."))
     add(("drive", S["D57From"], S["D57To"]))
-    shot("5.7a", "The battery light blinking on the walkie (the red pip)", 1.6, ("in", "WalkieClose"), pip=True)
-    shot("5.7b", "MAYA: Papa, the light is blinking.", 2.4, ("in", "WalkieClose"), pip=True, sub=("WALKIE", "Papa, the light is blinking."))
+    shot("5.7a", "The battery light blinking on the walkie (the red pip)", 1.6, ("in", "InHandClose"), hero="listen", pip=True)
+    shot("5.7b", "MAYA: Papa, the light is blinking.", 2.4, ("in", "InHandClose"), hero="listen", pip=True, sub=("WALKIE", "Papa, the light is blinking."))
     shot("5.7c", "YOU: That's the battery.", 3.2, ("in", lambda u: face_rig(0.85)), hero="talk",
          sub=("YOU", "That's the battery. Turn it off now, and keep it hidden."))
     shot("5.7d", "YOU: Promise?", 2.8, ("in", lambda u: face_rig(0.9)), hero="talk", sub=("YOU", "Turn it on only when you see me. Promise?"))
     shot("5.7e", "YOU: Two clicks means you're okay (over his shoulder)", 3.4, ("in", "Ots"), hero="talk",
          sub=("YOU", "And if you can't talk, click it twice. Two clicks means you're okay."))
-    shot("5.7f", "MAYA: Two clicks. Okay. (click-click)", 3.4, ("in", "WalkieClose"), pip=True, sub=("WALKIE", "Two clicks. Okay."))
-    shot("5.7g", "MAYA: Promise. Over and out.", 2.4, ("in", "WalkieClose"), pip=True, sub=("WALKIE", "Promise. Over and out."))
+    shot("5.7f", "MAYA: Two clicks. Okay. (click-click)", 3.4, ("in", "InHandClose"), hero="listen", pip=True, sub=("WALKIE", "Two clicks. Okay."))
+    shot("5.7g", "MAYA: Promise. Over and out.", 2.4, ("in", "InHandClose"), hero="listen", pip=True, sub=("WALKIE", "Promise. Over and out."))
+    shot("5.7g2", "He puts it down on the empty seat", 1.0, ("in", "Nobody"), hero="take")
     shot("5.7h", "Silence on the two of them", 3.0, ("in", "Nobody"))
     add(("drive", S["D58From"], 1e9))
     shot("5.8a", "The last hairpin from the uphill side: the car swings round below", 3.2, ("follow", V("Bend4Pos"), None, 1.0, S["Bend4Fov"]))
@@ -1205,25 +1209,49 @@ def render_shot(sc, sid, label, cam, hero, kw, car, u, walked):
     sc.lightning(kw.get("lightning", False))
     bodyR = car.body_rot()
     talking = hero == "talk"
-    if hero in ("sit", "talk"):
-        sc.pose_hero("sit_drive_talk" if talking else "sit_drive", 1, car.body_world(V("DriverRoot")), bodyR)
+    if hero in ("sit", "listen", "talk", "take"):
+        # (PlaceSeated: leaning over to the seat, about his hips)
+        t = angle_axis_u(SH["SeatLean"] if hero == "take" else 0.0, Vector((1, 0, 0)))
+        hip = Vector((0, SH["SeatHip"], 0))
+        sc.pose_hero("sit_drive", 1, car.body_world(V("DriverRoot") + hip - t @ hip), bodyR @ t)
     elif hero == "walk":
         p = PLAN["GetOutSpot"] + Vector((0.72 * walked, 0, 0))
         sc.pose_hero("walk", 8, p, Matrix.Identity(3))
     else:
         sc.pose_hero(None, 1, None, None)
-    # the one walkie (StoryRoad.SeatHero): on the seat while he listens; in his right hand while he talks, the arm
-    # reached so its speaker is at his lips (WalkieUp; --clip-hand: the clip's hand alone, for comparison); in his
-    # hand at his side as he walks away with it at the end
+    # the one walkie (StoryRoad): on the seat before the call and after it; through the call in his left hand, low before
+    # him while he listens, up at his lips while he talks; "take": his hand on it at the seat
     sc.place_walkie(sc.held, None, None)
+    Rs = bodyR @ euler_u(*V("SeatWalkieEuler"))
     if hero == "sit":
-        Rw = bodyR @ euler_u(*V("SeatWalkieEuler"))
-        base = car.body_world(V("SeatWalkiePos"))
+        base, Rw = car.body_world(V("SeatWalkiePos")), Rs
+        sc.place_walkie(sc.walkie, base, Rw)
+    elif hero == "take":
+        grip = car.body_world(V("SeatWalkiePos")) + Rs @ WALKIE_GRIP
+        sh, _ = sc.bone_world_u("upperarm.L")
+        sc.reach("L", grip - (grip - sh).normalized() * 0.028, Vector((0, -1, 0)) + bodyR @ Vector((0, 0, 0.3)))
+        h, _ = sc.bone_world_u("hand.L")
+        fg, _ = sc.bone_world_u("fingers.L")
+        base, Rw = h.lerp(fg, 0.55) - Rs @ WALKIE_GRIP, Rs
+        print("take: the walkie in his hand is %.1f cm off its place on the seat" % ((base - car.body_world(V("SeatWalkiePos"))).length * 100))
+        sc.place_walkie(sc.walkie, base, Rw)
+    elif hero == "listen":
+        sh, _ = sc.bone_world_u("upperarm.L")
+        ch, _ = sc.bone_world_u("chest")
+        o = sh - ch
+        o.y = 0
+        sc.reach("L", car.body_world(V("HoldWrist")), Vector((0, -1, 0)) + o.normalized() * 0.5)
+        h, _ = sc.bone_world_u("hand.L")
+        fg, _ = sc.bone_world_u("fingers.L")
+        f = sc.forward_u()                                                     # upright, by its foot, its face half to him,
+        left = f.cross(UP_U)                                                   # half to the empty seat (StoryRoad.ListenAim)
+        Rw = look_u(f * 0.6 - left * 0.8 - UP_U * 0.2, UP_U + f * 0.1)
+        base = h.lerp(fg, 0.55) - Rw @ Vector((0, 0.012, 0))
         sc.place_walkie(sc.walkie, base, Rw)
     elif hero in ("talk", "walk"):
         if talking and REACH:
-            sc.walkie_up("R")
-        base, Rw = sc.hold_walkie(sc.walkie, "R")
+            sc.walkie_up("L")
+        base, Rw = sc.hold_walkie(sc.walkie, "L")
     else:
         base, Rw = None, None
         sc.place_walkie(sc.walkie, None, None)

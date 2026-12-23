@@ -127,71 +127,119 @@ namespace ProjectInk
             }
         }
 
-        /// <summary>At the wheel, both hands on it, the walkie on the seat beside him the whole way: its channel's open, and he
-        /// talks across to it (a small turn of the head). He takes it off the seat once, getting out (TakeWalkie). It used to be
-        /// at his mouth for every line of his and back on the seat for hers, changing places on each cut.
+        /// <summary>At the wheel. The walkie is on the seat beside him before the call and after it; he's seen to take it
+        /// (TakeWalkie) and to put it back (PutWalkie), and through the call it never leaves his left hand: before him while he
+        /// listens, up at his mouth while he talks (`talking`). A radio is held, and its key pressed, to talk; and it once
+        /// changed places, hand to seat, on every cut.
         /// He rides in the driver's seat, posed in the car body's frame every frame (UpdateRoad).</summary>
         void SeatHero(bool talking)
         {
             hero.CinePuppet();
             hero.SetFacing(1);
             seated = true;
-            seatLeanWant = 0f;
             PlaceSeated();
             string clip = hero.body.Has("sit_drive") ? "sit_drive" : hero.body.Has("sit_bound") ? "sit_bound" : "idle";
             if (hero.body.CurrentName != clip) hero.body.Play(clip, 0.25f);
-            var rig = PuppetRig.On(hero.body);
-            if (rig != null)
-            {
-                if (talking) rig.LookTowards(CarPt(RoadShots.SeatWalkiePos + Vector3.right * 0.6f), 14f); else rig.turn = 0f;
-                rig.nod = talking ? 3f : 0f;
-            }
-            WalkieOnSeat();
+            walkieUpWant = talking && WalkieHeld ? 1f : 0f;
         }
 
-        float seatLean, seatLeanWant;                 // 0..1: over towards the passenger seat, from the hips
+        // Everything the walkie does is these two, eased every frame: how far he's leant over to the seat with his hand on it
+        // there (0..1), and how far it's up at his mouth (0..1). The hand and the walkie's turn follow from them: no jumps.
+        float seatLean, seatLeanWant, walkieUp, walkieUpWant;
 
-        /// <summary>He leans across and takes the walkie off the seat with his left hand (the near one), sits up with it, and
-        /// has it at his mouth. Seen, start to end, from the bonnet.</summary>
+        bool WalkieHeld => seatWalkie != null && seatWalkie.GetComponent<HandProp>() != null;
+        Transform RoadCab => carInterior != null ? carInterior : carBody;
+        Quaternion SeatWalkieTurn => (RoadCab != null ? RoadCab.rotation : Quaternion.identity) * Quaternion.Euler(RoadShots.SeatWalkieEuler);
+
+        /// <summary>Where his left wrist goes: before him, up at his mouth, or at the walkie on the seat.</summary>
+        Vector3 WalkieWrist(PuppetRig rig)
+        {
+            var held = Vector3.Lerp(CarPt(RoadShots.HoldWrist), WalkieTalkHand(MouthOf(hero.body, rig.Forward, 1f), rig.Forward), Mathf.SmoothStep(0f, 1f, walkieUp));
+            // (at the seat: his palm, 2.8 cm on from the wrist, round its grip)
+            var grip = CarPt(RoadShots.SeatWalkiePos) + SeatWalkieTurn * HandProp.WalkieGrip;
+            var seat = grip - (grip - rig.L.upper.position).normalized * 0.028f;
+            return Vector3.Lerp(held, seat, Mathf.SmoothStep(0f, 1f, seatLean));
+        }
+
+        void ArmToWalkie(PuppetRig rig, float rate) => rig.L.To(() => WalkieWrist(rig), () => ElbowOut(rig, rig.L, 0.5f), rate);
+
+        /// <summary>The walkie into his left hand (HandProp: in the palm after the arm IK every frame, real size; its battery pip
+        /// and its screen go with it), turned as it stood on the seat while his hand's there.</summary>
+        void WalkieInHisHand()
+        {
+            if (seatWalkie == null || hero == null || hero.body == null || WalkieHeld) return;
+            var hand = hero.body.Bone("hand.L");
+            var rig = PuppetRig.On(hero.body);
+            if (hand == null || rig == null) return;
+            HandProp hp = null;
+            hp = HandProp.Hold(seatWalkie, hand, hero.body.Bone("fingers.L"), HandProp.WalkieGrip, () =>
+            {
+                var f = rig.Forward;
+                float up = Mathf.SmoothStep(0f, 1f, walkieUp), lean = Mathf.SmoothStep(0f, 1f, seatLean);
+                // listening: held by its foot, upright, its face half to him and half to the empty seat
+                var left = Vector3.Cross(f, Vector3.up);
+                var listen = Quaternion.LookRotation(f * 0.6f - left * 0.8f - Vector3.up * 0.2f, Vector3.up + f * 0.1f);
+                if (hp != null) hp.grip = Vector3.Lerp(new Vector3(0f, 0.012f, 0f), HandProp.WalkieGrip, Mathf.Max(up, lean));
+                return Quaternion.Slerp(Quaternion.Slerp(listen, HandProp.WalkieAtMouth(f), up), SeatWalkieTurn, lean);
+            });
+            if (hp != null) hp.turnRate = 0f;                         // (eased by the two above; a lag of its own would trail the car's turns)
+        }
+
+        /// <summary>He leans across, takes the walkie off the seat with his left hand (the near one) and sits up with it at his
+        /// mouth. Seen, start to end, from the bonnet.</summary>
         IEnumerator TakeWalkie()
         {
             var rig = PuppetRig.On(hero.body);
-            if (rig == null || seatWalkie == null) { WalkieInHisHand(); yield break; }
-            rig.LookTowards(CarPt(RoadShots.SeatWalkiePos), 55f);
-            rig.nod = 16f;
+            if (rig == null || seatWalkie == null || WalkieHeld) yield break;
+            rig.LookTowards(CarPt(RoadShots.SeatWalkiePos), 40f);
+            rig.nod = 10f;
             seatLeanWant = 1f;
-            // (his wrist just above the walkie's middle and short of it: the fingers go round it)
-            rig.L.To(() => CarPt(RoadShots.SeatWalkiePos + new Vector3(0.034f, 0.084f, -0.055f)), () => Vector3.down + carBody.forward * 0.3f, 1.5f);
-            yield return Cut(0.95f, u => Nobody(), 0.004f);
+            ArmToWalkie(rig, 1.6f);
+            yield return Cut(0.9f, u => Nobody(), 0.004f);
+            seatLean = 1f;
             Sound.Play(Sfx.Cloth, 0.5f, CarPt(RoadShots.SeatWalkiePos));
             WalkieInHisHand();
-            yield return Cut(0.2f, u => Nobody(), 0.004f);
-            // up with it: the same reach, its target eased from the seat to his mouth
-            float up = 0f;
-            var from = RoadShots.SeatWalkiePos + new Vector3(0.034f, 0.084f, -0.055f);
-            var body = hero.body;
-            seatLeanWant = 0f;
+            yield return Cut(0.12f, u => Nobody(), 0.004f);
             rig.turn = 0f;
             rig.nod = 0f;
-            rig.L.To(() => Vector3.Lerp(CarPt(from), WalkieTalkHand(MouthOf(body, rig.Forward, 1f), rig.Forward), Mathf.SmoothStep(0f, 1f, up)), () => ElbowOut(rig, rig.L, 0.5f), 4f);
-            yield return Cut(0.8f, u => Nobody(), 0.004f, u => up = u);
-            up = 1f;
+            seatLeanWant = 0f;
+            walkieUpWant = 1f;
+            yield return Cut(0.75f, u => Nobody(), 0.004f);
         }
 
-        /// <summary>The seat walkie in his left hand (HandProp: in the palm after the arm IK every frame, real size; its battery
-        /// pip and its screen go with it).</summary>
-        void WalkieInHisHand()
+        /// <summary>The call's over: he leans across and stands it on the empty seat again, and his hand goes back to the wheel.</summary>
+        IEnumerator PutWalkie()
         {
-            if (seatWalkie == null || hero == null || hero.body == null) return;
-            var hand = hero.body.Bone("hand.L");
-            if (hand == null || seatWalkie.GetComponent<HandProp>() != null) return;
-            WalkieInHand(seatWalkie, hero.body, hand, 1f, false);
+            var rig = PuppetRig.On(hero.body);
+            if (rig == null || !WalkieHeld) { WalkieOnSeat(); yield break; }
+            walkieUpWant = 0f;
+            yield return Cut(0.6f, u => Nobody(), 0.004f);             // he holds on to it a moment
+            rig.LookTowards(CarPt(RoadShots.SeatWalkiePos), 40f);
+            rig.nod = 10f;
+            seatLeanWant = 1f;
+            yield return Cut(0.95f, u => Nobody(), 0.004f);
+            seatLean = 1f;
+            WalkieOnSeat();
+            Sound.Play(Sfx.Cloth, 0.4f, CarPt(RoadShots.SeatWalkiePos));
+            rig.turn = 0f;
+            rig.nod = 0f;
+            seatLeanWant = 0f;
+            rig.L.Off(1.4f);
+        }
+
+        /// <summary>A checkpoint inside the call: it's in his hand already.</summary>
+        void WalkieAlreadyHeld()
+        {
+            var rig = PuppetRig.On(hero.body);
+            if (rig == null) return;
+            seatLean = seatLeanWant = walkieUp = walkieUpWant = 0f;
+            ArmToWalkie(rig, 30f);
+            WalkieInHisHand();
         }
 
         /// <summary>Put down: back on the passenger seat, leaning on the backrest, riding in the cabin.</summary>
         void WalkieOnSeat()
         {
-            WalkieUp(false, 5f);
             if (seatWalkie == null) return;
             var hp = seatWalkie.GetComponent<HandProp>();
             if (hp != null) DestroyImmediate(hp);                     // (now: a pick-up in the same frame makes a fresh one)
@@ -206,17 +254,18 @@ namespace ProjectInk
         void PlaceSeated()
         {
             if (!seated || hero == null || carBody == null) return;
-            seatLean = Mathf.MoveTowards(seatLean, seatLeanWant, StoryDt * 1.3f);
-            // (the lean: about his hips, 26 degrees over; his arm alone is 13 cm short of the seat)
-            var tilt = Quaternion.AngleAxis(26f * Mathf.SmoothStep(0f, 1f, seatLean), Vector3.right);
-            var hip = RoadShots.DriverRoot + Vector3.up * 0.36f;
-            hero.transform.SetPositionAndRotation(carBody.TransformPoint(hip - tilt * (Vector3.up * 0.36f)), carBody.rotation * tilt);
+            // (the lean: about his hips; his arm alone is 13 cm short of the seat)
+            var tilt = Quaternion.AngleAxis(RoadShots.SeatLean * Mathf.SmoothStep(0f, 1f, seatLean), Vector3.right);
+            var hip = RoadShots.DriverRoot + Vector3.up * RoadShots.SeatHip;
+            hero.transform.SetPositionAndRotation(carBody.TransformPoint(hip - tilt * (Vector3.up * RoadShots.SeatHip)), carBody.rotation * tilt);
         }
 
         void UpdateRoad()
         {
             UpdateStorm();
             Drive(StoryDt);
+            seatLean = Mathf.MoveTowards(seatLean, seatLeanWant, StoryDt * 1.3f);
+            walkieUp = Mathf.MoveTowards(walkieUp, walkieUpWant, StoryDt * 3f);
             PlaceSeated();
             // the wipers rest: the storm is dry
             if (wiperL != null) wiperL.localRotation = Quaternion.identity;
@@ -250,8 +299,9 @@ namespace ProjectInk
 
         CineCam.Shot Hands() => In(RoadShots.HandsPos, RoadShots.HandsLook, RoadShots.HandsFov);
         CineCam.Shot Nobody() => In(RoadShots.NobodyPos, RoadShots.NobodyLook, RoadShots.NobodyFov);
-        CineCam.Shot OnWalkie() => In(RoadShots.WalkiePos, RoadShots.WalkieLook, RoadShots.WalkieFov);
-        CineCam.Shot WalkieClose() => In(RoadShots.WalkieClosePos, RoadShots.WalkieCloseLook, RoadShots.WalkieCloseFov);
+        // (on the walkie, wherever it is: on the seat, or in his hand)
+        CineCam.Shot OnWalkie() => WalkieHeld ? In(RoadShots.HandWalkiePos, RoadShots.HandWalkieLook, RoadShots.HandWalkieFov) : In(RoadShots.WalkiePos, RoadShots.WalkieLook, RoadShots.WalkieFov);
+        CineCam.Shot WalkieClose() => WalkieHeld ? In(RoadShots.HandWalkieClosePos, RoadShots.HandWalkieCloseLook, RoadShots.HandWalkieCloseFov) : In(RoadShots.WalkieClosePos, RoadShots.WalkieCloseLook, RoadShots.WalkieCloseFov);
         CineCam.Shot Pov(float fov = RoadShots.PovFov) => In(RoadShots.PovPos, RoadShots.PovLook, fov);
         CineCam.Shot Ots() => In(RoadShots.OtsPos, RoadShots.OtsLook, RoadShots.OtsFov);
 
@@ -261,7 +311,7 @@ namespace ProjectInk
         /// <summary>Outside: a world rig that keeps the car in it (a pan that follows it, `follow` of the way).</summary>
         CineCam.Shot Follow(Vector3 pos, Vector3 look, float follow, float fov) => new CineCam.Shot(pos, Vector3.Lerp(look, CarAt + Vector3.up * 0.8f, follow), fov);
 
-        /// <summary>His line, across to the walkie on the seat.</summary>
+        /// <summary>His line: the walkie up to his mouth, its key pressed.</summary>
         IEnumerator Talk(string line, float secs, System.Func<CineCam.Shot> shot)
         {
             SeatHero(true);
@@ -269,7 +319,7 @@ namespace ProjectInk
             yield return Cut(secs + 0.2f, u => shot(), 0.004f);
         }
 
-        /// <summary>Her line, from the walkie on the seat (the close shots are on it).</summary>
+        /// <summary>Her line: the walkie let down before him, her voice from it (the close shots are on it).</summary>
         IEnumerator Her(string line, float secs, System.Func<CineCam.Shot> shot)
         {
             SeatHero(false);
@@ -281,6 +331,7 @@ namespace ProjectInk
         {
             barsPx = 92f;
             SeatHero(false);
+            if (from >= 1 && from <= 3) WalkieAlreadyHeld();
             if (from <= 0)
             {
                 // ------------------------------------------------ 5.0 black: the title (the car is on its way)
@@ -305,9 +356,10 @@ namespace ProjectInk
                 Sound.Play(Sfx.Static, 0.5f, CarPt(RoadShots.SeatWalkiePos), 1.4f);
                 yield return Cut(1.2f, u => OnWalkie(), 0.003f);
                 yield return Her("...pa? ...Papa?", 2.0f, OnWalkie);
+                yield return TakeWalkie();
                 SeatHero(true);
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Face(0f))));
-                yield return HoldTo("HOLD TO ANSWER", 1.0f, null);
+                yield return HoldTo("HOLD TO TALK", 1.0f, null);
                 yield return Talk("I'm here, sweetheart. I'm driving to you.", 2.6f, () => Face(0.2f));
                 // ------------------------------------------------ 5.3 the two-shot of nobody
                 yield return Her("They put me in a big room with a window. There's a giant telescope.", 3.8f, Nobody);
@@ -365,7 +417,7 @@ namespace ProjectInk
                 yield return Cut(1.4f, u => Face(u * 0.15f + 0.45f), 0.004f);
                 yield return Her("Papa? The cane man says you used to be like him.", 3.0f, Nobody);
                 yield return Her("Are you a bad man?", 2.2f, OnWalkie);
-                SeatHero(true);
+                SeatHero(false);                                     // (he doesn't answer at once)
                 float push = 0.55f;
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => { push = Mathf.MoveTowards(push, 0.85f, StoryDt * 0.04f); Cine(Face(push)); }));
                 yield return ChooseFrom("\"I was.\"", "\"Not any more.\"", "\"I don't know, sweetheart.\"");
@@ -430,7 +482,8 @@ namespace ProjectInk
                 Sound.Play(Sfx.PhoneClick, 0.6f, CarPt(RoadShots.SeatWalkiePos));
                 if (batteryPip != null) batteryPip.gameObject.SetActive(false);
                 SeatHero(false);
-                yield return Cut(3.0f, u => Nobody(), 0.003f);           // silence; the engine; the wind
+                yield return PutWalkie();
+                yield return Cut(2.4f, u => Nobody(), 0.003f);           // silence; the engine; the wind
             }
             // ------------------------------------------------ 5.8 the last hairpin; the fortress fills the windscreen; the truth
             if (from == 4) yield return FadeIn(0.5f);
@@ -462,9 +515,16 @@ namespace ProjectInk
             Sound.Play(Sfx.CarDoor, 0.9f, CarPt(RoadShots.DriverRoot));
             Sound.Ambience(0.4f, 0.25f, 22000f);                    // out into the wind
             WalkieInHisHand();                                       // he takes it with him: in his hand at his side (and if that was skipped)
-            { var rig = PuppetRig.On(hero.body); if (rig != null) { rig.L.Off(3f); rig.turn = 0f; rig.nod = 0f; } }
+            {
+                var rig = PuppetRig.On(hero.body);
+                if (rig != null) { rig.L.Off(30f); rig.turn = 0f; rig.nod = 0f; }
+                var hand = hero.body.Bone("hand.L");
+                if (seatWalkie != null && hand != null) WalkieInHand(seatWalkie, hero.body, hand, 1f, false);      // (carried now: turned as a walk carries it)
+                var hp = seatWalkie != null ? seatWalkie.GetComponent<HandProp>() : null;
+                if (hp != null) hp.turnRate = 9f;
+            }
             seated = false;
-            seatLean = seatLeanWant = 0f;
+            seatLean = seatLeanWant = walkieUp = walkieUpWant = 0f;
             hero.CinePose(RoadPlan.GetOutSpot);
             hero.transform.rotation = Quaternion.identity;
             hero.SetFacing(1);

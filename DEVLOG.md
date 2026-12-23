@@ -3988,9 +3988,12 @@ set, before and after. Compile check OK. Not run in Unity here.
 - **In the stills:** her dark eyes were inside the ball of her head, only the sparkles out (render_maya.py). On its surface now;
   the thirteen pictures she's seen in are redrawn (memories, flashes, the recap). Compile check OK. Not run in Unity here.
 
-## 2026-12-24: The Road: one walkie, in one place
+## 2026-12-24: The Road: the walkie in his hand
 
-It was at his mouth for each of his lines and back on the seat for each of hers, changing on the cut. It stays on the seat the
-whole drive (the channel open, he talks across to it, both hands on the wheel); at the end he's seen to lean over, take it with his
-left hand and bring it up: "...Over and out.", and it goes with him. HOLD TO TALK is HOLD TO ANSWER; the lightning's prompt said TAP
-over SWIPE, and only a swipe counted: THE FLASH! / TAP, and a tap does it. The reach worked out from the clip's own arm. Compile check OK. Not run in Unity here.
+It was at his mouth for each of his lines and back on the seat for each of hers, changing on the cut (and for one version, on the seat
+throughout: nobody talks into a radio that way). Now: her voice comes from it on the seat; he's seen to lean over and take it with
+his left hand; through the call it's in that hand, before him while he listens, up at his mouth to talk; when she's gone he
+stands it on the empty seat; at the top he takes it again and gets out with it. Two eased values (`seatLean`, `walkieUp`) drive the arm and the
+walkie: nothing jumps. Her close shots are from the passenger seat, on the walkie in his hand. Staged and checked with
+tools/blender/road_shots.py (updated to match): his hand meets it on the seat within 2 cm. The lightning's prompt said TAP over
+SWIPE, and only a swipe counted: THE FLASH! / TAP, and a tap does it. Compile check OK. Not run in Unity here.

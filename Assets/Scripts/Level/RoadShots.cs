@@ -20,6 +20,21 @@ namespace ProjectInk
         public static readonly Vector3 SeatWalkiePos = new Vector3(-0.604f, 0.486f, 0.370f);
         public static readonly Vector3 SeatWalkieEuler = new Vector3(16.0f, -90.0f, 0.0f);
 
+        // the walkie taken off that seat and put back: how far he leans over for it (degrees, about his hips, SeatHip above
+        // his root: his arm alone is 13 cm short)
+        public const float SeatLean = 29f;
+        public const float SeatHip = 0.36f;
+        /// <summary>Through the call it's in his left hand; while he listens, his wrist is here: before his chest, upright, its face to his.</summary>
+        public static readonly Vector3 HoldWrist = new Vector3(-0.200f, 0.880f, -0.100f);
+        // her lines, on the walkie in his hand: from where she'd sit
+        public static readonly Vector3 HandWalkiePos = new Vector3(-0.440f, 1.040f, 0.400f);
+        public static readonly Vector3 HandWalkieLook = new Vector3(-0.170f, 0.930f, -0.110f);
+        public const float HandWalkieFov = 34f;
+        // 5.7 closer: the battery light, the screen, the keys
+        public static readonly Vector3 HandWalkieClosePos = new Vector3(-0.370f, 1.020f, 0.240f);
+        public static readonly Vector3 HandWalkieCloseLook = new Vector3(-0.170f, 0.945f, -0.105f);
+        public const float HandWalkieCloseFov = 30f;
+
         // 5.2 his hands on the wheel, the ribbon on his wrist: low by the gear stick, looking up the ivory rim to his
         // left hand against the windscreen (the road in it), so the black hand reads on the wheel and the sky
         public static readonly Vector3 HandsPos = new Vector3(0.080f, 0.700f, -0.020f);
