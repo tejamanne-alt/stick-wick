@@ -269,17 +269,12 @@ def drawn(what, W=960, H=540):
         iw, ih = ix1 - ix0, iy1 - iy0
         d.rectangle((ix0 + iw * 0.06, iy0 + ih * 0.12, ix0 + iw * 0.36, iy0 + ih * 0.88), fill=(8, 8, 9))
         d.rectangle((ix0 + iw * 0.36 - 4, iy0 + ih * 0.13, ix0 + iw * 0.36 - 1, iy0 + ih * 0.87), fill=(178, 176, 166))
-        for i in range(2):
-            px, py = ix0 + iw * (0.42 + i * 0.12), iy0 + ih * (0.1 + i * 0.04)
-            d.rectangle((px, py, px + iw * 0.2, py + ih * 0.42), fill=(82, 82, 87), outline=(66, 66, 71), width=3)
-            d.ellipse((px + iw * 0.06, py + ih * 0.09, px + iw * 0.14, py + ih * 0.17), fill=(190, 190, 184))
-            d.text((px + iw * 0.1, py + ih * 0.32), spaced("PASSPORT"), font=cf(int(ih * 0.035)), fill=(204, 204, 199), anchor="mm")
         d.rectangle((ix0 + iw * 0.559, iy0 + ih * 0.552, ix0 + iw * 0.94, iy0 + ih * 0.942), fill=(173, 171, 158))
         d.text((ix0 + iw * 0.92, iy0 + ih * 0.58), "14 ALDER LANE", font=cf(int(ih * 0.035)), fill=(38, 38, 41), anchor="rm")
         d.rectangle((ix0 + iw * 0.45, iy0 + ih * 0.6, ix0 + iw * 0.79, iy0 + ih * 0.9), fill=(219, 217, 204))
         d.text((ix0 + iw * 0.5, iy0 + ih * 0.76), "to my lawyer", font=hf(int(ih * 0.06)), fill=(25, 25, 33))
-        rs = ih * 0.17
-        d.ellipse((ix0 + iw * 0.84, iy0 + ih * 0.2, ix0 + iw * 0.84 + rs, iy0 + ih * 0.2 + rs), outline=(242, 235, 209), width=6)
+        rs = ih * 0.34
+        d.ellipse((ix0 + iw * 0.7 - rs / 2, iy0 + ih * 0.11, ix0 + iw * 0.7 + rs / 2, iy0 + ih * 0.11 + rs), outline=(242, 235, 209), width=6)
     elif what == "@phone":
         d.rectangle((0, 0, W, H), fill=(51, 51, 54))
         for i in range(1, 8):

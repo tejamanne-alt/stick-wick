@@ -1260,7 +1260,7 @@ namespace ProjectInk
                     }
                 case "@open":
                     {
-                        // box 417 open, from above: the book, two passports, the ring, the deed and the letter on it
+                        // box 417 open, from above: the book, the ring, the deed and the letter on it
                         Fill(bg, new Color(0.05f, 0.05f, 0.055f, a));
                         var bx = new Rect(r.x + r.width * 0.22f, r.y + r.height * 0.08f, r.width * 0.7f, r.height * 0.84f);
                         Fill(bx, new Color(0.2f, 0.2f, 0.21f, a));
@@ -1272,19 +1272,6 @@ namespace ProjectInk
                         Fill(new Rect(book.xMax - 4f, book.y + 3f, 3f, book.height - 6f), new Color(0.7f, 0.69f, 0.65f, a));
                         Fill(new Rect(book.x + 5f, book.y, 3f, book.height), new Color(0.12f, 0.12f, 0.13f, a));
                         var m0 = GUI.matrix;
-                        for (int i = 0; i < 2; i++)
-                        {
-                            var pp = new Rect(inner.x + inner.width * (0.42f + i * 0.12f), inner.y + inner.height * (0.1f + i * 0.04f), inner.width * 0.2f, inner.height * 0.42f);
-                            GUIUtility.RotateAroundPivot(-8f + i * 7f, (Vector2)GUI.matrix.MultiplyPoint3x4(pp.center));
-                            Fill(pp, new Color(0.26f, 0.26f, 0.28f, a));
-                            Fill(new Rect(pp.x + 3, pp.y + 3, pp.width - 6, pp.height - 6), new Color(0.32f, 0.32f, 0.34f, a));
-                            if (disc != null) { var o = GUI.color; GUI.color = new Color(0.75f, 0.75f, 0.72f, 0.8f * a); float d = pp.width * 0.42f; GUI.DrawTexture(new Rect(pp.center.x - d * 0.5f, pp.y + pp.height * 0.22f, d, d), disc); GUI.color = o; }
-                            rcCap.alignment = TextAnchor.MiddleCenter;
-                            rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(pp.height * 0.08f));
-                            rcCap.normal.textColor = new Color(0.8f, 0.8f, 0.78f, a);
-                            GUI.Label(new Rect(pp.x, pp.y + pp.height * 0.68f, pp.width, pp.height * 0.14f), Spaced("PASSPORT"), rcCap);
-                            GUI.matrix = m0;
-                        }
                         rcCap.alignment = TextAnchor.MiddleLeft;
                         var env = new Rect(inner.x + inner.width * 0.45f, inner.y + inner.height * 0.6f, inner.width * 0.34f, inner.height * 0.3f);
                         var deed = new Rect(env.x + env.width * 0.32f, env.y - env.height * 0.16f, env.width * 1.12f, env.height * 1.3f);
@@ -1307,8 +1294,8 @@ namespace ProjectInk
                         {
                             var o = GUI.color;
                             GUI.color = new Color(0.95f, 0.92f, 0.82f, a);
-                            float rs = inner.height * 0.17f;
-                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.84f, inner.y + inner.height * 0.2f, rs, rs), ring);
+                            float rs = inner.height * 0.34f;
+                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.7f - rs * 0.5f, inner.y + inner.height * 0.11f, rs, rs), ring);
                             GUI.color = o;
                         }
                         break;

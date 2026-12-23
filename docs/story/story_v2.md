@@ -146,9 +146,9 @@ Morning, no rain. Keep the set, the street fights and the Driver.
 |---|---|---|---|
 | 2.1 | (as built) the key's mark matched to the stone above the doors | **YOU:** "Nine o'clock. They'll be here at nine." He checks the bank's clock: **8:41**. The clock stays on screen as a quiet timer for the bank part. | |
 | 2.2 | The clerk at the counter, over his shoulder | **CLERK:** "Box four-one-seven... Of course, sir. You haven't been in for six years." "The standing instruction is still in place: if anything happens to you, the box goes to your lawyer." "Palm on the glass, please." | **HOLD** the palm on the scanner. Lines run up his hand and the box unlocks. |
-| 2.3 | Top-down on the open box | The box holds two passports (him and Elena, in new names, made the year he got out; Maya wasn't born), the ring, a thick black **book**, the letter with the cash, and under it the deed to the house. Everything in it has one purpose: if he dies, his family gets away. | **TAP** each item. |
+| 2.3 | Top-down on the open box | The box holds the ring, a thick black **book**, the letter with the cash, and under it the deed to the house. Everything in it has one purpose: if he dies, his family gets away. | **TAP** each item. |
 | 2.4 | The ring | **The wedding memory** (stills as built). **HER · A MEMORY:** "Promise me you'll always come home." **YOU:** "...Elena." | |
-| 2.5 | The passports | **YOU:** "Me... and a woman." After the ring: "It's her." "...I have a wife." **Nothing here tells of Maya: that is chapter 3's.** | |
+| 2.5 | Close on him | **YOU:** "...I have a wife." **Nothing here tells of Maya: that is chapter 3's.** | |
 | 2.6 | The book, opened at random | A page of names and dates in his own hand, with a payment beside each. Every order is signed **V.** **YOU:** "...Forty-one names." "I didn't keep this to remember them. I kept it so he'd leave us alone." | **DRAG** to turn one page. |
 | 2.7 | The letter | In his own hand, **to his lawyer** (who gets the box if he dies): *"If you're reading this, I'm dead. Give the book to the police. They'll come for E. Get them out."* **YOU:** "Get... *them*?" "Who else is there?" | **TAP** |
 | 2.7b | The deed | *DEED OF PROPERTY · 14 ALDER LANE*, signed by the two of them. The moving-day memory comes back, and this time the number comes up over the door: **14**. **YOU:** "...Home." | **TAP** |
@@ -406,7 +406,7 @@ Preview without Unity: `tools/ui_audit/recap_preview.py` (`docs/previews/recap_c
 
 ## Corrections from the whole-game story review
 - The bank: the clerk sends him down with **Mr. Pell** (Harrow is the detective).
-- He left Voss, and filled the box, six years ago, when Elena was expecting Maya: so there is no passport for her, and the letter's "them" is Elena and the child. Maya is six now.
+- He left Voss, and filled the box, six years ago, when Elena was expecting Maya: so the letter's "them" is Elena and the child. Maya is six now.
 - Voss on the roof: **"Six years out, and you still walk like one of mine."**
 - Voss's men keep his rule (he needs the hero's hand alive, for the box):
   - the training ground's turn to the real fight: **"Boss said breathing. Nobody said walking."**

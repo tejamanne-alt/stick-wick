@@ -3736,3 +3736,10 @@ address to himself, which nobody believed.
   him six years ago: she was on the way. The kitchen follows.
 - The recap's cards match, with the same number of words, so its music still fits.
 - Story docs and the checkpoint list updated. Compile check OK. Not run in Unity here.
+
+## 2026-12-23: No passports in box 417
+
+They showed a woman's face before the ring could ask who E. is, and nothing later used them. The box is now the ring, the
+book, the letter with the cash, and the deed: who he loved, what he did, who's in danger, where to go. The black book is
+modelled in the box where they lay (it never was). The recap's picture of the box matches. Compile check OK. Not run in
+Unity here.
