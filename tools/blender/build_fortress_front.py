@@ -947,6 +947,8 @@ def build_gorge(S, coll, M):
     g.box((DOOR_X, (BRIDGE_Y1 - 66.6) / 2 + 0.0, (RIVER_Z + UP) / 2), (6.4, 66.6 + BRIDGE_Y1 + 0.2, UP - RIVER_Z), M["rock_y"])   # the embankment over the far cliff
     # the hill running on east of the hall (so nothing shows past its end)
     D.terrain(g, 166, 320, -4.5, 138, lambda x, y: UP - 3.0 + (y + 4.5) * 0.18 + 2.0 * noise.noise(Vector((x * 0.05, y * 0.05, 3.3))), M["rock_top"], res=3.0, amp=0.8, seed=21.0)
+    # and its foot, and the court wall's, brought down onto the cliff (the sky showed through under them)
+    D.terrain(g, 44, 320, -5.5, -4.2, lambda x, y: -0.6 + (y + 5.5) * (3.6 if x < 164 else 5.4), M["rock_top"], res=0.43, amp=0.3, seed=23.0)
     # the river, braided round rocks, white where it breaks
     D.terrain(g, -20, 320, -50.0, -36.0, lambda x, y: RIVER_Z + 1.6 + 0.6 * math.sin(x * 0.07), M["river"], res=2.0, amp=0.2, seed=2.0)
     for _ in range(70):

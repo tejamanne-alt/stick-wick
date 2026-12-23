@@ -31,6 +31,7 @@ namespace ProjectInk.EditorTools
             var swapF = new List<Material>();
             var swapD = new List<Material>();
             var dawnOnly = new List<Renderer>();
+            var nightOnly = new List<Renderer>();
             foreach (var r in set.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -63,12 +64,13 @@ namespace ProjectInk.EditorTools
                     swapR.Add(r); swapN.Add(m); swapD.Add(dawnMat);
                     swapF.Add(flash != null ? EnvironmentBuilder.TexMat("Fort_" + n + "_Lightning", "Unlit/Texture", flash, Vector2.one) : m);
                 }
+                if (n == "FortCliff") nightOnly.Add(r);
                 if (n == "FortHallFront") r.gameObject.AddComponent<CutawayWall>().insideZ = -3.2f;
             }
             foreach (var c in set.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             var swap = room.gameObject.AddComponent<LightningSwap>();
             swap.renderers = swapR.ToArray(); swap.normal = swapN.ToArray(); swap.flash = swapF.ToArray();
-            swap.dawn = swapD.ToArray(); swap.dawnOnly = dawnOnly.ToArray();
+            swap.dawn = swapD.ToArray(); swap.dawnOnly = dawnOnly.ToArray(); swap.nightOnly = nightOnly.ToArray();
             KesselBuilder.Build(room, swap);                                      // chapter 6 v3: the ascent
 
             // the ground (the road) and the hill's level (the gate, the courtyard, the hall)

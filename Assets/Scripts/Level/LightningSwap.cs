@@ -16,6 +16,8 @@ namespace ProjectInk
         /// in the dawn (the way out the front: the walk-out), hidden until then.</summary>
         public Material[] dawn = new Material[0];
         public Renderer[] dawnOnly = new Renderer[0];
+        /// <summary>And the ones the dawn does without (the cliff: the walk-out has its own gorge).</summary>
+        public Renderer[] nightOnly = new Renderer[0];
 
         /// <summary>The morning after: the whole set in its dawn bake, the way out shown (the walk-out).</summary>
         public static bool Dawn;
@@ -61,6 +63,7 @@ namespace ProjectInk
                     renderers[i].sharedMaterials = arr;
                 }
                 foreach (var r in dawnOnly) if (r != null) r.enabled = Dawn;
+                foreach (var r in nightOnly) if (r != null) r.enabled = !Dawn;
             }
             if (bolt != null)
             {

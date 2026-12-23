@@ -333,7 +333,7 @@ def build_hill(coll, M):
                 a = i * nlev + k
                 faces.append((a, a + 1, a + nlev + 1, a + nlev))
         cen = [f[0] for f in fr]
-        K.raw(g, verts, faces, run_mat, hint=lambda c, n: _toward_road(c))
+        K.raw(g, verts, faces, run_mat, hint=lambda c, n: _toward_road(c).normalized() + Vector((0, 0, 0.5)))      # (its top ledge faces up: it faced down, unseen)
     for (p, left, up_, s, i) in fr:
         if p.x > -6.0 or s < 4.0:
             if run:

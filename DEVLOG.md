@@ -3883,3 +3883,24 @@ From the player's video: eight seconds of near-black hillside, the hero pinned t
 - `tools/blender/kessel_view.py`: every level as the game's camera shows it, from the shipped files.
 - The same upside-down ground is in the older fortress set (its far hills and gorge) and Chapter 5's hill: to do.
 - Compile check OK. Not run in Unity here. SceneVersion 64.
+
+## 2026-12-24: The other upside-down hills, and what stood behind the fortress
+
+- **The fortress set** (Chapter 6's opening, the roof, the walk-out): its hills and the walk-out's gorge face up now, so
+  they're drawn, and rebaked. Its "far hills" were thirty boxes (the dark rectangles in the player's video of the road): a
+  ridge now, and a lower one before it.
+- **A cliff under the fortress at night** (`FortCliff`): the opening's flight round it showed it hanging over nothing, the
+  gorge being the walk-out's, there only at dawn. `LightningSwap.nightOnly` puts it away then.
+- **Chapter 5:** the fortress above the road has the same hill; the road's rock cuttings have their top ledge.
+- Compile check OK. Not run in Unity here. SceneVersion 65.
+
+## 2026-12-24: The camera stays on the hero, every chapter
+
+The player saw it at the start of Voss's fight. The follow camera keeps to the place's limits, and with none set it used the
+first hall's, 13 m either side of x 0: the frame stopped there with him at x 152. Every walk handed to the player cleared the
+limits, so the same waited after each of them until the next zone set its own.
+- Limits he's standing outside of don't hold any more (across, and the roof's height).
+- At a zone's ends he was at the very edge of the screen, or half off it (1.05 of the half-width); he's at 0.80 now.
+- With the last entry's fix (it no longer flies after him from where it last was), checked by its own arithmetic at both ends
+  and the middle of every zone of the Warehouse, Street, House, Park, Fortress and the last roof, at 20:9 and 16:9.
+- Compile check OK. Not run in Unity here.

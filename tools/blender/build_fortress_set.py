@@ -325,8 +325,29 @@ def build_sky(coll, M):
         c = (rnd.uniform(-150, 320), rnd.uniform(90, 135), rnd.uniform(25, 70))
         g.cyl(c, rnd.uniform(14, 30), rnd.uniform(4, 9), M["cloud"], rot=(rnd.uniform(-8, 8), 0, 0), n=14)
     for k in range(30):                                                               # the far hills
-        x = -150 + k * 16
-        g.box((x, 110.0, rnd.uniform(4, 16)), (18.0, 6.0, rnd.uniform(14, 34)), M["cloud"])
+        rnd.uniform(4, 16), rnd.uniform(14, 34)                                      # (they were boxes, and looked it; the dice still thrown for them)
+    # a ridge line, and a lower one before it
+    D.terrain(g, -230, 390, 104, 138, lambda x, y: -14 + (y - 104) * 0.95 + 9.0 * math.sin(x * 0.021 + 1.0) + 5.0 * math.sin(x * 0.053), M["cloud"], res=5.0, amp=7.0, seed=31.0)
+    D.terrain(g, -230, 390, 84, 104, lambda x, y: -16 + (y - 84) * 0.8 + 6.0 * math.sin(x * 0.034 + 2.2), M["cloud"], res=5.0, amp=5.0, seed=37.0)
+    return g.finish(coll)
+
+
+def build_cliff(coll, M):
+    """The rock the fortress stands on, in the storm (the opening's flight round it saw it hanging over nothing: the
+    gorge is the walk-out's, there only at dawn). Night only: LightningSwap.nightOnly. Sheer under the last roof."""
+    g = S.Group("FortCliff")
+
+    def h(x, y):
+        top = UP - 4.6 - max(0.0, x - 168.0) * 0.55 - max(0.0, 58.0 - x) * 0.32
+        k = min(1.0, max(0.0, (x - 122.0) / 10.0))
+        return max(-46.0, top - max(0.0, -4.6 - y) * (1.35 + 3.4 * k))
+    D.terrain(g, 46, 236, -48, 12.5, h, M["rock_top"], res=1.5, amp=2.2, seed=41.0)
+    keep = rnd.getstate(), D.rnd.getstate()
+    for _ in range(46):
+        x, y = rnd.uniform(56, 200), rnd.uniform(-24, -7.5)
+        D.boulder(g, (x, y, h(x, y) + 0.2), rnd.uniform(1.2, 3.4), M["rock_top"])
+    rnd.setstate(keep[0])
+    D.rnd.setstate(keep[1])
     return g.finish(coll)
 
 
@@ -606,7 +627,7 @@ DAWN_PARTS = {          # part: (size, samples) of its dawn bake
     "FortFacade": (4096, 16), "FortPorch": (4096, 16), "FortForecourt": (4096, 16),
     "FortBridge": (4096, 16), "FortGorge": (4096, 12),
     "FortHall": (2048, 10), "FortRoof": (2048, 10), "FortBack": (2048, 8), "FortSky": (1024, 8),
-    "FortCourt": (2048, 10), "FortGate": (1024, 8), "FortFore": (1024, 8),
+    "FortCourt": (2048, 10), "FortGate": (1024, 8), "FortFore": (1024, 8), "FortRoad": (2048, 8),
     "FortDome": (1024, 10), "FortSpireW": (512, 8), "FortSpireE": (512, 8),
     "FortChimney0": (512, 8), "FortChimney1": (512, 8), "FortChimney2": (512, 8), "FortChimney3": (512, 8),
 }
@@ -617,8 +638,8 @@ BURN_PARTS = {          # the fortress on fire (the walk-out, after the blasts)
     "FortSpireW": (512, 6), "FortSpireE": (512, 6),
     "FortChimney0": (512, 6), "FortChimney1": (512, 6), "FortChimney2": (512, 6), "FortChimney3": (512, 6),
 }
-NIGHT_PARTS = {"FortRoof": (4096, 16), "FortDome": (1024, 12)}           # (re)baked in the storm too
-LIGHTNING_PARTS = {"FortRoof": (2048, 10), "FortDome": (512, 8)}
+NIGHT_PARTS = {"FortRoof": (4096, 16), "FortDome": (1024, 12), "FortBack": (4096, 10), "FortSky": (1024, 8), "FortCliff": (2048, 12), "FortRoad": (4096, 12)}           # (re)baked in the storm too
+LIGHTNING_PARTS = {"FortRoof": (2048, 10), "FortDome": (512, 8), "FortBack": (2048, 8), "FortSky": (512, 6), "FortCliff": (1024, 8), "FortRoad": (2048, 8)}
 
 
 def walkout_board(name):
@@ -740,6 +761,7 @@ def main():
     fparts = F.build_all(S, coll, M)
     for o in fparts[:4]:
         D.bevel(o, 0.02)
+    cliff = build_cliff(coll, M)
     if "--walkout-board" in sys.argv:
         front.hide_render = True
         dawn_lights()
@@ -757,7 +779,7 @@ def main():
         modes = [["dawn"]]
     if modes:
         # chosen bakes only (the others are kept: unwraps are deterministic)
-        allp = [road, gate, court, hall, front, sky, port, roof, back, fore, dome] + fparts
+        allp = [road, gate, court, hall, front, sky, port, roof, back, fore, dome] + fparts + [cliff]
         for o in allp:
             S.unwrap(o)
         sel = [x.split("=", 1)[1].split(",") for x in sys.argv if x.startswith("--parts=")]
@@ -770,6 +792,7 @@ def main():
             night = mode in ("night", "lightning")
             for o in fparts:
                 o.hide_render = night                     # the way out the front isn't there in the storm
+            cliff.hide_render = not night
             if night:
                 lights()
                 if mode == "lightning":
@@ -783,7 +806,10 @@ def main():
             for o in allp:
                 if o.name in want and o.name in table:
                     size, smp = table[o.name]
+                    moon = add_light("SUN", "CliffMoon", (0, 0, 60), 0.55 if mode == "night" else 1.6, rot=(math.radians(48), 0, math.radians(-24))) if o is cliff else None
                     S.bake(o, size, smp, suffix)
+                    if moon is not None:
+                        bpy.data.objects.remove(moon, do_unlink=True)
         if "--export" in sys.argv:
             marks = []
             for n, p in (("Mark_X", (10, 0, 0)), ("Mark_Y", (0, 10, 0)), ("Mark_Z", (0, 0, 10))):
@@ -811,7 +837,7 @@ def main():
         S.PREVIEW = os.path.join(ROOT, "docs", "previews")
         S.preview(cams, "fortress_set_lightning.png" if lit else "fortress_set.png")
         return
-    parts = [road, gate, court, hall, front, sky, port, roof, back, fore, dome] + fparts
+    parts = [road, gate, court, hall, front, sky, port, roof, back, fore, dome] + fparts + [cliff]
     for o in parts:
         S.unwrap(o)
     front.hide_render = True
