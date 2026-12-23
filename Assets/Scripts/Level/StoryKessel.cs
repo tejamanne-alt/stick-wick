@@ -227,6 +227,35 @@ namespace ProjectInk
             }
         }
 
+        /// <summary>The wall behind the lane that blood lands on: the warehouse's; the house's papered one; none on the street
+        /// (its shops stand 6 m back), in the park or on Kessel Hill (NaN).</summary>
+        public float SplashWall(float hall) => chapter == 4 ? 4.15f : chapter == 3 || chapter == 5 || chapter == 6 ? float.NaN : hall;
+
+        /// <summary>On to the next place, handed to the player. The fight over far from it, the empty ground between is cut
+        /// (a dip to black): he's put a few steps short, so what the prompt names is on the screen. (From the road's end it
+        /// said HOLD TO GO UP over 30 m of flat road with nothing up in sight.) A weapon lying on the way: he walks it.</summary>
+        IEnumerator KWalkOn(float toX, float minX, float pace, string prompt)
+        {
+            const float Far = 9f, Short = 5.5f;
+            float hx = hero.transform.position.x;
+            bool lying = false;
+            foreach (var w in WeaponPickup.All)
+                if (w != null && w.transform.position.x > hx - 1f && w.transform.position.x < toX - Short + 0.5f) lying = true;
+            if (toX - hx > Far && !lying && !hero.IsDead)
+            {
+                hero.CinePuppet();
+                for (float t = 0f; t < 0.3f; t += StoryDt) { blackout = Mathf.Clamp01(t / 0.3f); yield return null; }
+                blackout = 1f;
+                float x = toX - Short;
+                hero.CinePose(new Vector3(x, FloorAt(x, FloorAt(toX, hero.transform.position.y)), 0f));
+                hero.SetFacing(1);
+                hero.body.Play(hero.body.Has("idle_loose") ? "idle_loose" : "idle", 0f);
+                yield return RealWait(0.15f);
+                StartCoroutine(FadeIn(0.35f));
+            }
+            yield return PlayerWalk(toX, minX, pace, prompt);
+        }
+
         // ================================================================ L1 the switchback road
         IEnumerator KRoad(bool cut)
         {
@@ -246,7 +275,7 @@ namespace ProjectInk
             kWatch.Clear();
             // up the switchback to the stair
             SetArena(kx0, KesselPlan.Levels[1].x0 + 2f);
-            yield return PlayerWalk(KesselPlan.Levels[1].x0 + 1.2f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO GO UP" : "HOLD  D  TO GO UP");
+            yield return KWalkOn(KesselPlan.Levels[1].x0 + 1.2f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO CLIMB THE STAIR" : "HOLD  D  TO CLIMB THE STAIR");
         }
 
         IEnumerator TruckRolls()
@@ -304,7 +333,7 @@ namespace ProjectInk
             if (director != null) director.ShowBanner("BARRELS: SWIPE UP TO JUMP  ·  THE LIONS ARE COVER", 2.6f);
             yield return KFight(() => hero.transform.position.x > 412f);
             SetArena(kx0, KesselPlan.Levels[2].x0 + 2f);
-            yield return PlayerWalk(KesselPlan.Levels[2].x0 + 1.0f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO CLIMB" : "HOLD  D  TO CLIMB");
+            yield return KWalkOn(KesselPlan.Levels[2].x0 + 1.0f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO CLIMB" : "HOLD  D  TO CLIMB");
         }
 
         void UpdateBarrels()
@@ -374,7 +403,7 @@ namespace ProjectInk
             yield return KFight();
             // the drawbridge is up: the chain
             SetArena(kx0, 444f);
-            yield return PlayerWalk(KesselPlan.DrawbridgeChain.x - 0.2f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO GO TO THE CHAIN" : "HOLD  D  TO GO TO THE CHAIN");
+            yield return KWalkOn(KesselPlan.DrawbridgeChain.x - 0.2f, kx0, 2.0f, Application.isMobilePlatform ? "HOLD TO GO TO THE CHAIN" : "HOLD  D  TO GO TO THE CHAIN");
             hero.CinePuppet();
             barsPx = 92f;
             var c0 = new Vector3(KesselPlan.DrawbridgeChain.x, KesselPlan.DrawbridgeChain.y, 0f);
@@ -472,7 +501,7 @@ namespace ProjectInk
             SetArena(449.6f, 470.4f);
             yield return KFight();
             // the windlass
-            yield return PlayerWalk(KesselPlan.Windlass.x - 0.5f, 449.6f, 1.8f, Application.isMobilePlatform ? "HOLD TO GO TO THE WINDLASS" : "HOLD  D  TO GO TO THE WINDLASS");
+            yield return KWalkOn(KesselPlan.Windlass.x - 0.5f, 449.6f, 1.8f, Application.isMobilePlatform ? "HOLD TO GO TO THE WINDLASS" : "HOLD  D  TO GO TO THE WINDLASS");
             hero.CinePuppet();
             // it stands behind the lane (its spokes turn in the plane z 1.6, the hub 1.0 up): he steps back to it and
             // faces it, his hands on the spokes, not heaving at the air in front of it
@@ -497,7 +526,7 @@ namespace ProjectInk
             hero.SetFacing(1);
             SetArena(449.6f, KesselPlan.Levels[4].x0 + 2f);
             hero.CineRelease();
-            yield return PlayerWalk(KesselPlan.Levels[4].x0 + 1.2f, 449.6f, 2.0f, Application.isMobilePlatform ? "HOLD TO GO UP TO THE WALL" : "HOLD  D  TO GO UP TO THE WALL");
+            yield return KWalkOn(KesselPlan.Levels[4].x0 + 1.2f, 449.6f, 2.0f, Application.isMobilePlatform ? "HOLD TO GO UP TO THE WALL" : "HOLD  D  TO GO UP TO THE WALL");
         }
 
         IEnumerator Slam(Transform port, Vector3 up)
@@ -535,7 +564,7 @@ namespace ProjectInk
             KMan(EnemyType.Brawler, 486f, 22.4f, false, 1);
             yield return KFight();
             SetArena(kx0, KesselPlan.Levels[5].x0 + 1.2f);
-            yield return PlayerWalk(KesselPlan.Levels[5].x0 + 0.6f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO DOWN THE TOWER" : "HOLD  D  TO GO DOWN THE TOWER");
+            yield return KWalkOn(KesselPlan.Levels[5].x0 + 0.6f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO DOWN THE TOWER" : "HOLD  D  TO GO DOWN THE TOWER");
         }
 
         void UpdateGusts()
@@ -560,7 +589,7 @@ namespace ProjectInk
             var s = KMan(EnemyType.Swordsman, 526f, 15.4f);
             if (s != null) { s.arenaMinX = KesselPlan.Levels[5].x0 - 1f; s.arenaMaxX = KesselPlan.Levels[6].x0 + 3f; }
             yield return KFight();
-            yield return PlayerWalk(KesselPlan.Levels[6].x0 + 1.2f, KesselPlan.Levels[5].x0 - 1f, 1.8f, Application.isMobilePlatform ? "HOLD TO GO OUT" : "HOLD  D  TO GO OUT");
+            yield return KWalkOn(KesselPlan.Levels[6].x0 + 1.2f, KesselPlan.Levels[5].x0 - 1f, 1.8f, Application.isMobilePlatform ? "HOLD TO GO OUT TO THE YARD" : "HOLD  D  TO GO OUT TO THE YARD");
         }
 
         // ================================================================ L7 the courtyard
@@ -589,7 +618,7 @@ namespace ProjectInk
             if (director != null) director.ShowBanner("IN THE DARK  ·  THREE IN A LINE: HOLD ON YOURSELF, DRAG THROUGH THEM", 3.0f);
             yield return KFight();
             SetArena(kx0, KesselPlan.Levels[7].x0 + 2f);
-            yield return PlayerWalk(KesselPlan.Levels[7].x0 + 1.2f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO IN" : "HOLD  D  TO GO IN");
+            yield return KWalkOn(KesselPlan.Levels[7].x0 + 1.2f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO INSIDE" : "HOLD  D  TO GO INSIDE");
         }
 
         void UpdateBell()
@@ -682,7 +711,7 @@ namespace ProjectInk
             while (SetPiece.All.Exists(p => p != null && p.label == "THE PHOTOGRAPH" && p.usable) && wait < 20f) { wait += Time.deltaTime; yield return null; }
             while (memoryPlaying) yield return null;
             SetArena(kx0, KesselPlan.Levels[8].x0 + 2f);
-            yield return PlayerWalk(KesselPlan.Levels[8].x0 + 1.2f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO ON" : "HOLD  D  TO GO ON");
+            yield return KWalkOn(KesselPlan.Levels[8].x0 + 1.2f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO INTO THE HALL" : "HOLD  D  TO GO INTO THE HALL");
         }
 
         bool memoryPlaying;
@@ -865,7 +894,7 @@ namespace ProjectInk
             // his katana's still by the fire: pick it up on the way, or don't
             if (hero.Style != FightStyle.Sword && director != null) director.ShowBanner("YOUR KATANA IS BY THE FIRE", 2.0f);
             SetArena(kx0, KesselPlan.Levels[9].x0 + 2f);
-            yield return PlayerWalk(KesselPlan.Levels[9].x0 + 1.0f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO OUT TO THE TOWER" : "HOLD  D  TO GO OUT TO THE TOWER");
+            yield return KWalkOn(KesselPlan.Levels[9].x0 + 1.0f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO OUT TO THE TOWER" : "HOLD  D  TO GO OUT TO THE TOWER");
             indoors = false;
         }
 
@@ -950,7 +979,7 @@ namespace ProjectInk
             SetPiece.Make("THE TELESCOPE", new Vector3(KesselPlan.Telescope.x - 0.8f, 30.4f, 0f), h => StartCoroutine(SwingTelescope()), false);
             yield return KFight();
             // the crank turns the dome's slot to the roof's door
-            yield return PlayerWalk(KesselPlan.DomeCrank.x - 0.6f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO TO THE CRANK" : "HOLD  D  TO GO TO THE CRANK");
+            yield return KWalkOn(KesselPlan.DomeCrank.x - 0.6f, kx0, 1.8f, Application.isMobilePlatform ? "HOLD TO GO TO THE CRANK" : "HOLD  D  TO GO TO THE CRANK");
             hero.CinePuppet();
             // the crank stands by the dome's wall, behind the lane: its handle at (714.6, 1.2 up, z 2.5). He goes to it
             // and turns it, his hands on it (not pushing at the air 2.5 m in front of it)

@@ -257,7 +257,9 @@ namespace ProjectInk
         /// <summary>A splatter on the building's back wall.</summary>
         public void StainWall(float x, float y, Color color, float size)
         {
-            var pos = new Vector3(x, y, wallZ - 0.01f - Random.Range(0f, 0.004f));
+            float wall = StoryIntro.Instance != null ? StoryIntro.Instance.SplashWall(wallZ) : wallZ;
+            if (float.IsNaN(wall)) return;                              // no wall behind him: it would hang in the air
+            var pos = new Vector3(x, y, wall - 0.01f - Random.Range(0f, 0.004f));
             NewStain(pos, Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)), size, color);
         }
 

@@ -3909,3 +3909,13 @@ limits, so the same waited after each of them until the next zone set its own.
 
 Nearly black, and its slope looked paved: its own moonlight now, and plain rock. The guards' view down at him was through the
 battlements' stones: 2.6 m higher, over them. Compile check OK. Not run in Unity here.
+
+## 2026-12-24: Kessel Hill: HOLD TO GO UP, with nothing up in sight
+
+- The prompt came as the fight ended, up to 40 m of empty road from the stair it meant. `KWalkOn`: when the next place is more
+  than 9 m off the ground between is cut (a dip to black) and he's put 5.5 m short of it, so what the prompt names is on
+  the screen. All eleven of the hill's walk-ons use it, not over a weapon lying on the way. The vague ones say where:
+  CLIMB THE STAIR, GO OUT TO THE YARD, GO INSIDE, GO INTO THE HALL.
+- Blood splashes hung in the air wherever there's no wall 2 m behind the lane (the street, the park, the hill): not made there
+  now; in the house they land on its own wall.
+- Compile check OK. Not run in Unity here.
