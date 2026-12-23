@@ -213,8 +213,7 @@ namespace ProjectInk
                         (PropKind.Wrench, 34.8f, 0f),
                         (PropKind.Bottle, WarehousePlan.MezzX0 + 2.6f, WarehousePlan.MezzY),   // the office on the mezzanine
                         (PropKind.Bottle, WarehousePlan.MezzX0 + 5.4f, WarehousePlan.MezzY),
-                        // the crane's hoist chain, fallen; in fight mode a bottle (the player didn't like the chain there)
-                        (FightMode.Active ? PropKind.Bottle : PropKind.Chain, WarehousePlan.HoistX + 0.8f, 0f),
+                        (PropKind.Bottle, WarehousePlan.HoistX + 0.8f, 0f),            // under the crane
                         (PropKind.Bottle, 53.5f, 0f),
                     };
                     break;

@@ -3846,7 +3846,7 @@ player's (hold to walk or run, swipe to rush in). Story and fight mode; the Towe
 - Unchanged: a knife or a carried thing is still thrown at a far man; a tap on a weapon, a drum or a prop still walks to it.
 - Compile check OK. Not run in Unity here.
 
-## 2026-12-23: Fight mode, the Warehouse: the chain is gone
+## 2026-12-23: The Warehouse, fight mode and story: the chain is gone
 
 The player didn't like the long chain he picks up and whips with (it lay under the crane). In fight mode a bottle to throw
-lies there instead. Chapter 1's story keeps it. Compile check OK. Not run in Unity here.
+lies there instead. Then the same in chapter 1's story. Compile check OK. Not run in Unity here.
