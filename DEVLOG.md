@@ -3716,3 +3716,9 @@ Not run in Unity here.
 Seen in Unity on the park's footbridge (chapter 4): the torches' light was the right shape but weak on the dark planks.
 The beam is about twice as strong, its light on the ground about two and a half times (`TorchPower`, `TorchLift`,
 `TorchSheen` in LightBeam.cs). No scene rebuild needed: the torches are made at run time. Compile check OK.
+
+## 2026-12-23: The letter in box 417 explains itself
+
+A player could ask why he wrote himself his own address. The letter now says: "They hit hard. If they've knocked it out
+of you, start here." He speaks it, and it's on the paper (six lines, laid out again to fit). Compile check OK. Not run in
+Unity here.

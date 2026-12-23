@@ -150,7 +150,7 @@ Morning, no rain. Keep the set, the street fights and the Driver.
 | 2.4 | The ring | **The wedding memory** (stills as built). **HER · A MEMORY:** "Promise me you'll always come home." **YOU:** "...Elena." | |
 | 2.5 | A child's passport, the photo | **YOU:** "Me... a woman... and a baby." "And the baby... *Maya.*" (the passports were made the year he left; she is six now) The name on it: **MAYA.** | |
 | 2.6 | The book, opened at random | A page of names and dates in his own hand, with a payment beside each. Every order is signed **V.** **YOU:** "...Forty-one names." "I didn't keep this to remember them. I kept it so he'd leave us alone." | **DRAG** to turn one page. |
-| 2.7 | The letter | His own words, to himself: *"If you're reading this, it went wrong. 14 Alder Lane. Get them out."* | |
+| 2.7 | The letter | His own words, to himself: *"If you're reading this, it went wrong. They hit hard. If they've knocked it out of you, start here. They'll come for E. and M. 14 Alder Lane. Get them out."* | |
 | 2.8 | Through the glass: the clerk on the phone | **CLERK** (low): "Yes, Mr. V... He's here. He opened it." Cut to him, who heard. **YOU:** "...Mr. V." | |
 | 2.9 | (as built) the street; the black car | **DRIVER:** "The book. Hand it over." | (fight) |
 | 2.10 | The Driver, beaten, in the gutter | **DRIVER:** "I used to drive you, you know. Every job." "You don't remember? Then you don't know what's waiting at home." "We got there first." | **CHOOSE:** "Who's V?" / "What's at home?" The Driver answers the first with a laugh ("Ask him yourself"), the second with silence. Either way he runs. |

@@ -626,6 +626,9 @@ namespace ProjectInk
             yield return Hold(2.6f, boxShot);
             Say("YOU", "\"If you're reading this, it went wrong.\"", 2.6f);
             yield return Hold(2.8f, boxShot);
+            // (why he wrote home its own address: he knew how they work)
+            Say("YOU", "\"They hit hard. If they've knocked it out of you, start here.\"", 3.6f);
+            yield return Hold(3.8f, boxShot);
             Say("YOU", "\"They'll come for E. and M.\"", 2.4f);
             yield return Hold(2.6f, boxShot);
             Say("YOU", "\"Fourteen Alder Lane. Get them out.\"", 2.8f);
@@ -1179,7 +1182,7 @@ namespace ProjectInk
         {
             float a = Mathf.Clamp01(t / 0.45f);
             float bh = barsPx * (h / 720f);
-            float eh = Mathf.Min(h - bh * 2f - 80f, 300f), ew = eh * 1.75f;
+            float eh = Mathf.Min(h - bh * 2f - 80f, 330f), ew = eh * 1.75f;
             var r = new Rect((w - ew) * 0.5f, (h - eh) * 0.5f - 10f, ew, eh);
             // the cash, fanned out behind
             for (int i = 0; i < 3; i++)
@@ -1192,19 +1195,20 @@ namespace ProjectInk
             Fill(r, new Color(0.86f, 0.85f, 0.82f, a));
             Fill(new Rect(r.x, r.y, r.width, 2), new Color(0.6f, 0.6f, 0.58f, a));
             if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, fontSize = Mathf.RoundToInt(eh * 0.1f), alignment = TextAnchor.MiddleCenter };
-            float ta = Mathf.Clamp01((t - 0.5f) / 0.8f);
-            style.normal.textColor = new Color(0.12f, 0.12f, 0.14f, a * ta);
-            style.fontSize = Mathf.RoundToInt(eh * 0.085f);
-            GUI.Label(new Rect(r.x, r.y + eh * 0.08f, ew, eh * 0.2f), "If you're reading this, it went wrong.", style);
-            style.normal.textColor = new Color(0.12f, 0.12f, 0.14f, a * Mathf.Clamp01((t - 1.4f) / 0.8f));
-            GUI.Label(new Rect(r.x, r.y + eh * 0.3f, ew, eh * 0.2f), "They'll come for E. and M.", style);
-            style.fontSize = Mathf.RoundToInt(eh * 0.13f);
-            style.normal.textColor = new Color(0.08f, 0.08f, 0.1f, a * Mathf.Clamp01((t - 2.4f) / 0.8f));
-            GUI.Label(new Rect(r.x, r.y + eh * 0.52f, ew, eh * 0.24f), "14 ALDER LANE", style);
-            style.fontSize = Mathf.RoundToInt(eh * 0.1f);
-            style.normal.textColor = new Color(0.08f, 0.08f, 0.1f, a * Mathf.Clamp01((t - 3.2f) / 0.8f));
-            GUI.Label(new Rect(r.x, r.y + eh * 0.74f, ew, eh * 0.2f), "Get them out.", style);
+            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
+            // a line of it: its middle and its letters' height (parts of the paper's height), written at `at` seconds
+            void Line(string words, float mid, float size, float at)
+            {
+                style.fontSize = Mathf.RoundToInt(eh * size);
+                style.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a * Mathf.Clamp01((t - at) / 0.8f));
+                GUI.Label(new Rect(r.x, r.y + eh * (mid - 0.1f), ew, eh * 0.2f), words, style);
+            }
+            Line("If you're reading this, it went wrong.", 0.12f, 0.075f, 0.5f);
+            Line("They hit hard.", 0.26f, 0.07f, 1.3f);
+            Line("If they've knocked it out of you, start here.", 0.36f, 0.07f, 1.7f);
+            Line("They'll come for E. and M.", 0.51f, 0.075f, 2.6f);
+            Line("14 ALDER LANE", 0.69f, 0.13f, 3.4f);
+            Line("Get them out.", 0.87f, 0.095f, 4.2f);
         }
     
         // ---------------------------------------------------------------- story v2: the palm, the faces, the book
