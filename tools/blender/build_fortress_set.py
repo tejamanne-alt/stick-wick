@@ -25,6 +25,8 @@ import random
 import sys
 
 import bpy  # noqa: E402
+import bmesh  # noqa: E402  (after bpy: it comes with it)
+from mathutils import Euler, Matrix, Vector  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_story_set as S  # noqa: E402
@@ -354,6 +356,65 @@ def build_cliff(coll, M):
 
 # ---------------------------------------------------------------- the final level's grandeur
 
+def gargoyle(g, gx, gy, z0, z1, m, carved):
+    """A gargoyle on a pier from z0 up to z1: a horned, winged beast crouched on its edge, its jaws open, looking out over
+    the drop (towards -y). Carved as one piece of stone. (No random numbers: the set's other parts are built after it.)"""
+    g.box((gx, gy, (z0 + z1) / 2 - 0.05), (0.8, 0.8, z1 - z0 - 0.1), m)
+    g.box((gx, gy, z1 - 0.08), (1.0, 1.0, 0.16), m)
+    tmp = bmesh.new()
+
+    def blob(c, r, rot=(0, 0, 0)):
+        mx = Matrix.Translation(Vector(c)) @ Euler([math.radians(a) for a in rot]).to_matrix().to_4x4() @ Matrix.Diagonal((*r, 1))
+        bmesh.ops.create_uvsphere(tmp, u_segments=16, v_segments=10, radius=1.0, matrix=mx)
+
+    def limb(a, b, ra, rb):
+        a, b = Vector(a), Vector(b)
+        for k in range(9):
+            t = k / 8
+            blob(a.lerp(b, t), (ra + (rb - ra) * t,) * 3)
+
+    limb((0, 0.24, 0.32), (0, -0.16, 0.6), 0.24, 0.23)                 # the back, up to the shoulders
+    limb((0, -0.18, 0.66), (0, -0.4, 0.88), 0.17, 0.14)                # the neck, thrust forward
+    blob((0, -0.46, 0.95), (0.17, 0.2, 0.16))                          # the head
+    limb((0, -0.56, 0.95), (0, -0.78, 0.92), 0.11, 0.075)              # the muzzle
+    limb((0, -0.5, 0.82), (0, -0.72, 0.74), 0.085, 0.05)               # the jaw, open
+    limb((0, 0.4, 0.2), (0.34, 0.44, 0.06), 0.08, 0.05)                # the tail, round his feet
+    for s_ in (-1, 1):
+        blob((s_ * 0.27, 0.16, 0.26), (0.15, 0.27, 0.25))              # haunch
+        limb((s_ * 0.3, 0.0, 0.08), (s_ * 0.3, -0.22, 0.06), 0.08, 0.075)
+        limb((s_ * 0.2, -0.16, 0.56), (s_ * 0.23, -0.34, 0.1), 0.1, 0.07)          # foreleg
+        limb((s_ * 0.23, -0.34, 0.06), (s_ * 0.23, -0.46, 0.05), 0.08, 0.06)       # claws on the edge
+        blob((s_ * 0.09, -0.58, 1.05), (0.075, 0.09, 0.045), (20, 0, 0))           # brow
+        limb((s_ * 0.1, -0.4, 1.06), (s_ * 0.19, -0.24, 1.24), 0.055, 0.035)       # horn, swept back
+        limb((s_ * 0.19, -0.24, 1.24), (s_ * 0.2, -0.12, 1.3), 0.035, 0.022)
+        # the wings, folded: an arm up to a point, the skin hanging from it
+        limb((s_ * 0.18, 0.04, 0.68), (s_ * 0.4, 0.14, 1.22), 0.07, 0.04)
+        limb((s_ * 0.4, 0.14, 1.22), (s_ * 0.46, 0.46, 0.5), 0.045, 0.03)
+        for k in range(4):
+            t = k / 3
+            limb((s_ * (0.38 - 0.1 * t), 0.14 + 0.02 * t, 1.16 - 0.36 * t), (s_ * (0.45 - 0.08 * t), 0.46 - 0.02 * t, 0.5 - 0.06 * t), 0.036, 0.03)
+    me = bpy.data.meshes.new("Gargoyle")
+    tmp.to_mesh(me)
+    tmp.free()
+    ob = bpy.data.objects.new("Gargoyle", me)
+    bpy.context.scene.collection.objects.link(ob)
+    rm = ob.modifiers.new("One", "REMESH")
+    rm.mode, rm.voxel_size = "VOXEL", 0.022
+    sm = ob.modifiers.new("Soft", "SMOOTH")
+    sm.factor, sm.iterations = 0.5, 3
+    dc = ob.modifiers.new("Light", "DECIMATE")
+    dc.ratio = 0.16
+    ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    out = bmesh.new()
+    out.from_mesh(ev.to_mesh())
+    ev.to_mesh_clear()
+    print("gargoyle", len(out.faces), "faces")
+    bmesh.ops.transform(out, matrix=Matrix.Translation((gx, gy, z1 - 0.02)), verts=out.verts)
+    g._merge(out, carved)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.meshes.remove(me)
+
+
 def build_roof(coll, M):
     """The last roof: a terrace over the great hall in the storm, its battlements, gargoyles at the
     corners, lightning rods, a broken parapet over the drop at the far end; behind it the
@@ -369,13 +430,11 @@ def build_roof(coll, M):
     # the broken end: the parapet gone, rubble, the drop
     for k in range(9):
         D.boulder(g, (HALL_X1 - 3.2 + rnd.uniform(0, 2.4), rnd.uniform(-3.0, -1.0), z + 0.12), rnd.uniform(0.15, 0.35), M["stone"])
-    # gargoyles on the corners: a crouched beast, wings, a gaping head
-    for (gx, gy) in ((HALL_X0 + 0.4, -3.4), (HALL_X1 - 4.4, -3.4), (HALL_X0 + 0.4, 5.3), (HALL_X1 - 0.4, 5.3)):
-        g.box((gx, gy - 0.1, z + 1.2), (0.6, 0.9, 0.5), M["stone_dark"])
-        g.box((gx, gy - 0.6, z + 1.5), (0.4, 0.5, 0.4), M["stone_dark"])
-        g.cyl((gx, gy - 0.95, z + 1.45), 0.08, 0.3, M["stone_dark"], rot=(90, 0, 0), n=8)
-        for s_ in (-1, 1):
-            g.box((gx + s_ * 0.45, gy, z + 1.55), (0.5, 0.6, 0.08), M["stone_dark"], rot=(0, s_ * 35, 0))
+    # gargoyles on the corners, each crouched on its own pier (they were boxes, the front ones 0.6 m up in the air over the
+    # battlements). None on the broken corner: it went with the parapet (it's where Voss goes over, and is seen)
+    gargoyle(g, HALL_X0 + 0.4, -3.4, z - 0.4, z + 0.75, M["stone_dark"], M["rock"])
+    gargoyle(g, HALL_X0 + 0.4, 5.2, z, z + 2.05, M["stone_dark"], M["rock"])
+    gargoyle(g, HALL_X1 - 0.4, 5.2, z, z + 2.05, M["stone_dark"], M["rock"])
     # lightning rods on the parapet
     for lx in (HALL_X0 + 6.0, HALL_X0 + 18.0, HALL_X0 + 30.0):
         g.cyl((lx, 5.2, z + 3.6), 0.04, 4.6, M["iron"], n=6)

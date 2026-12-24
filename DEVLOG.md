@@ -4029,7 +4029,7 @@ go home; the camera stays further back. Epilogue: the swing and the drawer.
 Also: on a computer, holding E could never finish a drag prompt (it slipped back faster than it filled).
 Compile check OK. The stand-in has no particles, rain, glows or wet floors, and one screen shape. Not run in Unity here.
 
-## 2026-12-24: Her ribbon: cloth, at the back of her head, tied by his hands
+## 2026-12-24: Her ribbon: cloth, at the back of her head, tied by his hands; the thing in the air on the roof
 
 **The ribbon** (Ribbon.cs, Resources/Shaders/Ribbon.shader). It was made of little boxes, and in her hair it was placed by the neck bone:
 inside her head. Now thin satin sheets with their own soft light: two pleated loops, a band drawn tight for a knot, two tails that hang,
@@ -4041,7 +4041,8 @@ the top (the user's choice, from pictures). Everywhere: in the grass, on his wri
   the ribbon in the grass, and the recap's six. Red in all of them, the rest black and white. In passing: the birthday girl stood inside
   the table behind her cake; the "taken" pictures' black hair was lost on a black wall.
 
-**The scene after it.** The hug after the ribbon was seen from outside, through the battlements: from on the roof now, the
+**The roof** (build_fortress_set.py). The thing in the air beside Voss was a gargoyle: boxes, 0.6 m above the battlements. Carved ones now, on
+piers; none on the broken corner. The hug after the ribbon was seen from outside, through the battlements: from on the roof now, the
 sky behind them. Started from a late checkpoint there was no book for him to pick up: there is.
 
 Compile check OK. Played and looked at outside Unity; the shader itself has only been seen through its copy there. Not run in Unity here.
