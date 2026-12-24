@@ -74,9 +74,10 @@ namespace ProjectInk
         static Transform Part(Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default)
         {
             var go = GameObject.CreatePrimitive(type);
+            // (gone by the end of the frame; till then the thing broke on itself. In a phone build there may be none at all: Unity
+            // leaves out the round colliders nothing else uses, and the bottle stopped here, a white cylinder a metre wide)
             var col = go.GetComponent<Collider>();
-            col.enabled = false;                        // (gone by the end of the frame; till then the thing broke on itself)
-            Destroy(col);
+            if (col != null) { col.enabled = false; Destroy(col); }
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;

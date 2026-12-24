@@ -4167,3 +4167,6 @@ are not drawn there. Not run in Unity here.
 - THE WHOLE STORY's quotes are spoken too.
 - After a review: a line stops with its scene (RESTART, MAIN MENU), a pause no longer uses up a held line, the score comes back at its own level after a SKIP, the blade-lock and the gun struggle don't wait for Voss's sentence, and he doesn't call a cut over his own line.
 - Checked: every finished file read back by a transcriber against the script; every checkpoint played in the viewer with the real lengths, listing any line cut short. Not heard in Unity.
+
+## The white cylinder in the street
+- A phone build leaves out the round colliders nothing else uses, so a bottle's parts have none; switching it off (added with the swat lesson) stopped the bottle half built: a white cylinder a metre wide at the scene's zero, and no bottle. `Throwable.Part` asks first now. Checked with those colliders taken away in the viewer: it came up there too, and is gone at all 71 checkpoints.
