@@ -103,6 +103,7 @@ namespace ProjectInk
             // (a long run comes back round to the same arenas)
             foreach (var c in Enemy.Corpses) if (c != null) Destroy(c);
             Enemy.Corpses.Clear();
+            ShieldFall.ClearAll();
             if (InkFx.Instance != null) InkFx.Instance.ClearStains();
             arMen.Clear();
             kMen.Clear();

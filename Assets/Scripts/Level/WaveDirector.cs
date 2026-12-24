@@ -95,6 +95,7 @@ namespace ProjectInk
             AttackTokens.Clear();
             AttackTokens.Hero = hero;
             Enemy.Corpses.Clear();
+            ShieldFall.ClearAll();
             Enemy.CrowdReset();                                      // (fight mode's squads turn it on)
             Enemy.MaxCorpses = 40;
             BestScore = PlayerPrefs.GetInt("best_score", 0);
@@ -393,6 +394,7 @@ namespace ProjectInk
             if (BossDirector.Instance != null) BossDirector.Instance.ResetFloor();
             foreach (var c in Enemy.Corpses) if (c != null) Destroy(c);
             Enemy.Corpses.Clear();
+            ShieldFall.ClearAll();
             foreach (var p in WeaponPickup.All.ToArray()) Destroy(p.gameObject);
             if (InkFx.Instance != null) InkFx.Instance.ClearStains();
             Crate.ResetAll();

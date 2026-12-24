@@ -891,7 +891,19 @@ namespace ProjectInk
             UpdateLock();
             if (CinematicLock)
             {
-                if (!cineFrozen) Integrate(dt);
+                if (!cineFrozen)
+                {
+                    // a shove he was given as (or after) the scene took him dies out on the floor. (Nothing slowed him here:
+                    // hit while he stood choosing his answer, he slid off down the park, over a crate, in one frozen pose.)
+                    if (Grounded) velocity.x = Mathf.MoveTowards(velocity.x, 0f, 30f * dt);
+                    if (state == State.Hurt && stateTime > 0.35f && Alive)
+                    {
+                        state = State.Idle;
+                        stateTime = 0f;
+                        if (body.CurrentName != null && body.CurrentName.StartsWith("hit_")) body.Play(IdleClip, 0.15f);
+                    }
+                    Integrate(dt);
+                }
                 UpdateTint();
                 return;
             }
@@ -2685,7 +2697,7 @@ namespace ProjectInk
         /// <summary>An enemy's grab connected. Returns false if the hero cannot be held now.</summary>
         public bool GetGrabbed(Enemy by)
         {
-            if (Invulnerable || state == State.Grabbed || state == State.Swing || !Grounded) return false;
+            if (Invulnerable || CinematicLock || state == State.Grabbed || state == State.Swing || !Grounded) return false;
             if (state == State.Clinch) EndClinch();
             grabber = by;
             grabTaps = 0;
@@ -2760,6 +2772,7 @@ namespace ProjectInk
         public override void TakeHit(HitInfo hit)
         {
             if (Invulnerable || CineGuard) return;
+            if (CinematicLock && hit.attacker is Enemy foe && !foe.InScene) return;      // a scene has him: a blow or a knife of the fight's can't land in it
             if (state == State.Hang)
             {
                 // hit while hanging: torn off the edge

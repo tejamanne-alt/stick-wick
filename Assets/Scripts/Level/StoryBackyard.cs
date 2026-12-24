@@ -454,7 +454,7 @@ namespace ProjectInk
             if (!pClear)
             {
                 var list = waves[pWave];
-                if (LookoutHolds) pNextSpawn = Mathf.Max(pNextSpawn, Time.time + 0.6f);      // the rest wait on the lookout
+                if (LookoutHolds || hero.CinematicLock) pNextSpawn = Mathf.Max(pNextSpawn, Time.time + 0.6f);      // the rest wait on the lookout (and on him, answering Maya)
                 if (pQueued < list.Length && parkMen.Count < ParkCaps[pZone][pWave] + (lookout != null && lookout.Alive ? 1 : 0) && Time.time >= pNextSpawn && director != null)
                 {
                     var sp = list[pQueued];
@@ -672,7 +672,7 @@ namespace ProjectInk
         void ParkGUI(float w, float h)
         {
             BackyardV2GUI(w, h);
-            if (phase == Phase.Park && pClear && pZone < 3 && handlerStage == 0 && Time.unscaledTime < pGoUntil)
+            if (phase == Phase.Park && pClear && !hero.CinematicLock && pZone < 3 && handlerStage == 0 && Time.unscaledTime < pGoUntil)
             {
                 float a = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 5f);
                 prompt.normal.textColor = new Color(1f, 1f, 1f, a);

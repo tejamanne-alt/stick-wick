@@ -206,7 +206,7 @@ namespace ProjectInk
         }
 
         /// <summary>No one left to fight him (an answer on the walkie waits for that).</summary>
-        static bool NobodyFighting() => !Enemy.All.Exists(e => e != null && e.Alive && e.Targetable);
+        static bool NobodyFighting() => !Enemy.All.Exists(e => e != null && e.Alive && (e.Targetable || e.IsDown));
 
         // ---------------------------------------------------------------- her story
 
@@ -264,7 +264,7 @@ namespace ProjectInk
                 yield return RealWait(2.8f);
                 // he can't answer her: the player decides how. He stops walking to answer (the question never
                 // sits over the next fight, and nobody comes at him while he's choosing).
-                while (!NobodyFighting()) yield return null;   // never mid-fight
+                while (!NobodyFighting() || !hero.Free) yield return null;   // never mid-fight, never mid-stride through a move
                 hero.CineLock();
                 HoldWalkie(true);                               // out of his coat, in his hand while he decides
                 yield return ChooseFrom("\"Not yet, sweetheart.\"", "(say nothing)");

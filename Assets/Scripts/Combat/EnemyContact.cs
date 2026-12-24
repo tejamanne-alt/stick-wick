@@ -405,7 +405,7 @@ namespace ProjectInk
             }
             if (Random.value >= chance) { guardHits = 0; return false; }
             guardHits++;
-            Health = Mathf.Max(MinHealth, Health - hit.damage * 0.2f);
+            Health = Mathf.Max(Mathf.Min(Health, 1f), Health - hit.damage * 0.2f);        // (what gets through a guard never kills: he'd be dead on his feet)
             Tint(Color.white, 0.04f);
             body.Play(body.Has("block_hit") ? "block_hit" : "hit_front", 0.03f);
             velocity.x = hit.direction * 1.2f;

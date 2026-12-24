@@ -81,6 +81,10 @@ namespace ProjectInk
         public bool HoldFire;
         /// <summary>Sparring: he stands his ground on his mark (a man to rush, to run at, to flank).</summary>
         public bool Keep;
+        /// <summary>Nobody to go for: he's dead, or a scene has him (he's answering his daughter on the walkie).</summary>
+        bool HeroOut => hero.IsDead || hero.CinematicLock;
+        /// <summary>A cutscene has this man: what he does to the hero is the scene's doing.</summary>
+        public bool InScene => state == State.Scripted;
         bool NoAttack => Passive || HoldFire || Keep;
 
         /// <summary>Training: the bull's charge on cue, from wherever he stands (for the sidestep).</summary>
@@ -207,7 +211,9 @@ namespace ProjectInk
         {
             float dt = Time.deltaTime;
             stateTime += dt;
+            WatchShield();
             if (hero == null) return;
+            KeelOver();
             if (state == State.Carried || state == State.Scripted) { UpdateTint(); return; }   // the hero swings us / a cutscene poses us
             if (UpdateLedge(dt)) { UpdateTint(); return; }
             if (state == State.Unaware) { UpdateUnaware(dt); UpdateTint(); return; }
@@ -249,7 +255,7 @@ namespace ProjectInk
                         break;
                     }
                     FaceTowards(hero.transform.position.x);
-                    if (Boss && !Driver && dist > 4f && dist < 13f && Time.time > nextSpecialAt && !hero.IsDead && Random.value < dt * 0.9f && AttackTokens.TryTake(this))
+                    if (Boss && !Driver && dist > 4f && dist < 13f && Time.time > nextSpecialAt && !HeroOut && Random.value < dt * 0.9f && AttackTokens.TryTake(this))
                     { HasToken = true; BeginCharge(dx); break; }
                     if (ContactFlank(dt, dx)) break;
                     {
@@ -270,7 +276,7 @@ namespace ProjectInk
                     float qRing = QueueRing(dist, out bool behindMate);
                     bool tooClose = qRing > Ring + 0.01f && dist < qRing - 0.3f;     // the man ahead came back into me
                     if (!sameLevel || Mathf.Abs(dist - qRing) > 1.0f || tooClose || (Crowd && !Boss && Mathf.Abs(transform.position.z - LaneZ) > 0.12f)) { state = State.Approach; if (dist >= 3.4f || !sameLevel) body.Play("run", 0.1f, false, 0.85f); }   // (close in: Walk picks the guard's step)
-                    else if (!NoAttack && !behindMate && InLine && !Shaken && Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
+                    else if (!NoAttack && !behindMate && InLine && !Shaken && Time.time > waitUntil && !HeroOut && AttackTokens.TryTake(this))
                     {
                         HasToken = true;
                         if (Boss && !Driver && TryBossSpecial(dist, dx)) break;
@@ -519,7 +525,7 @@ namespace ProjectInk
             }
             // drop. A fighter whose turn it is leaps down at the hero; the rest step off.
             bool heroBelowClose = hero.Grounded && Mathf.Abs(hero.transform.position.x - p.x) < 6.5f && dy < -1f;
-            if (!NoAttack && !Ranged && leapDown && heroBelowClose && !hero.IsDead && AttackTokens.TryTake(this))
+            if (!NoAttack && !Ranged && leapDown && heroBelowClose && !HeroOut && AttackTokens.TryTake(this))
             {
                 HasToken = true;
                 state = State.Pounce;
@@ -541,7 +547,7 @@ namespace ProjectInk
             velocity.x = 0f;
             FaceTowards(hero.transform.position.x);
             if (body.CurrentName == "run") body.Play(IdleClip, 0.15f);
-            if (Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
+            if (Time.time > waitUntil && !HeroOut && AttackTokens.TryTake(this))
             {
                 HasToken = true;
                 state = State.Windup;
@@ -566,7 +572,7 @@ namespace ProjectInk
             velocity.x = 0f;
             FaceTowards(hero.transform.position.x);
             if (body.CurrentName == "run") body.Play(IdleClip, 0.15f);
-            if (Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
+            if (Time.time > waitUntil && !HeroOut && AttackTokens.TryTake(this))
             {
                 HasToken = true;
                 state = State.Windup;
@@ -586,7 +592,7 @@ namespace ProjectInk
             if (Mathf.Abs(spot - p.x) > 0.15f) { Walk(Mathf.Sign(spot - p.x) * 1.2f); return; }
             velocity.x = 0f;
             FaceTowards(hero.transform.position.x);
-            if (lastPerchStep == 0 && Time.time > waitUntil && !hero.IsDead && AttackTokens.TryTake(this))
+            if (lastPerchStep == 0 && Time.time > waitUntil && !HeroOut && AttackTokens.TryTake(this))
             {
                 HasToken = true;
                 state = State.Pounce;
@@ -1519,16 +1525,30 @@ namespace ProjectInk
         void LoseShield(int dir)
         {
             if (shield == null) return;
+            Sound.Play(Sfx.MetalClang, 1f, shield.position, 0.8f);
+            if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(60, "SHIELD BROKEN");
+            LetShieldGo(new Vector3(dir * 3.5f, 3f, 0f));
+        }
+
+        void LetShieldGo(Vector3 vel)
+        {
             var s = shield;
             shield = null;
             s.SetParent(null, true);
-            Sound.Play(Sfx.MetalClang, 1f, s.position, 0.8f);
-            if (WaveDirector.Instance != null) WaveDirector.Instance.AddStyle(60, "SHIELD BROKEN");
-            var fall = s.gameObject.AddComponent<ShieldFall>();
-            fall.velocity = new Vector3(dir * 3.5f, 3f, 0f);
+            s.gameObject.AddComponent<ShieldFall>().velocity = vel;
         }
 
-        // --- henchmen        // --- henchmen
+        /// <summary>He is off his feet, in the hero's hands or dead, however it came about (a kick under the sheet, a
+        /// sweep, a throw, a choke, a cutscene): nobody holds the iron up, so it drops where it was. Watched every frame,
+        /// not hung on the ways a man can go down: it stayed standing over any man who went down without a heavy blow.</summary>
+        void WatchShield()
+        {
+            if (shield == null) return;
+            if (Alive && state != State.Down && state != State.GetUp && state != State.Carried && state != State.Dead && !Held && !OnLedge) return;
+            LetShieldGo(new Vector3(Mathf.Clamp(velocity.x, -1f, 1f) * 0.8f, 0.4f, 0f));
+        }
+
+        // --- henchmen
         float fleeFromX;
 
         /// <summary>The boss is here: run for the exit. Hit one on the way out for COWARD!</summary>
@@ -1710,10 +1730,26 @@ namespace ProjectInk
             TakeHit(hit);
         }
 
+        /// <summary>No health left and still in the fight (nothing that took the last of it put him on the floor): he drops.
+        /// Without this he fought on as a ghost: nobody could aim at him, the stretch counted him dead, and he followed
+        /// the hero into the next scene, hitting him.</summary>
+        void KeelOver()
+        {
+            if (Alive || OnLedge || Held || state == State.Down || state == State.Dead || state == State.Carried || state == State.Scripted || Untouchable) return;
+            ReleaseToken();
+            if (redLine != null) redLine.Hide();
+            chain.Clear(); chained = false; feinting = false;
+            state = State.Down;
+            stateTime = 0f;
+            body.Play("knockdown", 0.08f);
+            Sound.Play(Type == EnemyType.Brute ? Sfx.BruteDeath : Sfx.EnemyDeath, 1f, Chest);
+        }
+
         void Die()
         {
             state = State.Dead;
             stateTime = 0f;
+            WatchShield();
             if (WaveDirector.Instance != null) WaveDirector.Instance.OnEnemyDied(this);
         }
 
