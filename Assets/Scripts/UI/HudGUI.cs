@@ -1005,6 +1005,7 @@ namespace ProjectInk
             bool training = tut != null && tut.Active;
 
             ChalkMarks(w, h);
+            PickFinger(w, h);
             if (training) TrainingCard(tut, w, h);
             if (StoryIntro.Instance == null) RampageButton(w, h, repaint);      // no rampage in the story
 
@@ -1327,6 +1328,50 @@ namespace ProjectInk
             GUI.color = old;
         }
 
+        /// <summary>The first of each thing he can take: a finger comes in and taps it, a ring opening from the touch, its name
+        /// over it, again and again till he has taken one (HintDirector.Pick).</summary>
+        void PickFinger(float w, float h)
+        {
+            var hd = HintDirector.Instance;
+            var cam = Camera.main;
+            if (hd == null || hd.Pick == null || cam == null) return;
+            var sp = cam.WorldToScreenPoint(hd.Pick.transform.position + Vector3.up * 0.06f);
+            var top = cam.WorldToScreenPoint(hd.Pick.transform.position + Vector3.up * (CollectMark.ArrowY + 0.12f));
+            if (sp.z <= 0f) return;
+            Vector2 p = new Vector2(sp.x / scale, (Screen.height - sp.y) / scale);
+            if (p.x < w * 0.04f || p.x > w * 0.96f || p.y < h * 0.1f || p.y > h) return;
+            float t = Time.unscaledTime - hd.PickSince, fade = Mathf.Clamp01(t / 0.3f), cyc = Mathf.Repeat(t, 1.5f) / 1.5f;
+            var old = GUI.color;
+            // in from below and to the side, down on it, a beat, and away
+            float side = p.x > w * 0.8f ? -1f : 1f;
+            float k = cyc < 0.35f ? Mathf.SmoothStep(0f, 1f, cyc / 0.35f) : cyc < 0.6f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (cyc - 0.6f) / 0.4f);
+            float up = p.y > h * 0.86f ? -1f : 1f;                              // (no room under it: in from above)
+            var q = p + new Vector2(side * 62f, up * 54f) * (1f - k);
+            float press = cyc > 0.35f && cyc < 0.6f ? 0.8f : 1f, s = 60f * press;
+            float rip = (cyc - 0.36f) / 0.42f;
+            if (rip > 0f && rip < 1f)
+            {
+                float r = Mathf.Lerp(24f, 92f, 1f - (1f - rip) * (1f - rip));
+                GUI.color = new Color(1f, 0.8f, 0.26f, fade * (1f - rip));
+                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2f, r * 2f), gRing);
+            }
+            GUI.color = new Color(0f, 0f, 0f, 0.45f * fade * (0.35f + 0.65f * k));
+            GUI.DrawTexture(new Rect(q.x - s * 0.62f, q.y - s * 0.62f, s * 1.24f, s * 1.24f), finger);
+            GUI.color = new Color(1f, 1f, 1f, 0.95f * fade * (0.35f + 0.65f * k));
+            GUI.DrawTexture(new Rect(q.x - s * 0.5f, q.y - s * 0.5f, s, s), finger);
+            // the words over its arrow
+            float ty = Mathf.Max(h * 0.12f, (Screen.height - top.y) / scale - 62f), x = Mathf.Clamp(p.x, 150f, w - 150f);
+            GUI.color = new Color(0f, 0f, 0f, 0.5f * fade);
+            GUI.DrawTexture(new Rect(x - 150f, ty - 6f, 300f, 66f), glowTex);
+            GUI.color = old;
+            var name = new GUIStyle(gChalk) { fontSize = 30 };
+            name.normal.textColor = new Color(1f, 1f, 1f, fade);
+            var line = new GUIStyle(gLine) { fontSize = 19, alignment = TextAnchor.MiddleCenter };
+            line.normal.textColor = new Color(1f, 0.82f, 0.32f, fade);
+            Label(new Rect(x - 150f, ty - 4f, 300f, 34f), HintDirector.NameOf(hd.Pick), name);
+            Label(new Rect(x - 150f, ty + 28f, 300f, 24f), Application.isMobilePlatform ? "TAP TO COLLECT" : "TAP IT, OR  G,  TO COLLECT", line);
+        }
+
         /// <summary>The chalk marks: a hand-written word by the object, a small gesture glyph and a
         /// chalk line to the spot, wobbling slightly like chalk on concrete.</summary>
         void ChalkMarks(float w, float h)
@@ -1456,9 +1501,9 @@ namespace ProjectInk
                 { "SWIPE AT HIM", "Close: grab him · swinging: TAKE HIS BACK (then swipe up: suplex) · 2 steps: SPEAR · far: rush" },
                 { "HOLD ON HIM", "As he swings: catch his punch · then flick down: arm bar · swipe: arm throw · tap: arm break" },
                 { "CROUCHED", "Tap the back of a man who hasn't seen you: the silent choke" },
-                { "PROPS", "Walk over a bottle, brick, stone...: tap a man to throw it · tap as one flies at you: swat it" },
+                { "PROPS", "Tap a bottle, brick, stone... to pick it up, then tap a man to throw it · tap as one flies at you: swat it" },
                 { "RAMPAGE", "A rare power for when you're in trouble: the round button appears (or two fingers / Space when charged)" },
-                { "WALK OVER", "Pick up a weapon · the chain: tap = lash, hold on a man = haul him in" },
+                { "TAP A WEAPON", "On the floor, marked by an arrow: he goes and takes it · the chain: tap = lash, hold on a man = haul him in" },
                 { "TAP AN ENEMY", "Target him: your strikes go to him, the rest hang back (high / low: the same line as any tap)" },
             };
             float rowH = Mathf.Min(42f, (panel.height - 190f) / rows.GetLength(0));

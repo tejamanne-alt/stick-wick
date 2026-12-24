@@ -4124,3 +4124,12 @@ are not drawn there. Not run in Unity here.
 - `HeroRoll`: past the men to the first clear spot, up facing them, weapon kept; safe in the middle only; ROLLED CLEAR slow moment; two, then a rest; bosses follow with a slower blow.
 - Lesson ROLL OUT with a cornered guide, the MOVES card, a hint when surrounded. Training progress carried over (`training_mask_v8`).
 - Checked in the viewer, not in Unity. The feel of the stroke needs a real thumb.
+
+## Collecting: a tap, and only a tap
+- Nothing is taken by walking over it. A tap on the thing (or on its arrow) sends him to it; tapped on the run, he takes it on the stride. G on a keyboard. A tap on something he can't take is an ordinary blow.
+- `CollectMark`: a glow, an opening ring and a gold arrow on everything he could take at that moment, nothing on what he can't.
+- The first of each kind (katana, pipe, bottle, wrench...): a finger taps it, with its name, until he has taken one (`HintDirector.Pick`, `HudGUI.PickFinger`).
+- The katana on the floor is the hand's own blade (it was the old black boxes): white while it can be taken, dull steel while it can't.
+- A dead man's weapon falls from his hand and lies flat. It used to stay up in his fist as well as dropping.
+- Lesson THROW A BOTTLE, the MOVES card and the banners say tap.
+- Checked in the viewer over 20 checkpoints, not in Unity. The finger itself is screen drawing, which the viewer doesn't show.

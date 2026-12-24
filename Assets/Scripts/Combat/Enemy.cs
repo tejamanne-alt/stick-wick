@@ -1752,7 +1752,25 @@ namespace ProjectInk
             state = State.Dead;
             stateTime = 0f;
             WatchShield();
+            LetWeaponGo();
             if (WaveDirector.Instance != null) WaveDirector.Instance.OnEnemyDied(this);
+        }
+
+        /// <summary>Where his weapon left his hand (as he died).</summary>
+        public Vector3 WeaponAt { get; private set; }
+
+        /// <summary>A dead man's hand is empty: the weapon falls from it and lies flat (WaveDirector.OnEnemyDied drops it, as one
+        /// that can be taken). It used to stay up in his fist as well, a second one that couldn't be. (Bosses: their own endings.)</summary>
+        void LetWeaponGo()
+        {
+            WeaponAt = transform.position + Vector3.up * 0.95f;
+            if (Boss) return;
+            string name = Type == EnemyType.Swordsman ? "Sword" : Type == EnemyType.Gunner ? "Gun" : Type == EnemyType.Thrower ? "Knife" : Type == EnemyType.Piper ? "Pipe" : null;
+            if (name == null || body == null) return;
+            var held = Throwable.FindBone(body.transform, name);
+            if (held == null) return;
+            if (held.gameObject.activeInHierarchy) WeaponAt = held.position;
+            held.gameObject.SetActive(false);
         }
 
         void Settle()

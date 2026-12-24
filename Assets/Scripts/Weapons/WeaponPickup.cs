@@ -3,11 +3,12 @@ using UnityEngine;
 namespace ProjectInk
 {
     /// <summary>A weapon on the floor (knives, a pipe, a sword, a pistol). It lies flat and still on the
-    /// concrete like a real thing, and a faint glint now and then says it can be taken. One dropped by a
+    /// concrete like a real thing; while he can take it, it's marked (CollectMark) and a katana's blade is as white
+    /// and bright as in his hand, and while he can't, it's dull steel and nothing more. One dropped by a
     /// man (WaveDirector) falls from his hand, bounces once with a clang and settles; one placed by the
     /// level is simply there, and never goes. Dropped ones fade after a while.
     ///
-    /// The hero takes it by its GRIP end (the hilt of a sword; either end of a pipe): HeroController
+    /// Taken by a TAP on it, never by walking over it. The hero takes it by its GRIP end (the hilt of a sword; either end of a pipe): HeroController
     /// lines his hand up with GripX, and WeaponLift carries the model from where it lay into his hand,
     /// so it's lifted, never swapped.</summary>
     public class WeaponPickup : MonoBehaviour
@@ -23,6 +24,10 @@ namespace ProjectInk
 
         float born, ground;
         Transform model;
+        SwordFx blade;
+        bool bright = true;
+        CollectMark mark;
+        static Material dull;
         Transform glint;
         Renderer glintR;
         float glintAt, glintT = -1f;
@@ -48,7 +53,7 @@ namespace ProjectInk
 
         /// <summary>A weapon on the floor at `at`. Dropped: it falls from hand height (thrown with `throwVx`,
         /// or a random little toss), bounces and settles, and fades after 20 s.</summary>
-        public static WeaponPickup Spawn(FightStyle kind, int uses, Vector3 at, Material mat, bool dropped, float throwVx)
+        public static WeaponPickup Spawn(FightStyle kind, int uses, Vector3 at, Material mat, bool dropped, float throwVx, float fromY = float.NaN)
         {
             var go = new GameObject(kind + "Pickup");
             float ground = Fighter.GroundY(at);
@@ -62,14 +67,21 @@ namespace ProjectInk
             p.model.SetParent(go.transform, false);
             p.model.localScale = Vector3.one * p.Scale;
             FighterFactory.Model(p.model, kind, mat);
+            if (kind == FightStyle.Sword)
+            {
+                // the same blade as in the hand
+                var h = AttackTokens.Hero;
+                p.blade = SwordFx.Attach(p.model.gameObject, h != null && h.trailMaterial != null ? h.trailMaterial : mat, null, false);
+            }
+            p.mark = CollectMark.On(p, p.Length);
             p.BuildGlint();
             p.born = Time.time;
             p.glintAt = Time.time + Random.Range(0.6f, 1.4f);
             if (dropped)
             {
-                p.lifetime = 20f;
+                p.lifetime = 30f;
                 p.settled = false;
-                p.c = new Vector2(at.x, ground + 0.95f);
+                p.c = new Vector2(at.x, float.IsNaN(fromY) ? ground + 0.95f : Mathf.Clamp(fromY, ground + 0.12f, ground + 1.8f));
                 float vx = Mathf.Abs(throwVx) > 0.01f ? throwVx : Random.Range(0.5f, 1.3f) * (Random.value < 0.5f ? 1f : -1f);
                 p.v = new Vector2(vx, 1.1f);
                 p.ang = Random.Range(0f, 360f);
@@ -103,7 +115,18 @@ namespace ProjectInk
                 if (age > lifetime - 3f) model.gameObject.SetActive(Mathf.Repeat(age * 6f, 1f) > 0.35f);    // blinking out
                 if (age > lifetime) { Destroy(gameObject); return; }
             }
-            if (settled) Glint();
+            Shine(!settled || (mark != null && mark.Lit));
+            if (settled && bright && blade == null) Glint();
+            else if (glintR != null && glintR.enabled) { glintR.enabled = false; glintT = -1f; }
+        }
+
+        /// <summary>The katana's blade: white while he can take it, dull dark steel while he can't.</summary>
+        void Shine(bool on)
+        {
+            if (blade == null || on == bright) return;
+            bright = on;
+            if (dull == null) { var sh = Shader.Find("Unlit/Color"); dull = new Material(sh != null ? sh : Shader.Find("Sprites/Default")) { color = new Color(0.2f, 0.2f, 0.215f) }; }
+            blade.SetDull(on ? null : dull);
         }
 
         // ------------------------------------------------------------------ on the floor
@@ -113,7 +136,10 @@ namespace ProjectInk
             if (settled)
             {
                 model.position = new Vector3(GripX, ground + Thick, 0f);
-                model.rotation = Quaternion.LookRotation(Vector3.right * lieDir, Vector3.forward);
+                // (a blade rests on its edge and its curve, its flat turned up towards us: laid dead flat it was a line)
+                var up = kind == FightStyle.Sword ? new Vector3(0f, 0.75f, 1f) : Vector3.forward;
+                if (kind == FightStyle.Sword) model.position += Vector3.up * 0.012f;
+                model.rotation = Quaternion.LookRotation(Vector3.right * lieDir, up);
                 return;
             }
             var dir = new Vector3(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad), 0f);

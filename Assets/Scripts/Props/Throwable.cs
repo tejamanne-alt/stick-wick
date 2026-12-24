@@ -15,7 +15,7 @@ namespace ProjectInk
     ///   4 BACKYARD   flower pots in the garden, stones from the pond's edge
     ///   6 FORTRESS   loose stones from the crumbling battlements, the guards' torches (in the
     ///                blackout a thrown torch spins its beam across the dark and blinds who it hits)
-    /// Picked up by walking over it (or a tap on it); a tap on a man throws it at him wherever he is;
+    /// Picked up by a tap on it (never by walking over it); a tap on a man throws it at him wherever he is;
     /// within arm's reach it is smashed on him instead. The men pick them up too, and throw them at
     /// you: tap towards one as it comes and you swat it aside.</summary>
     public enum PropKind { Bottle, Wrench, Brick, Bleach, Pot, Stone, Torch, Chain }
@@ -26,7 +26,6 @@ namespace ProjectInk
         public PropKind kind;
         public bool Lying => holder == null;
         public Component holder;
-        float bob;
 
         void OnEnable() { All.Add(this); }
         void OnDisable() { All.Remove(this); }
@@ -60,20 +59,9 @@ namespace ProjectInk
             go.transform.position = new Vector3(at.x, y, 0.15f);
             go.transform.rotation = Quaternion.Euler(0f, 0f, kind == PropKind.Bottle || kind == PropKind.Bleach || kind == PropKind.Pot ? 0f : 90f);
             if (kind == PropKind.Bottle) go.transform.rotation = Quaternion.Euler(0f, 0f, Random.value < 0.5f ? 0f : 84f);   // some stand, some lie
-            t.bob = Random.value * 6f;
+            CollectMark.On(t, kind == PropKind.Chain ? 0.4f : 0.3f);
             return t;
         }
-
-        void Update()
-        {
-            if (!Lying) return;
-            // a slow glint so the eye finds it (the ink world has no item glow)
-            bob += Time.deltaTime;
-            float g = 0.5f + 0.5f * Mathf.Sin(bob * 3.2f);
-            if (glint != null) glint.localScale = Vector3.one * (0.05f + 0.05f * g);
-        }
-
-        Transform glint;
 
         // ------------------------------------------------------------------ the models (ink palette)
         static Material ink, pale, mid;
@@ -145,16 +133,12 @@ namespace ProjectInk
                              new Vector3(0.05f, 0.006f, 0.03f), grey, new Vector3(90f, i * 40f, 0f));
                     break;
             }
-            var t = root.GetComponent<Throwable>();
-            if (t != null && k != PropKind.Chain)
-                t.glint = Part(root, PrimitiveType.Sphere, new Vector3(0.05f, 0.18f, -0.1f), Vector3.one * 0.06f, light);
         }
 
         /// <summary>Held: the model moved to a hand.</summary>
         public void TakeInto(Component by, Transform hand)
         {
             holder = by;
-            if (glint != null) { Destroy(glint.gameObject); glint = null; }
             transform.SetParent(hand, false);
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.Euler(0f, 0f, 180f);

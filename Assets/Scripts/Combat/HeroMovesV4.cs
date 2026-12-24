@@ -409,6 +409,13 @@ namespace ProjectInk
         void InteractV4(Component thing)
         {
             if (!MovesV4 || thing == null || state != State.Idle) return;
+            if (thing is WeaponPickup || thing is Throwable)
+            {
+                if (!CanCollect(thing)) return;
+                // running or walking its way, the finger still held: he keeps on, and takes it as he gets there
+                if (AxisDir != 0 && (thing.transform.position.x - transform.position.x) * AxisDir > -0.6f)
+                { runPick = thing; runPickUntil = Time.time + 3f; return; }
+            }
             float tx = thing.transform.position.x;
             if (thing is WeaponPickup w0) { w0.GripNearest(transform.position.x); tx = w0.GripX; }    // to the end his hand will close on
             int side = tx >= transform.position.x ? 1 : -1;
@@ -431,7 +438,6 @@ namespace ProjectInk
             else if (thing is OilDrum) BeginTraverse("push", 0f);
         }
 
-        /// <summary>Walking over a weapon with the new body: he bends and picks it up.</summary>
         // picking a weapon up (docs/design/pipe.md, sword.md): his hand goes to its grip end, the pipe and the
         // katana each with their own way of taking it (rod_pick_up: the heave onto the shoulder; katana_pick_up:
         // one knee, the blade rising into chudan), and at a run a scoop on the stride that never breaks it
@@ -441,7 +447,7 @@ namespace ProjectInk
 
         static bool PickClip(string c) => c == "pick_up" || c == "rod_pick_up" || c == "katana_pick_up" || c == "rod_scoop" || c == "katana_scoop";
 
-        /// <summary>Walking over (or tapped and walked to) a weapon he can take: start picking it up. On the
+        /// <summary>At a weapon that was tapped: start picking it up. On the
         /// run, going its way, he scoops it without stopping (started early enough for the hand to meet it).</summary>
         bool PickUpV4(WeaponPickup p, bool asked)
         {

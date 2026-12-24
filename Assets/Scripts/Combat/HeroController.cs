@@ -1013,19 +1013,26 @@ namespace ProjectInk
 
         bool SwapsPipe(WeaponPickup p) => Style == FightStyle.Pipe && p.kind == FightStyle.Pipe && PipeUses <= 4 && p.uses > PipeUses;
 
+        /// <summary>Could a tap have him take this now (a weapon, a bottle...)? It's what's marked (CollectMark).</summary>
+        public bool CanCollect(Component c) =>
+            c is WeaponPickup w ? CanTake(w) : c is Throwable t && t.Lying && carried == null && Style == FightStyle.Fists;
+
+        Component runPick;                  // tapped while running: taken on the stride as he comes to it
+        float runPickUntil;
+
+        /// <summary>A thing tapped on the run, met now. (Nothing is ever taken just by walking over it.)</summary>
         void TryPickup()
         {
-            foreach (var p in WeaponPickup.All)
+            if (runPick == null) return;
+            if (Time.time > runPickUntil || !CanCollect(runPick) || FloorDy(runPick) > 0.8f || state != State.Idle) { runPick = null; return; }
+            float dx = runPick.transform.position.x - transform.position.x;
+            if (AxisDir == 0) { var c = runPick; runPick = null; InteractV4(c); return; }      // he has let go: he walks the rest
+            if (dx * AxisDir < -0.7f) { runPick = null; return; }                              // turned back, or past it
+            // (on the stride if it's far enough ahead for that; at his feet already, he stops for it)
+            if (runPick is WeaponPickup w ? PickUpV4(w, false) || (Mathf.Abs(dx) < 0.3f && PickUpV4(w, true)) : Mathf.Abs(dx) < 0.5f)
             {
-                if (!CanTake(p) || FloorDy(p) > 0.8f) continue;
-                if (MovesV4)
-                {
-                    if (PickUpV4(p, false)) return;                       // the new body bends down for it (or scoops it on the run)
-                    continue;
-                }
-                if (Mathf.Abs(p.transform.position.x - transform.position.x) > 0.9f) continue;
-                DoPickup(p);
-                return;
+                if (runPick is Throwable t) PickProp(t);
+                runPick = null;
             }
         }
 
@@ -1047,6 +1054,7 @@ namespace ProjectInk
             if (p.kind == FightStyle.Sword) OnKatanaTaken();          // the katana: Voss's first lesson (HeroKatanaV4)
             if (p.kind == FightStyle.Pipe) OnPipeTaken();             // the pipe: how it works, in a line (HeroPipeV4)
             Tell("pickup");
+            HintDirector.Collected(HintDirector.NameOf(p));
             if (p.kind == FightStyle.Sword) { Sound.Play(Sfx.Cloth, 0.6f, p.transform.position); Sound.PlayLater(Sfx.Glint, 0.18f, 0.5f, p.transform.position); }
             else if (p.kind == FightStyle.Pipe) { Sound.Play(Sfx.MetalClang, 0.32f, p.transform.position, 0.7f); }   // the far end scraping as it comes up
             else Sound.Play(Sfx.Pickup, 1f, p.transform.position);
@@ -1255,6 +1263,7 @@ namespace ProjectInk
                 case Command.DropDown: if (!TryDropThrough()) Duck(); break;
                 case Command.Interact:
                     if (GestureInput.InteractTarget is Throwable tp && !MovesV4) { if (carried == null && Mathf.Abs(tp.transform.position.x - transform.position.x) < 1.2f) PickProp(tp); break; }
+                    if (!MovesV4 && GestureInput.InteractTarget is WeaponPickup wt) { if (CanTake(wt) && Mathf.Abs(wt.transform.position.x - transform.position.x) < 1.5f) DoPickup(wt); break; }
                     InteractV4(GestureInput.InteractTarget); break;
                 case Command.HoldOn: if (!TryArmCatch(GestureInput.HeldEnemy)) TryChainDrag(GestureInput.HeldEnemy); break;
                 case Command.JumpLeft: if (!TryScissorsLeap(-1)) JumpTowards(-1); break;

@@ -425,6 +425,31 @@ namespace ProjectInk
             return Command.ThrowWeapon;
         }
 
+        static float ToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var d = b - a;
+            float u = d.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude) : 0f;
+            return Vector2.Distance(p, a + d * u);
+        }
+
+        /// <summary>The nearest thing he can take (a keyboard's G).</summary>
+        Component NearestThing()
+        {
+            var h = HeroCtl;
+            if (h == null) return null;
+            Component best = null;
+            float bd = 4f;
+            void Try(Component t)
+            {
+                if (t == null || !h.CanCollect(t) || Mathf.Abs(t.transform.position.y - h.transform.position.y) > 0.8f) return;
+                float d = Mathf.Abs(t.transform.position.x - h.transform.position.x);
+                if (d < bd) { bd = d; best = t; }
+            }
+            foreach (var w in WeaponPickup.All) Try(w);
+            foreach (var t in Throwable.All) Try(t);
+            return best;
+        }
+
         /// <summary>A weapon lying on the floor, or a standing drum, under a screen point.</summary>
         public static Component ThingAt(Vector2 screen)
         {
@@ -433,14 +458,24 @@ namespace ProjectInk
             float pad = Screen.height * 0.05f;
             Component best = null;
             float bestD = float.MaxValue;
-            foreach (var w in WeaponPickup.All)
+            // what he can take: anywhere along it, or on the arrow over it (with a man close by, only on the thing itself:
+            // a tap there is a blow)
+            var taker = AttackTokens.Hero;
+            bool foe = false;
+            if (taker != null)
+                foreach (var e in Enemy.All)
+                    if (e != null && e.Alive && !e.IsDown && Mathf.Abs(e.transform.position.x - taker.transform.position.x) < 2.5f) { foe = true; break; }
+            void Offer(Component t, Vector3 mid, float half)
             {
-                if (w == null) continue;
-                var c = cam.WorldToScreenPoint(w.transform.position);
-                if (c.z <= 0f) continue;
-                float dd = Vector2.Distance(screen, c);
-                if (dd < pad * 1.4f && dd < bestD) { bestD = dd; best = w; }
+                if (taker != null && !taker.CanCollect(t)) return;                  // (it can't be taken: the tap is a blow)
+                Vector3 l = cam.WorldToScreenPoint(mid - Vector3.right * half), r = cam.WorldToScreenPoint(mid + Vector3.right * half);
+                if (l.z <= 0f || r.z <= 0f) return;
+                float dd = ToSegment(screen, l, r);
+                if (!foe) dd = Mathf.Min(dd, ToSegment(screen, (l + r) * 0.5f, cam.WorldToScreenPoint(mid + Vector3.up * CollectMark.ArrowY)));
+                if (dd < pad * (foe ? 1.2f : 1.7f) && dd < bestD) { bestD = dd; best = t; }
             }
+            foreach (var w in WeaponPickup.All)
+                if (w != null) Offer(w, w.transform.position, w.kind == FightStyle.Sword || w.kind == FightStyle.Pipe ? 0.36f : 0.08f);
             foreach (var sp in SetPiece.All)
             {
                 if (sp == null || !sp.usable) continue;
@@ -450,13 +485,7 @@ namespace ProjectInk
                 if (dd < pad * 2.0f && dd < bestD) { bestD = dd; best = sp; }
             }
             foreach (var tp in Throwable.All)
-            {
-                if (tp == null || !tp.Lying) continue;
-                var c = cam.WorldToScreenPoint(tp.transform.position + Vector3.up * 0.1f);
-                if (c.z <= 0f) continue;
-                float dd = Vector2.Distance(screen, c);
-                if (dd < pad * 1.4f && dd < bestD) { bestD = dd; best = tp; }
-            }
+                if (tp != null && tp.Lying) Offer(tp, tp.transform.position + Vector3.up * 0.1f, 0.08f);
             foreach (var dr in OilDrum.All)
             {
                 if (dr == null || !dr.Available || dr.Rolling) continue;
@@ -878,6 +907,11 @@ namespace ProjectInk
                     if (kb.eKey.wasPressedThisFrame) Push(runK > 0 ? Command.RunAcross : Command.DodgeRight);
                     if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Push(runK != 0 ? Command.RunDown : DownSwipe());
                     if (kb.fKey.wasPressedThisFrame) Push(Command.ThrowWeapon);
+                    if (kb.gKey.wasPressedThisFrame)
+                    {
+                        var near = NearestThing();
+                        if (near != null) { InteractTarget = near; Push(Command.Interact); }
+                    }
                     if (kb.vKey.wasPressedThisFrame)
                     {
                         // the roll: the way A / D is held, else the way he faces

@@ -52,6 +52,7 @@ namespace ProjectInk
             public int who = -1;                   // a tap on a man: which (−1 any)
             public Func<float, bool> due;          // guided: when the world freezes for this step (seconds since the last step)
             public bool timing;                    // guided: only the frozen gesture counts (the parry waits for his swing)
+            public bool prop;                      // a tap on the thing lying on the floor (its `cond` ends it)
             public Func<bool> cond;                // a held step (run, crouch, creep): done when this is true
             // a tap: the pad each half of the screen lights. `near` on the man's side, `far` behind the hero (the other
             // thumb: CROSSFIRE's two at once, the knee while the run is held)
@@ -313,6 +314,7 @@ namespace ProjectInk
         static Step Due(Step s, Func<float, bool> due) { s.due = due; return s; }
         static Step Timed(Step s, Func<float, bool> due) { s.due = due; s.timing = true; return s; }
         static Step Held(Step s, Func<bool> cond) { s.cond = cond; return s; }
+        static Step Prop(Step s) { s.prop = true; return s; }
         static Step Who(Step s, int who) { s.who = who; return s; }
         /// <summary>A tap made with a thumb on each half, or with the other thumb: the pad lit on the man's side
         /// (`near`) and behind the hero (`far`).</summary>
@@ -474,7 +476,7 @@ namespace ProjectInk
                     demo = () => DemoTakedown(),
                     match = (k, a, l, low) => k == 'd' && (a == "takedown" || a == "far_takedown") },
                 new Lesson { title = "THROW A BOTTLE",
-                    steps = new[] { Held(S(Gest.Hold, "HOLD: WALK OVER IT"), () => hero.Carried != null), Due(Who(S(Gest.TapMan, "TAP HIM: THROW"), 0), After(0.55f)) },
+                    steps = new[] { Prop(Held(S(Gest.TapMan, "TAP THE BOTTLE"), () => hero.Carried != null)), Due(Who(S(Gest.TapMan, "TAP HIM: THROW"), 0), After(0.55f)) },
                     stage = () => { HeroAt(-3f); Mark(0, 3.5f, true, false); Bottle(-2f); }, restage = true,
                     demo = () => DemoBottle(),
                     match = (k, a, l, low) => k == 'd' && (a == "far_throw" || a == "far_smash") },
@@ -511,6 +513,7 @@ namespace ProjectInk
             return f != null ? (f.transform.position.x >= hero.transform.position.x ? 1 : -1) : hero.Facing;
         }
 
+        Vector3 propAt;
         Step StepOf(int i) => li >= 0 && li < lessons.Length && i >= 0 && i < lessons[li].steps.Length ? lessons[li].steps[i] : null;
 
         /// <summary>A step's control (GUI units), where it starts and ends: a tap on its pad (the man's side, or
@@ -529,6 +532,12 @@ namespace ProjectInk
             }
             var m = st.who >= 0 ? Man(st.who) : Focus();
             var man = m != null ? Gui(ScreenPx(m.Chest)) : new Vector2(v.w * 0.75f, v.h * 0.45f);
+            if (st.prop)
+            {
+                var it = Throwable.Near(hero.transform.position, 30f);
+                if (it != null) propAt = it.transform.position + Vector3.up * 0.1f;
+                man = Gui(ScreenPx(propAt));
+            }
             var next = StepOf(i + 1);
             TrainingLayout.Control(v, st.g, side, Gui(ScreenPx(hero.Chest)), man, FencerLineGui(), out a, out b, next != null ? next.g : Gest.Hold);
         }
@@ -847,8 +856,8 @@ namespace ProjectInk
 
         IEnumerator DemoBottle()
         {
-            yield return HoldAt(From(0), 0, () => hero.Carried != null, 0.3f, 3f);
-            Lift(0);
+            yield return Tap(From(0), 0);
+            for (float t = 0f; t < 4f && hero.Carried == null; t += UDt) yield return null;
             yield return WaitU(0.6f);
             yield return Tap(ManPx(Man(0)), 1);
             yield return WaitU(1.0f);
@@ -930,7 +939,7 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- YOUR TURN, step by step
 
-        bool IsHeldStep(Step st) => st.g == Gest.Hold || st.g == Gest.CrouchHold || st.g == Gest.Creep;
+        bool IsHeldStep(Step st) => st.g == Gest.Hold || st.g == Gest.CrouchHold || st.g == Gest.Creep || st.prop;
 
         bool HeldDone(Step st)
         {

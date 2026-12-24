@@ -10,7 +10,7 @@ namespace ProjectInk
     ///   a crate with an enemy beyond it: "KICK IT" (tap)
     ///   standing above an enemy: "DIVE ON HIM" (swipe down)
     ///   an enemy flashing red beside you: "DODGE" (swipe sideways)
-    ///   a weapon on the floor: "TAKE IT" (walk over it)
+    ///   a thing he can take, the first time of its kind: a finger tapping it (Pick), till he has taken one
     /// Each mark retires for good once the move has been done three times (saved), unless HINTS is
     /// set to ALWAYS in the pause menu.</summary>
     public class HintDirector : MonoBehaviour
@@ -51,7 +51,7 @@ namespace ProjectInk
             string id = what switch
             {
                 "climb" => "ledge", "grab" => "grab", "crate" => "crate", "dive" => "dive",
-                "dodge" => "dodge", "pickup" => "pickup", "throw" => "throw", "lock" => "lock", _ => null,
+                "dodge" => "dodge", "throw" => "throw", "lock" => "lock", _ => null,
             };
             if (id == null) return;
             PlayerPrefs.SetInt(Key(id), PlayerPrefs.GetInt(Key(id), 0) + 1);
@@ -61,13 +61,50 @@ namespace ProjectInk
         /// <summary>Bring every chalk mark back (the help card's REPLAY TRAINING).</summary>
         public static void ResetAll()
         {
-            foreach (var id in new[] { "ledge", "grab", "crate", "dive", "dodge", "pickup", "throw", "lock" }) PlayerPrefs.DeleteKey(Key(id));
+            foreach (var id in new[] { "ledge", "grab", "crate", "dive", "dodge", "throw", "lock" }) PlayerPrefs.DeleteKey(Key(id));
+            foreach (var n in Names) PlayerPrefs.DeleteKey("collect_" + n);
             PlayerPrefs.Save();
+        }
+
+        // ---------------------------------------------------------------- the first of each thing: a finger shows the tap
+        static readonly string[] Names = { "KATANA", "PIPE", "KNIFE", "GUN", "BOTTLE", "WRENCH", "BRICK", "BLEACH", "FLOWER POT", "STONE", "TORCH", "CHAIN" };
+        public static string NameOf(Component c) =>
+            c is WeaponPickup w ? (w.kind == FightStyle.Sword ? "KATANA" : w.kind == FightStyle.Pipe ? "PIPE" : w.kind == FightStyle.Knife ? "KNIFE" : "GUN")
+            : c is Throwable t ? (t.kind == PropKind.Pot ? "FLOWER POT" : t.kind.ToString().ToUpperInvariant()) : null;
+
+        /// <summary>The thing the finger taps now, and since when.</summary>
+        public Component Pick { get; private set; }
+        public float PickSince { get; private set; }
+
+        /// <summary>He has taken one of these: its finger never shows again (REPLAY TRAINING brings it back).</summary>
+        public static void Collected(string name)
+        {
+            if (name == null || PlayerPrefs.GetInt("collect_" + name, 0) == 1) return;
+            PlayerPrefs.SetInt("collect_" + name, 1);
+            PlayerPrefs.Save();
+        }
+
+        void FindPick()
+        {
+            var was = Pick;
+            Pick = null;
+            if (hero == null || hero.IsDead || hero.CinematicLock || (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson)) return;
+            float bd = 6f;
+            void Try(Component c)
+            {
+                if (c == null || !hero.CanCollect(c) || Mathf.Abs(c.transform.position.y - hero.transform.position.y) > 1f) return;
+                float d = Mathf.Abs(c.transform.position.x - hero.transform.position.x) - (c == was ? 0.6f : 0f);
+                if (d < bd && PlayerPrefs.GetInt("collect_" + NameOf(c), 0) == 0) { bd = d; Pick = c; }
+            }
+            foreach (var w in WeaponPickup.All) Try(w);
+            foreach (var t in Throwable.All) Try(t);
+            if (Pick != was) PickSince = Time.unscaledTime;
         }
 
         void Update()
         {
             Shown.Clear();
+            FindPick();
             if (hero == null || hero.IsDead || hero.CinematicLock) return;
             var oc = OpeningCinematic.Instance;
             if (oc != null && oc.Active) return;
@@ -133,12 +170,6 @@ namespace ProjectInk
                 foreach (var e in Enemy.All)
                     if (e.Telegraphing && Mathf.Abs(e.transform.position.x - p.x) < 2.6f && Mathf.Abs(e.transform.position.y - p.y) < 1f)
                     { all.Add(new Hint { id = "dodge", text = "DODGE", gesture = Gesture.SwipeSide, world = e.Chest + Vector3.up * 1.0f }); break; }
-            // a weapon on the floor
-            if (!training && hero.Style == FightStyle.Fists && !Retired("pickup"))
-                foreach (var w in WeaponPickup.All)
-                    if (Mathf.Abs(w.transform.position.x - p.x) < 5f && Mathf.Abs(w.transform.position.y - p.y) < 1f)
-                    { all.Add(new Hint { id = "pickup", text = "TAKE IT", gesture = Gesture.None, world = w.transform.position + Vector3.up * 0.8f }); break; }
-
             // a weapon in hand and someone at range: throw it
             if (!training && hero.Style != FightStyle.Fists && hero.Grounded && !Retired("throw"))
                 foreach (var e in Enemy.All)

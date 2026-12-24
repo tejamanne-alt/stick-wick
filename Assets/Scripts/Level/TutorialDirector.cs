@@ -31,7 +31,7 @@ namespace ProjectInk
             new Lesson { title = "TAP LOW", line = "Kick. Tap low, on his side.", gesture = Gesture.TapLow, goal = 2, evt = "kick" },
             new Lesson { title = "KEEP TAPPING", line = "Chain them: a full punch or kick combo.", gesture = Gesture.TapAgain, goal = 1, evt = "combo" },
             new Lesson { title = "TAP HIM", line = "Pick your fight: tap an enemy to target him. Your strikes go to him; the rest wait.", gesture = Gesture.TapEnemy, goal = 1, evt = "lock" },
-            new Lesson { title = "TAKE HIS WEAPON", line = "Enemies drop their weapons. Walk over one to pick it up.", gesture = Gesture.Hold, goal = 1, evt = "pickup", weapon = true },
+            new Lesson { title = "TAKE HIS WEAPON", line = "Enemies drop their weapons. Tap one to pick it up.", gesture = Gesture.None, goal = 1, evt = "pickup", weapon = true },
             new Lesson { title = "TAP TO SWING", line = "A weapon changes your moves. Two swings.", gesture = Gesture.TapHigh, goal = 2, evt = "punch" },
             new Lesson { title = "SWIPE DOWN", line = "Throw it! It spins across the room and takes him down.", gesture = Gesture.SwipeDown, goal = 1, evt = "throw" },
             new Lesson { title = "HOLD", line = "Run. Press and hold a side. Go to the striped ledge.", gesture = Gesture.Hold, goal = 1, evt = null },

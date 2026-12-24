@@ -71,7 +71,7 @@ Each man cut down within 1.3 s of the last builds a chain: **TWO IN ONE BREATH**
 
 **On the floor:** a katana lies flat and still; a glint runs down the blade now and then. One dropped by a swordsman falls, rings off the floor, bounces once and settles.
 
-**Standing** (`katana_pick_up`): walk over it.
+**Standing** (`katana_pick_up`): tap it.
 - Always by the hilt: he goes to the hilt end, even if he came from the point.
 - He goes down on his right knee, and his right hand closes on the hilt.
 - The blade rises across him with the edge turning up, and a glint runs down it.

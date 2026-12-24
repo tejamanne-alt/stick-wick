@@ -586,7 +586,7 @@ namespace ProjectInk
             yield return KFight();
             yield return new WaitForSeconds(0.4f);
             if (hero.Style != FightStyle.Sword && director != null)
-                director.ShowBanner("WALK OVER HIS KATANA", 2.0f);
+                director.ShowBanner("TAP HIS KATANA TO TAKE IT", 2.0f);
             float wait = 0f;
             while (hero.Style != FightStyle.Sword && wait < 12f) { wait += Time.deltaTime; yield return null; }
             KMan(EnemyType.Swordsman, 515f, 22.4f);

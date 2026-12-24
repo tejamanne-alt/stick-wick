@@ -67,12 +67,6 @@ namespace ProjectInk
                 if (ChapterCombo != null && WaveDirector.Instance != null) WaveDirector.Instance.ShowBanner("THIS CHAPTER  ·  " + ChapterCombo + "  ·  " + how, 4.0f);
             }
             if (GestureInput.Instance != null) GestureInput.HoldOnArmed = carried != null && carried.kind == PropKind.Chain && MovesV4;
-            // walking over a prop with empty hands: pick it up
-            if (carried == null && Style == FightStyle.Fists && Grounded && state == State.Idle && traverse == null)
-            {
-                var p = Throwable.Near(transform.position, 0.3f);
-                if (p != null) PickProp(p);
-            }
         }
 
         void PickProp(Throwable p)
@@ -110,6 +104,7 @@ namespace ProjectInk
             else Sound.Play(Sfx.Pickup, 1f, transform.position);
             if (WaveDirector.Instance != null) WaveDirector.Instance.ShowBanner(p.kind == PropKind.Chain ? "CHAIN · TAP: LASH · HOLD ON HIM: DRAG" : "TAP A MAN TO THROW", 1.6f);
             Tell("prop");
+            HintDirector.Collected(HintDirector.NameOf(p));
         }
 
         public void DropCarried()

@@ -95,7 +95,7 @@ On guard (standing or stepping, facing him, not mid-swing, not running, crouched
 
 **On the floor:** a pipe lies flat and still on the concrete, and a faint glint runs along it now and then. One dropped by a man falls from his hand, clangs, bounces once and settles. Pipes placed by the level never go; dropped ones fade after 20 s.
 
-**Standing** (`rod_pick_up`): walk over it.
+**Standing** (`rod_pick_up`): tap it.
 - He squats with his back straight, his left hand on his knee.
 - His right hand closes on the near end (either end of a pipe will do). He settles into place during the step, so the hand meets it.
 - The near end comes up first, with the far end scraping the floor.
@@ -105,7 +105,7 @@ On guard (standing or stepping, facing him, not mid-swing, not running, crouched
 
 **The lift:** from the grab, the pipe in his hand starts exactly where the floor one lay (its place, its angle, its size) and comes up into his grip. It's lifted, never swapped (`WeaponLift`).
 
-**The swap:** holding a bent pipe (4 swings or fewer left) and walking over a fresh one, he tosses the bent one aside (it clangs down behind him) and takes the new one. He never picks up a different kind of weapon on top of the one he holds.
+**The swap:** holding a bent pipe (4 swings or fewer left) and tapping a fresh one, he tosses the bent one aside (it clangs down behind him) and takes the new one. He never picks up a different kind of weapon on top of the one he holds.
 
 ## Wear
 

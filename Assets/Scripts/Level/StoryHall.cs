@@ -253,7 +253,7 @@ namespace ProjectInk
                     WeaponPickup.Spawn(FightStyle.Pipe, 14, new Vector3(ZoneX0(z) + 2.6f, 0f, 0f), director.weaponMaterial);
                     WeaponPickup.Spawn(FightStyle.Sword, 999, new Vector3(ZoneX0(z) + 6.0f, 0f, 0f), director.weaponMaterial);
                     WeaponPickup.Spawn(FightStyle.Pipe, 14, new Vector3(ZoneX0(z) + 10.5f, 0f, 0f), director.weaponMaterial);
-                    director.ShowBanner("PICK-UP TEST  ·  WALK OVER IT, OR RUN AT IT  ·  IT DROPS AFTER 4 S", 4f);
+                    director.ShowBanner("PICK-UP TEST  ·  TAP IT, STANDING OR RUNNING  ·  IT DROPS AFTER 4 S", 4f);
                 }
                 var sh = Find("InnerShutter");
                 if (sh != null) foreach (var r in sh.GetComponentsInChildren<Renderer>()) r.enabled = false;

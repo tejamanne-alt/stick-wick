@@ -244,6 +244,20 @@ namespace ProjectInk
             else m.color = new Color(1f, 1f, 1f, a);
         }
 
+        /// <summary>Every part of it in this dull material, its light out (null: as it was).</summary>
+        public void SetDull(Material m)
+        {
+            foreach (var r in GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name != "Blade" && r.name != "Fittings") continue;
+                if (steel == null) steel = r.sharedMaterial;
+                r.sharedMaterial = m != null ? m : steel;
+            }
+            if (haloR != null) haloR.enabled = m == null;
+            if (starR != null) starR.enabled = m == null;
+        }
+        Material steel;
+
         /// <summary>The glint: a light runs up the blade and flares at the tip.</summary>
         public void Glint() { glintT = 0f; }
 
