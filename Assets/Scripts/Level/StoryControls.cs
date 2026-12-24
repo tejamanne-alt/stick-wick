@@ -19,7 +19,10 @@ namespace ProjectInk
     ///   CHOOSE          answer (two or three lines; tap one, or 1 2 3)
     ///   DRAG            move a physical thing (turn the photo, pull the ribbon; or hold E)
     ///
-    /// Nothing here can fail a scene: a wait plays the safe outcome when the scene asks for one.
+    /// A prompt waits until the player answers it: only what they do after it came up counts (a finger already down,
+    /// a key already held, a press on the pause button or in the pause menu are not answers), and nothing is taken as
+    /// done without them. The one exception is a SWIPE with a `window`: a fight's challenge, where being late has its
+    /// own outcome (scOk false), which the scene plays.
     /// Input is read from the Input System directly (pointer, touch and keyboard).</summary>
     public partial class StoryIntro
     {
@@ -45,6 +48,7 @@ namespace ProjectInk
         bool pointerWasDown;
         Vector2 pressAt, dragFrom;
         float pressTime;
+        bool scOldPress, scOldKey, scHeldWas;                    // a finger / a key already down when the prompt came up: not an answer to it
 
         // ================================================================ input (the Input System)
 
@@ -80,14 +84,11 @@ namespace ProjectInk
         {
             var kb = Keyboard.current;
             if (kb != null && kb.anyKey.wasPressedThisFrame) return true;
-            var ts = Touchscreen.current;
-            if (ts != null) foreach (var tc in ts.touches) if (tc.press.wasPressedThisFrame) return true;
-            var ms = Mouse.current;
-            return ms != null && ms.leftButton.wasPressedThisFrame;
+            return false;                                 // (fingers and the mouse: GestureInput.AnyPressThisFrame, which leaves out the buttons)
         }
 #else
         // no Input System in this build: the story's prompts wait (never the legacy Input API)
-        enum SKey { E, Space, Enter, D, A, LeftArrow, RightArrow, W, UpArrow, S, DownArrow, Digit1, Digit2, Digit3, Numpad1, Numpad2, Numpad3 }
+        enum SKey { E, Space, Enter, D, A, LeftArrow, RightArrow, W, UpArrow, S, DownArrow, Escape, Digit1, Digit2, Digit3, Numpad1, Numpad2, Numpad3 }
         static bool PointerDown() => false;
         static Vector2 PointerPos() => new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
         static bool KeyHeld(params SKey[] keys) => false;
@@ -117,8 +118,33 @@ namespace ProjectInk
             scAt = Time.unscaledTime;
             scProgress = 0f;
             scHover = -1;
-            pointerWasDown = PointerDown();
+            pointerWasDown = scOldPress = scHeldWas = PointerDown();
+            scOldKey = KeyHeld(SKey.E, SKey.Space, SKey.Enter);
             if (GestureInput.Instance != null) GestureInput.Instance.Flush();
+        }
+
+        /// <summary>The player is pressing (or holding E), with a press made since the prompt came up.</summary>
+        bool ScHeld()
+        {
+            bool down = PointerDown(), key = KeyHeld(SKey.E, SKey.Space, SKey.Enter);
+            if (!down) scOldPress = false;
+            else if (!scHeldWas && GestureInput.IsBlocked(PointerPos())) scOldPress = true;     // (begun on an on-screen button)
+            if (!key) scOldKey = false;
+            scHeldWas = down;
+            if (TimeController.Paused) { scOldPress = down; scOldKey = key; return false; }     // (a press in the pause menu)
+            return (down && !scOldPress) || (key && !scOldKey);
+        }
+
+        /// <summary>A new tap this frame (a finger, the mouse, any key), taken from the rest of the game. Not a press on an
+        /// on-screen button, nor anything while the game is paused.</summary>
+        bool ScTap()
+        {
+            bool down = PointerDown();
+            var gi = GestureInput.Instance;
+            bool tap = (down && !pointerWasDown && !GestureInput.IsBlocked(PointerPos())) || AnyKeyTapped() || (gi != null && gi.AnyPressThisFrame);
+            if (gi != null) gi.Flush();
+            pointerWasDown = down;
+            return tap && !TimeController.Paused && !KeyTapped(SKey.Escape);
         }
 
         void ScEnd()
@@ -144,7 +170,7 @@ namespace ProjectInk
             yield return null;
             while (scProgress < 1f)
             {
-                bool held = PointerDown() || KeyHeld(SKey.E, SKey.Space, SKey.Enter);
+                bool held = ScHeld();
                 scProgress = Mathf.Clamp01(scProgress + (held ? 1f / secs : -0.6f / secs) * StoryDt);
                 if (held && Random.value < 0.08f) Haptics.Vibrate();
                 frame?.Invoke(scProgress);
@@ -170,11 +196,7 @@ namespace ProjectInk
             float tried = 0f, losing = 0f, lastTap = Time.unscaledTime;
             while (scProgress < 1f)
             {
-                bool down = PointerDown();
-                var gi = GestureInput.Instance;
-                bool tap = (down && !pointerWasDown) || AnyKeyTapped() || (gi != null && gi.AnyPressThisFrame);
-                if (gi != null) gi.Flush();
-                pointerWasDown = down;
+                bool tap = ScTap();
                 float dt = StoryDt;
                 tried += dt;
                 if (tap)
@@ -201,8 +223,9 @@ namespace ProjectInk
             ScEnd();
         }
 
-        /// <summary>SWIPE: one swipe the right way within `window` real seconds (dir: -1 left, 1 right,
-        /// 2 up, -2 down, 0 any). Sets `scOk`. With `window` &lt;= 0 it waits for ever.</summary>
+        /// <summary>SWIPE: one swipe the right way (dir: -1 left, 1 right, 2 up, -2 down, 0 any), begun and ended after
+        /// the prompt came up. With `window` 0 it waits for the player, however long. With a `window` (real seconds, a
+        /// bar running down): a fight's challenge only, where the scene plays what being late costs (`scOk` false).</summary>
         IEnumerator SwipeTo(string title, int dir, float window, System.Action<float> frame = null, string how = null, bool tap = false)
         {
             string arrow = dir == -1 ? "LEFT" : dir == 1 ? "RIGHT" : dir == 2 ? "UP" : dir == -2 ? "DOWN" : "";
@@ -213,18 +236,26 @@ namespace ProjectInk
             yield return null;
             if (tap) pointerWasDown = PointerDown();      // (a finger already resting there isn't one)
             float t0 = 0f;
+            bool began = false;                           // the stroke on now was begun since the prompt came up
             while (window <= 0f || t0 < window)
             {
-                t0 += StoryDt;
+                if (TimeController.Paused) { began = false; pointerWasDown = PointerDown(); yield return null; continue; }
+                if (Time.unscaledTime - ffEndAt > 0.4f) t0 += StoryDt;     // (a skip straight to it: the clock starts once the black has cleared)
                 scProgress = window > 0f ? t0 / window : 0f;
                 bool down = PointerDown();
                 var pos = PointerPos();
-                if (down && !pointerWasDown) { pressAt = pos; pressTime = Time.unscaledTime; if (tap) scOk = true; }
-                if (tap && KeyTapped(SKey.E, SKey.Space, SKey.Enter)) scOk = true;
-                if (!down && pointerWasDown)
+                if (down && !pointerWasDown)
                 {
+                    began = !GestureInput.IsBlocked(pos);
+                    pressAt = pos; pressTime = Time.unscaledTime;
+                    if (tap && began) scOk = true;
+                }
+                if (tap && KeyTapped(SKey.E, SKey.Space, SKey.Enter)) scOk = true;
+                if (!down && pointerWasDown && began)
+                {
+                    began = false;
                     var d = pos - pressAt;
-                    if (d.magnitude > Screen.height * 0.07f && Time.unscaledTime - pressTime < 0.6f)
+                    if (d.magnitude > Screen.height * 0.07f && Time.unscaledTime - pressTime < (window > 0f ? 0.6f : 1.2f))
                     {
                         int got = Mathf.Abs(d.x) > Mathf.Abs(d.y) ? (d.x < 0 ? -1 : 1) : (d.y > 0 ? 2 : -2);
                         if (dir == 0 || got == dir) scOk = true;
@@ -278,7 +309,8 @@ namespace ProjectInk
                 while (pick < 0)
                 {
                     bool down = PointerDown();
-                    if (down && !pointerWasDown)
+                    if (TimeController.Paused) { pointerWasDown = down; yield return null; continue; }
+                    if (down && !pointerWasDown && !GestureInput.IsBlocked(PointerPos()))
                     {
                         var g = ToGui(PointerPos());
                         float best = 70f;
@@ -316,7 +348,8 @@ namespace ProjectInk
             float pulled = 0f;
             while (scProgress < 1f)
             {
-                bool down = PointerDown();
+                bool held = ScHeld();                                         // (a press since the prompt came up)
+                bool down = held && PointerDown(), key = held && KeyHeld(SKey.E, SKey.Space) && !scOldKey;
                 var pos = PointerPos();
                 if (down && !pointerWasDown) dragFrom = pos;
                 if (down)
@@ -324,9 +357,9 @@ namespace ProjectInk
                     float along = Vector2.Dot(pos - dragFrom, scDragDir) / (Screen.height * 0.28f);
                     pulled = Mathf.Max(pulled, Mathf.Clamp01(along));
                 }
-                else if (!KeyHeld(SKey.E, SKey.Space)) pulled = Mathf.MoveTowards(pulled, scProgress >= 0.98f ? 1f : Mathf.Floor(pulled * 4f) / 4f, StoryDt);
+                else if (!key) pulled = Mathf.MoveTowards(pulled, scProgress >= 0.98f ? 1f : Mathf.Floor(pulled * 4f) / 4f, StoryDt);
                 pointerWasDown = down;
-                if (KeyHeld(SKey.E, SKey.Space)) pulled = Mathf.Min(1f, pulled + StoryDt / 1.2f);
+                if (key) pulled = Mathf.Min(1f, pulled + StoryDt / 1.2f);
                 scProgress = pulled;
                 frame?.Invoke(scProgress);
                 yield return null;

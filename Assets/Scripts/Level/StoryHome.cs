@@ -188,11 +188,16 @@ namespace ProjectInk
                 c.transform.localScale = size;
                 c.GetComponent<Renderer>().sharedMaterial = m;
             }
-            Part(chair, new Vector3(0f, 0.44f, 0f), new Vector3(0.46f, 0.04f, 0.44f), ink);
-            Part(chair, new Vector3(0.22f, 0.8f, 0f), new Vector3(0.04f, 0.72f, 0.44f), ink);
+            // (a chair for the size these people are: his feet flat on the floor with his hips on it; its back open, two
+            // posts and two rails as high as his shoulder blades, narrow enough for his arms to go round it)
+            Part(chair, new Vector3(0f, ChairSeat - 0.02f, 0f), new Vector3(0.46f, 0.04f, 0.44f), ink);
+            foreach (var dz in new[] { -0.14f, 0.14f })
+                Part(chair, new Vector3(0.22f, (ChairSeat + 0.76f) * 0.5f, dz), new Vector3(0.035f, 0.76f - ChairSeat, 0.035f), ink);
+            Part(chair, new Vector3(0.22f, 0.71f, 0f), new Vector3(0.03f, 0.1f, 0.28f), ink);
+            Part(chair, new Vector3(0.22f, 0.54f, 0f), new Vector3(0.03f, 0.06f, 0.28f), ink);
             foreach (var dx in new[] { -0.2f, 0.2f })
                 foreach (var dz in new[] { -0.19f, 0.19f })
-                    Part(chair, new Vector3(dx, 0.22f, dz), new Vector3(0.04f, 0.44f, 0.04f), ink);
+                    Part(chair, new Vector3(dx, (ChairSeat - 0.04f) * 0.5f, dz), new Vector3(0.04f, ChairSeat - 0.04f, 0.04f), ink);
             chair.gameObject.SetActive(false);
             bulb = new GameObject("KitchenBulb").transform;
             bulb.position = new Vector3(29.0f, 2.45f, 0.9f);
@@ -848,6 +853,7 @@ namespace ProjectInk
                 cleaner.PuppetPose(seat + new Vector3(0.05f, 0f, 0f));
                 cleaner.SetFacing(-1);
                 cleaner.PuppetPlay("sit_bound", 0f);
+                SitCleaner();
             }
             hero.CinePose(new Vector3(27.7f, 0f, 0.55f));
             hero.SetFacing(1);

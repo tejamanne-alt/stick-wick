@@ -296,15 +296,7 @@ namespace ProjectInk
         }
 
         /// <summary>A tap this frame (pointer, touch, any key), and nothing else in the game takes it.</summary>
-        bool TapNow()
-        {
-            bool down = PointerDown();
-            var gi = GestureInput.Instance;
-            bool tap = (down && !pointerWasDown) || AnyKeyTapped() || (gi != null && gi.AnyPressThisFrame);
-            if (gi != null) gi.Flush();
-            pointerWasDown = down;
-            return tap;
-        }
+        bool TapNow() => ScTap();
 
         static Material Flat(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
@@ -1154,6 +1146,7 @@ namespace ProjectInk
                         if (!asking && hp > RaceStone - HopAsk)
                         {
                             asking = true;
+                            up = false; upAt = PointerPos();                 // (the swipe is one made from here on, not a tapping thumb's drift)
                             SlowTo(0.17f, 0.08f);
                             Sound.Play(Sfx.SlowmoIn, 0.6f);
                             scTitle = "JUMP THE STONE";
@@ -1699,18 +1692,17 @@ namespace ProjectInk
             rrUi = 4;
             rrSteady = 0f;
             yield return null;
-            bool wasHeld = PointerDown() || KeyHeld(SKey.E, SKey.Space, SKey.Enter);
-            float idle = 0f;
+            bool wasHeld = false;                                                  // (a finger down from before isn't his aim: a new press)
             while (true)
             {
                 float rdt = StoryDt;
-                bool held = PointerDown() || KeyHeld(SKey.E, SKey.Space, SKey.Enter);
+                if (TimeController.Paused) { ScHeld(); wasHeld = false; yield return null; continue; }       // (the pause let go of it: not a shot)
+                bool held = ScHeld();
                 var gi = GestureInput.Instance; if (gi != null) gi.Flush();
                 rrSteady = held ? Mathf.Min(1f, rrSteady + rdt / AimSecs) : Mathf.Max(0f, rrSteady - rdt * 0.7f);
-                if (held) { idle = 0f; if (Random.value < 0.05f) Haptics.Vibrate(); } else idle += rdt;
+                if (held && Random.value < 0.05f) Haptics.Vibrate();
                 if (wasHeld && !held && rrSteady >= AimReady) break;
                 if (wasHeld && !held) scHow = M("STEADY IT  ·  HOLD LONGER", "STEADY IT  ·  HOLD  E  LONGER");
-                if (idle > 14f) { rrSteady = 1f; break; }                            // it plays itself
                 scTitle = rrSteady >= AimReady ? "RELEASE TO FIRE" : "HOLD TO AIM";
                 wasHeld = held;
                 var sh = VossShoulder;

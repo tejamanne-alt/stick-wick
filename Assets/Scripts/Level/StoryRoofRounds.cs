@@ -92,7 +92,8 @@ namespace ProjectInk
         }
 
         /// <summary>He cuts at a man with empty hands. The ring closes on his wrist: TAP. Missed, the cut lands (never the last of
-        /// him), and he cuts again, slower; the fourth is caught whatever happens. Then SWIPE: the blade twisted out.</summary>
+        /// him), and he cuts again, slower, until the player catches it (from the fourth on, a tap a little early does it too:
+        /// nobody is stuck here, and nothing is caught without a tap). Then SWIPE: the blade twisted out.</summary>
         IEnumerator CatchTheWrist()
         {
             hero.CinePuppet();
@@ -115,9 +116,9 @@ namespace ProjectInk
             voss.PuppetPlay(Pick(voss.body, "katana_guard", "idle"), 0.1f);
             yield return Cut(1.1f, side, 0.008f);
             bool caught = false;
-            for (int go = 0; go < 4 && !caught; go++)
+            for (int go = 0; !caught; go++)
             {
-                float secs = 1.15f + 0.2f * go;
+                float secs = 1.15f + 0.2f * Mathf.Min(go, 4), open = go < 3 ? 0.68f : 0.45f;
                 voss.PuppetPose(vCut);
                 voss.PuppetPlay(Pick(voss.body, "k_windup_high", "katana_guard"), 0.12f, 0.5f / secs);
                 Sound.Play(Sfx.SwordSwing, 0.4f, voss.Chest, 1.5f);
@@ -140,13 +141,12 @@ namespace ProjectInk
                         voss.body.Play(Pick(voss.body, "kesa", "k_windup_high"), 0.06f, true, 0.36f / secs);
                     }
                     if (cutting) voss.PuppetPose(Vector3.Lerp(vCut, vHold + X * 0.35f, Mathf.InverseLerp(0.62f, 1.05f, rrRingU)));
-                    if (TapNow() && t > 0.25f) { tapped = true; caught = rrRingU >= 0.68f; }
+                    if (TapNow() && t > 0.25f) { tapped = true; caught = rrRingU >= open; }
                     var s = side(1f);
                     s.pos += Sway(0.006f, 0.6f, 11f);
                     Cine(s);
                     yield return null;
                 }
-                if (go == 3) caught = true;
                 rrRingHit = caught;
                 rrRingDoneAt = Time.unscaledTime;
                 ScEnd();
