@@ -4096,3 +4096,9 @@ are not drawn there. Not run in Unity here.
 - **Elena** (`v4_ep_wife.py`, `StoryHome` H8 to H11): she was face down with him kneeling out of reach. She lies on her back, one arm out to the door, dark eyes open. He comes round to her far side, so both are seen; his knees go; his hands shake over her; her cheek, her hand. PRESS AND HOLD draws his palm down over her eyes and her lids go with it (`Fighter.Lids`). He bows over her hand, lays it back at the voice upstairs, and stands. The crane shot no longer starts inside the ceiling.
 - **The gun** (`v4_ep_gun.py`, `StoryGunFight.cs`): the two heads made one black shape and a box for a pistol moved by itself. They are face to face now with the light between them, and Voss's pistol model, black, in that gap. Both bodies and the gun run on one clock: hands on it throughout, it goes up, back at his face, over, and round. Same backlight and silhouettes.
 - Eleven new clips; SceneVersion 68. Checked in the off-engine simulator; not run in Unity.
+
+## Shields, and a ghost in the park
+
+- **Shields:** the door-man's iron now drops however he goes down (it stood over anyone killed by a low kick, a finish, a throw or a scene), tips over like a door, clangs and lies flat, on stairs and upper floors too (`Enemy.WatchShield`, `ShieldFall`). Dropped knives, crowbars and pistols land on their side.
+- **Park:** a man whose last health went through his own guard fought on as an untouchable ghost; a guarded blow no longer kills, and anyone at 0 health falls. A hit taken while a scene holds the hero no longer slides him away in a frozen pose: enemies hold off, and their blows don't land. Maya's question waits until nobody is left, and GO hides during it.
+- Checked in the off-engine simulator (shield: every way down, house, park, fortress floor and steps). Not run in Unity.
