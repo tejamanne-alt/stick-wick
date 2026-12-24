@@ -250,7 +250,8 @@ namespace ProjectInk
             foreach (var kv in touchStart)
             {
                 int o = kv.Key;
-                if (o == id || o == stickId || o == crouchId || o == iaiId || consumed.Contains(o) || holding.ContainsKey(o)) continue;
+                if (o == id || o == stickId || o == crouchId || o == iaiId || consumed.Contains(o)) continue;
+                if (holding.ContainsKey(o) && !(Capture && touchTime.TryGetValue(o, out var began) && began > StoryIntro.LessonStopAt)) continue;      // (a slow pair, in a lesson: still a pair)
                 if (!touchTime.TryGetValue(o, out var ot) || Mathf.Abs(ot - st) > PairWindow) continue;
                 int oside = Classic ? (kv.Value.x < Screen.width * 0.5f ? -1 : 1) : SideOf(kv.Value);     // (the same rule as the tap's own side)
                 if (oside != -side) continue;
@@ -753,6 +754,14 @@ namespace ProjectInk
                 }
             }
             runMaybe.Remove(id); restPos.Remove(id); restAt.Remove(id);
+            // a slow tap or a slow swipe, begun with the world stopped for a lesson: there's nowhere to walk, so it's what it looks like
+            // (a thumb that was down before the stop is only let go; one already read as a slide, RunSlide, has had its answer)
+            if (Capture && holding.ContainsKey(id) && !consumed.Contains(id) && touchStart.TryGetValue(id, out var ls) && touchTime.TryGetValue(id, out var lt)
+                && lt > StoryIntro.LessonStopAt && runSlideReadyAt - RunSlideRearm < lt)
+            {
+                var c = corner < 0 ? Command.RollLeft : corner > 0 ? Command.RollRight : Classify(ls, pos);
+                if (!TryPair(id, c)) Push(c);
+            }
             if (holding.Remove(id)) { if (id == runId) runId = int.MinValue; consumed.Remove(id); touchStart.Remove(id); touchTime.Remove(id); return; }
             if (!consumed.Remove(id) && touchStart.TryGetValue(id, out var s))
             {

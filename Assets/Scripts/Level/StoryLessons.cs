@@ -62,6 +62,8 @@ namespace ProjectInk
         public static bool Taught(string id) => FightMode.Active || PlayerPrefs.GetInt("live_" + id, 0) == 1;      // (fight mode has no lessons: its reminders show as they always did)
         /// <summary>A lesson, or the stamp just after it, has the top of the screen: banners and boss bars wait.</summary>
         public static bool LessonCard => LessonOn || (Instance != null && Instance.liveDoneTitle != null && Time.unscaledTime - Instance.liveDoneAt < 1.3f);
+        /// <summary>When the world was stopped for the lesson that's up (never, if it isn't stopped for one).</summary>
+        public static float LessonStopAt => Instance != null && Instance.liveFrozen ? Instance.liveFrozenAt : float.MaxValue;
         /// <summary>A lesson with nothing to make is up: any touch goes on, and is nothing else.</summary>
         public static bool LookOn => Instance != null && Instance.liveFrozen && Instance.live != null && Instance.live.steps[Instance.liveStep].look;
 
