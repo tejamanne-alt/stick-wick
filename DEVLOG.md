@@ -4071,5 +4071,12 @@ are not drawn there. Not run in Unity here.
 - **The keys** (`tools/blender/build_key.py`, `BankKeys.cs`): they were two boxes each, and the left one sat on the number plate, not in a lock. Now his is a brass key with a clover bow stamped 417 on a stitched leather tag, the bank's a nickel guard key on a steel disc. Box 417 has a brass plate and two real locks. A hand brings each key, slides it home and lets go; both turn a quarter round with the locks' barrels while the tags hang straight.
 - **The key full screen** (chapter 1's end, chapter 2's start, the recap): a render of the same key and tag (`KeyTag.png`) in place of the one drawn in code.
 - **Running**: `PlayerWalk(..., run: true)` on the bank's four walks (up the street, to the counter, both ways out): tap, then hold, runs. A run comes down to a walk over the last metres (`HeroController.ScriptedMark`), so the scene doesn't stop him dead. The prompt says so.
-- **Their cameras**: the street's dolly now rides with him (it trailed a runner to the picture's edge); the lobby has its own (`LobbyDolly`): the fight camera had him tiny at the bottom edge.
+- **Their cameras**: the street's dolly now rides with him (it trailed a runner to the picture's edge); the lobby has its own (`SideDolly`): the fight camera had him tiny at the bottom edge.
 - Checked: compile check; the bank played in the off-engine simulator walking and running. Not run in Unity.
+
+## Chapter 3, the house: running
+
+- All six of the chapter's walks run now (tap, then hold), as in the bank: to the gate, into the hall, to the study, to the kitchen, into Maya's room and on to the bedroom.
+- Their camera is the bank lobby's, side on (`SideDolly`): these walks are too short for the fight camera to come down to him, and he began them with his legs out of the picture. Out of the fight it eases over instead of cutting.
+- **Mended:** the walk into Maya's room could be skipped, and her shelf played with him stuck in the doorway behind the wall: pushing at the edge of the landing as the last man fell counted as "blocked" for the next walk (`HeroController.NewWalk` clears it, for every directed walk).
+- Checked: compile check; the walks played in the off-engine simulator. Not run in Unity.

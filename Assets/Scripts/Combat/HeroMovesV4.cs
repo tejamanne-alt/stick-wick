@@ -45,6 +45,8 @@ namespace ProjectInk
         float stepGoal = float.NaN, stepLastX, stepStuck, walkLastX, walkBlocked;
         /// <summary>Pushing a way he can't go (the story's walks finish on it rather than wait for ever).</summary>
         public bool WalkBlocked => walkBlocked > 0.5f;
+        /// <summary>A new walk begins: what he was pushing against before (the edge of the fight just won) doesn't count.</summary>
+        public void NewWalk() { walkBlocked = 0f; walkLastX = float.NegativeInfinity; }
         string traverse;                     // the clip of a traversal in progress (vault, pick_up, push, run_stop, run_turn)
         Component interactWith;
         WeaponPickup pickingUp;
