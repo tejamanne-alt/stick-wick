@@ -247,6 +247,22 @@ namespace ProjectInk
             return Physics.Raycast(origin, Vector3.down, out var hit, 40f, ~0, QueryTriggerInteraction.Ignore) ? hit.point.y : 0f;
         }
 
+        /// <summary>The floor `to` along the lane from p, walked there step by step as his feet would (up a real stair, never up onto
+        /// one that only passes over his head).</summary>
+        protected float FloorAlong(Vector3 p, float to)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(to - p.x) / 0.1f));
+            float x0 = p.x;
+            for (int i = 1; i <= n; i++)
+            {
+                p.x = Mathf.Lerp(x0, to, i / (float)n);
+                float y = Probe(p);
+                if (Mathf.Abs(y - p.y) > 0.55f) break;
+                p.y = y;
+            }
+            return p.y;
+        }
+
         float Probe(Vector3 p)
         {
             if (Time.time < dropThroughUntil)

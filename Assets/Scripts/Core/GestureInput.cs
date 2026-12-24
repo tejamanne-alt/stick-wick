@@ -230,6 +230,9 @@ namespace ProjectInk
         /// <summary>A tap just ended. If another thumb landed with it on his other side, they're one CROSSFIRE:
         /// held here until that one lifts (a tap counts on the lift, so a lone tap is never delayed: a pair is
         /// only waited for when the second thumb is already down). True if taken.</summary>
+        /// <summary>The way the running finger last slid across.</summary>
+        public static int AcrossDir = 1;
+
         bool TryPair(int id, Command c)
         {
             if (!IsTap(c) || !touchTime.TryGetValue(id, out var st)) return false;
@@ -703,6 +706,7 @@ namespace ProjectInk
             var d = pos - tr[0].p;
             if (d.magnitude < Screen.height * RunSlideFraction) return;
             float ang = Mathf.Atan2(d.y, Mathf.Abs(d.x)) * Mathf.Rad2Deg;
+            AcrossDir = d.x < 0f ? -1 : 1;
             Push(ang > RunSlideCone ? Command.RunUp : ang < -RunSlideCone ? Command.RunDown : Command.RunAcross);
             tr.Clear();
             runSlideReadyAt = now + RunSlideRearm;
@@ -903,6 +907,7 @@ namespace ProjectInk
                     int runK = Mathf.Abs(MoveAxis) > 0.3f ? (MoveAxis > 0 ? 1 : -1) : 0;
                     if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
                         Push(runK != 0 ? Command.RunUp : kb.aKey.isPressed || kb.leftArrowKey.isPressed ? Command.JumpLeft : kb.dKey.isPressed || kb.rightArrowKey.isPressed ? Command.JumpRight : Command.JumpKick);
+                    if (runK != 0) AcrossDir = runK < 0 ? -1 : 1;
                     if (kb.qKey.wasPressedThisFrame) Push(runK < 0 ? Command.RunAcross : Command.DodgeLeft);
                     if (kb.eKey.wasPressedThisFrame) Push(runK > 0 ? Command.RunAcross : Command.DodgeRight);
                     if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Push(runK != 0 ? Command.RunDown : DownSwipe());

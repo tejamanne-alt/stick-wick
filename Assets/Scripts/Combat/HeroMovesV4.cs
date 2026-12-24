@@ -242,7 +242,13 @@ namespace ProjectInk
                 }
                 dir = dg > 0 ? 1 : -1; a = dir * 0.4f;
             }
-            else if (dir != 0) stepGoal = float.NaN;
+            else if (dir != 0 && !float.IsNaN(stepGoal))
+            {
+                // the finger goes down to walk or run while he's on his way to a thing: he takes it as he gets there
+                stepGoal = float.NaN;
+                if (interactWith is WeaponPickup || interactWith is Throwable) PickOnTheWay(interactWith);
+                interactWith = null;
+            }
 
             // walking off away from the man he picked (a moment's backing off, still facing him, doesn't count):
             // he's turned away from him, the pick goes
@@ -408,13 +414,16 @@ namespace ProjectInk
         /// <summary>A tap on a thing: walk to it, then use it.</summary>
         void InteractV4(Component thing)
         {
-            if (!MovesV4 || thing == null || state != State.Idle) return;
-            if (thing is WeaponPickup || thing is Throwable)
+            if (!MovesV4 || thing == null) return;
+            bool take = thing is WeaponPickup || thing is Throwable;
+            if (take && !CanCollect(thing)) return;
+            if (state == State.Attack && Grounded && CanCancel()) { lastAttackEnd = Time.time; EnterIdle(); }     // out of a blow's follow-through, as the next blow is
+            if (state != State.Idle) return;
+            if (take)
             {
-                if (!CanCollect(thing)) return;
                 // running or walking its way, the finger still held: he keeps on, and takes it as he gets there
                 if (AxisDir != 0 && (thing.transform.position.x - transform.position.x) * AxisDir > -0.6f)
-                { runPick = thing; runPickUntil = Time.time + 3f; return; }
+                { PickOnTheWay(thing); return; }
             }
             float tx = thing.transform.position.x;
             if (thing is WeaponPickup w0) { w0.GripNearest(transform.position.x); tx = w0.GripX; }    // to the end his hand will close on
@@ -424,6 +433,21 @@ namespace ProjectInk
             float stand = thing is OilDrum ? 0.55f : thing is SetPiece sp0 ? sp0.stand : thing is WeaponPickup ? PickReach : 0.32f;
             stepGoal = Mathf.Clamp(tx - side * stand, arenaMinX, arenaMaxX);
             if (Mathf.Abs(stepGoal - transform.position.x) < 0.06f) { stepGoal = float.NaN; ArriveAtThing(); }
+        }
+
+        void PickOnTheWay(Component thing)
+        {
+            runPick = thing;
+            runPickUntil = Time.time + 3f + Mathf.Abs(thing.transform.position.x - transform.position.x) / WalkSpeed;
+        }
+
+        /// <summary>He was on his way to something tapped: not any more.</summary>
+        void ForgetThing()
+        {
+            stepGoal = float.NaN;
+            stepStuck = 0f;
+            interactWith = null;
+            runPick = null;
         }
 
         void ArriveAtThing()
@@ -690,8 +714,10 @@ namespace ProjectInk
                 if (Grounded)
                 {
                     // up or down the stair by as much as the floor there is (under it, he fell through)
-                    float y = GroundY(p, 1.6f);
-                    if (Mathf.Abs(y - p.y) < 1.6f) p.y = y;
+                    float to = p.x;
+                    p.x = x0;
+                    p.y = FloorAlong(p, to);
+                    p.x = to;
                 }
                 transform.position = p;
             }

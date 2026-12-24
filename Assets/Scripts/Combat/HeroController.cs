@@ -1015,7 +1015,7 @@ namespace ProjectInk
 
         /// <summary>Could a tap have him take this now (a weapon, a bottle...)? It's what's marked (CollectMark).</summary>
         public bool CanCollect(Component c) =>
-            c is WeaponPickup w ? CanTake(w) : c is Throwable t && t.Lying && carried == null && Style == FightStyle.Fists;
+            c != null && FloorDy(c) < 0.8f && (c is WeaponPickup w ? CanTake(w) : c is Throwable t && t.Lying && carried == null && Style == FightStyle.Fists);
 
         Component runPick;                  // tapped while running: taken on the stride as he comes to it
         float runPickUntil;
@@ -2820,6 +2820,7 @@ namespace ProjectInk
             if (!Alive)
             {
                 state = State.Dead;
+                traverse = null;
                 body.Play("knockdown", 0.05f);
                 velocity.y = 4f;
                 Grounded = false;
@@ -2829,6 +2830,7 @@ namespace ProjectInk
             bool fromFront = hit.direction == -Facing;
             state = State.Hurt;
             stateTime = 0f;
+            traverse = null;                              // (hit out of a roll: it's over)
             invulnerableUntil = Time.time + 0.45f;
             string armedHit = KatanaMode && !sheathed ? (RodMode ? "rod_hit" : "katana_hit") : null;
             if (armedHit != null && body.Has(armedHit)) body.Play(armedHit, 0.04f);                                              // rocked, both hands kept on it

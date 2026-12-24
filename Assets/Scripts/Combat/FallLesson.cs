@@ -46,6 +46,7 @@ namespace ProjectInk
             GestureInput.Capture = true;
             TimeController.Instance.CineScale = 0.005f;
             FallingThings.Rate = 0f;
+            hero.KeepSafe(0.15f);
             Sound.Play(Sfx.SlowmoIn, 0.8f);
             Haptics.Vibrate();
             return true;
@@ -66,11 +67,12 @@ namespace ProjectInk
             if (On != this) return;
             if (TimeController.Paused) return;
             if (hero == null || hero.IsDead || hero.CinematicLock) { Let(); return; }
+            hero.KeepSafe(0.15f);                                                 // (time creeps on while he's shown it: a fist already on its way)
             float t = Time.unscaledTime - Since;
             var c = GestureInput.Captured;
             if (c == Command.None) return;
             GestureInput.Captured = Command.None;
-            if (t < Settle) return;
+            if (t < Settle || c == Command.IaiHold) return;                       // (a press on himself, a blade in hand: the swipe's still to come)
             if (!hero.IsFallSwipe(c)) { WrongAt = Time.unscaledTime; Sound.Play(Sfx.PhoneClick, 0.6f); return; }
             PlayerPrefs.SetInt(Pref, 1);
             PlayerPrefs.Save();

@@ -4,14 +4,14 @@ namespace ProjectInk
 {
     // THE ROLL: one quick stroke, down and then sideways without lifting (GestureInput.Corner; V on a keyboard, the way A / D is held):
     // low out of a crowd, past the men beside him, and up facing them, whatever is in his hands, out of a punch or a swing too.
-    // Blows go over him in the middle of it, not as he goes down nor as he comes up. One that would have landed: time drops for a
-    // moment. Two one after the other, then he needs his breath. (Something falling on him: HeroFallDodge, where a plain sideways
+    // Blows go over him from when he's down till he's up again, not as he starts. (The body's ahead of where he stands till the
+    // clip ends: a late one hit him back at the spot he'd left.) One that would have landed: time drops for a moment. Two one after the other, then he needs his breath. (Something falling on him: HeroFallDodge, where a plain sideways
     // swipe is enough.)
     public partial class HeroController
     {
         const float RollLength = 2.2f, RollMost = 3.6f, RollLeast = 0.7f;
-        /// <summary>Of the clip (0.6 s): from here to here nothing touches him.</summary>
-        const float RollSafeFrom = 0.08f, RollSafeTo = 0.42f;
+        /// <summary>Of the clip (0.6 s): from here on nothing touches him.</summary>
+        const float RollSafeFrom = 0.08f;
         const float RollKeep = 0.35f, RollString = 0.7f, RollRest = 0.75f;
 
         int rollWant, rollCount;
@@ -22,7 +22,7 @@ namespace ProjectInk
         static bool rollLearned;
 
         /// <summary>In the roll he asked for.</summary>
-        public bool Rolling => rolling && traverse == FallRoll;
+        public bool Rolling => rolling && state == State.Traverse && traverse == FallRoll;
 
         /// <summary>Every frame, before his state's own update sees the command. True: he's just gone into it.</summary>
         bool TryRoll()
@@ -53,6 +53,7 @@ namespace ProjectInk
                 if (InRollWay(e, dir, out float d) && d > 0.1f && d < room + 0.3f) past = true;
 
             heldTap = Command.None;
+            ForgetThing();
             kBuffer = pipeBuffer = Command.None;
             ReleaseFarFoe();
             if (state == State.Attack) ResetString();
@@ -113,7 +114,7 @@ namespace ProjectInk
             if (!rollSafe && t >= RollSafeFrom)
             {
                 rollSafe = true;
-                invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + (RollSafeTo - t));
+                invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + Mathf.Max(0f, body.Current.Length - t) + 0.03f);
                 Sound.Play(Sfx.Land, 0.45f, transform.position, 1.15f);
             }
             if (rollSide > 0f) RollLane(-rollSide * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / Mathf.Max(0.1f, body.Current.Length))));

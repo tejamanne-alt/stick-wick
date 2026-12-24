@@ -589,8 +589,9 @@ namespace ProjectInk
                 if (carPrompt && !carDodged && gi != null)
                 {
                     for (var c = gi.Next(); c != Command.None; c = gi.Next())
-                        if (c == Command.DodgeLeft || c == Command.DodgeRight || c == Command.DodgeForward || c == Command.JumpKick || c == Command.ThrowWeapon)
+                        if (c == Command.DodgeLeft || c == Command.DodgeRight || c == Command.DodgeForward || c == Command.JumpKick || c == Command.ThrowWeapon || c == Command.RollLeft || c == Command.RollRight)
                         { carDodged = true; break; }
+                    if (hero.Rolling) carDodged = true;                    // (his own Update took the stroke)
                     if (carDodged) StartCoroutine(DiveClear());
                 }
                 // hit only where the car's body really meets him (not from the road, two metres off)

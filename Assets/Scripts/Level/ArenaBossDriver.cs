@@ -295,7 +295,7 @@ namespace ProjectInk
             if (!dvPromptSeen) { dvPromptSeen = true; dvPromptGrounded = hero.Grounded; }
             var gi = GestureInput.Instance;
             var c = gi != null ? gi.Peek() : Command.None;
-            bool asked = c == Command.DodgeLeft || c == Command.DodgeRight || c == Command.DodgeForward || c == Command.JumpKick || c == Command.ThrowWeapon;
+            bool asked = c == Command.DodgeLeft || c == Command.DodgeRight || c == Command.DodgeForward || c == Command.JumpKick || c == Command.ThrowWeapon || c == Command.RollLeft || c == Command.RollRight;
             if (asked) gi.Next();
             else if (!(dvPromptGrounded && !hero.Grounded)) return;             // (or he jumped at it: his own Update took the swipe)
             carDodged = true;
@@ -306,7 +306,7 @@ namespace ProjectInk
         {
             if (this == null) { HeroController.Did -= DvHeroDid; return; }      // (a scene gone)
             if ((!dvOn && !sqRaidOn) || !carPrompt || carDodged) return;
-            if (what != "dodge" && what != "sidestep" && what != "evade" && what != "armed_slip" && what != "dive" && what != "throw") return;
+            if (what != "dodge" && what != "sidestep" && what != "evade" && what != "armed_slip" && what != "dive" && what != "throw" && what != "roll") return;
             carDodged = true;                                                    // the car misses him from now
             StartCoroutine(DvDiveSoon());
         }

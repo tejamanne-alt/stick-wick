@@ -4143,3 +4143,9 @@ are not drawn there. Not run in Unity here.
 - Any move that carries him (a roll, a retreat) ends without the body jumping ahead and sliding back: `ClipPlayer.HandOver`.
 - Rolling on a stair: the body follows the steps, and he comes up on the one he's reached (he came out under it and fell through).
 - Checked in the viewer with all three falling things and 19 checkpoints, not in Unity.
+
+## After a review of the day's work (12 faults, all fixed)
+- The roll: safe until he's up (a late blow hit him back at the spot he'd left); hit out of it, it's over at once; it forgets a thing he was walking to; it answers the car's DIVE CLEAR (street, the Driver's arena).
+- A move that carries him past a stair beside the lane never lifts him onto it (`Fighter.FloorAlong`).
+- Collecting: a tap then a hold still takes the thing on the way; a tap in a blow's follow-through counts; nothing through a floor.
+- The falling lesson: rolls the way the finger went; a blade in hand reads the same; nobody can hit him while it's shown; no other hint over it.

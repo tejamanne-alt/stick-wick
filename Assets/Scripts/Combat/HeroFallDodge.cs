@@ -57,9 +57,10 @@ namespace ProjectInk
             {
                 case Command.DodgeLeft: case Command.RollLeft: return -1;
                 case Command.DodgeRight: case Command.RollRight: return 1;
-                case Command.DodgeForward:
-                case Command.RunAcross: return AxisDir != 0 ? AxisDir : Facing;
-                case Command.Cut: return Mathf.Abs(GestureInput.CutVector.x) > 0.7f ? (GestureInput.CutVector.x > 0f ? 1 : -1) : 0;
+                case Command.RunAcross: return GestureInput.AcrossDir;
+                case Command.DodgeForward: return AxisDir != 0 ? AxisDir : Facing;
+                case Command.Cut:
+                case Command.IaiDraw: return Mathf.Abs(GestureInput.CutVector.x) > 0.7f ? (GestureInput.CutVector.x > 0f ? 1 : -1) : 0;
             }
             return 0;
         }
@@ -116,6 +117,7 @@ namespace ProjectInk
                 { room = RoomToRoll(dir, room + 0.7f); break; }
 
             heldTap = Command.None;
+            ForgetThing();
             kBuffer = pipeBuffer = Command.None;
             ReleaseFarFoe();
             if (state == State.Attack) ResetString();
@@ -137,6 +139,8 @@ namespace ProjectInk
             return true;
         }
 
+        /// <summary>Nothing touches him for this long.</summary>
+        public void KeepSafe(float s) => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + s);
         /// <summary>Would this gesture roll him out from under it?</summary>
         public bool IsFallSwipe(Command c) => SwipeSide(c) != 0;
 
@@ -154,9 +158,7 @@ namespace ProjectInk
             // lower by then, and the body goes with it (it rolled into the steps)
             var hips = body.Bone("hips");
             if (hips == null) return;
-            float dy = GroundY(new Vector3(hips.position.x, p.y, p.z), 1.4f) - GroundY(p);
-            if (Mathf.Abs(dy) > 1.5f) dy = 0f;
-            RollLift(Mathf.MoveTowards(rollLift, dy, 5f * Time.deltaTime));
+            RollLift(Mathf.MoveTowards(rollLift, FloorAlong(p, hips.position.x) - p.y, 5f * Time.deltaTime));
         }
 
         float rollLift;

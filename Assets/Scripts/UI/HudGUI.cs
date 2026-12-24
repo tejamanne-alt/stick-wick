@@ -1004,8 +1004,7 @@ namespace ProjectInk
             var tut = TutorialDirector.Instance;
             bool training = tut != null && tut.Active;
 
-            ChalkMarks(w, h);
-            PickFinger(w, h);
+            if (FallLesson.On == null) { ChalkMarks(w, h); PickFinger(w, h); }      // (one thing asked at a time)
             FallLessonGUI(w, h);
             if (training) TrainingCard(tut, w, h);
             if (StoryIntro.Instance == null) RampageButton(w, h, repaint);      // no rampage in the story
