@@ -344,7 +344,7 @@ namespace ProjectInk
         /// <summary>The first swing he sees in the street: time slows, so the parry can be learned.</summary>
         void TeachParry()
         {
-            if (parryTaught || sZone != 0) return;
+            if (parryTaught || sZone != 0 || !Taught("parry") || LessonOn) return;       // (never seen one: the parry's own lesson stops the world for it)
             foreach (var e in streetMen)
             {
                 if (e == null || !e.Parryable) continue;

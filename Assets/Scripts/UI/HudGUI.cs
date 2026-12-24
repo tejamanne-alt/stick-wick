@@ -670,7 +670,7 @@ namespace ProjectInk
                 FightStyle.Knife => $"KNIVES  {hero.Knives}",
                 _ => "FISTS",
             };
-            if (hero.IsGrabbed)
+            if (hero.IsGrabbed && !StoryIntro.LessonOn)
             {
                 var g = new GUIStyle(big) { fontSize = 62 };
                 g.normal.textColor = new Color(0.9f, 0.1f, 0.1f, 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * 18f));
@@ -697,6 +697,7 @@ namespace ProjectInk
 
             if (!StoryTraining) StyleRank(w);       // (the rank means nothing while sparring, and sat on the training's buttons)
 
+            if (StoryIntro.LessonOn) return;         // (a lesson has the screen: the banners and callouts wait)
             bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner);
             bool callout = Time.unscaledTime < director.StyleUntil && !string.IsNullOrEmpty(director.StyleText);
             if (StoryTraining)
@@ -1004,7 +1005,7 @@ namespace ProjectInk
             var tut = TutorialDirector.Instance;
             bool training = tut != null && tut.Active;
 
-            if (FallLesson.On == null) { ChalkMarks(w, h); PickFinger(w, h); }      // (one thing asked at a time)
+            if (!StoryIntro.LessonOn) { ChalkMarks(w, h); PickFinger(w, h); }      // (one thing asked at a time)
             FallLessonGUI(w, h);
             if (training) TrainingCard(tut, w, h);
             if (StoryIntro.Instance == null) RampageButton(w, h, repaint);      // no rampage in the story

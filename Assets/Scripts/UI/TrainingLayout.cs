@@ -350,6 +350,7 @@ namespace ProjectInk
             if (g == Gest.Roll)
             {
                 a = ClampIn(a, Z, T * 0.9f);
+                b.y = Mathf.Max(b.y, a.y + v.h * 0.17f);                           // (the way down is half the stroke: never squeezed out of it)
                 b = ClampIn(b, Z, T * 1.1f, T * 0.95f);                            // (room for the arrowhead past the end)
                 return;
             }
@@ -560,6 +561,21 @@ namespace ProjectInk
             if (!wrapped) return new Vector2(w, m.Height(text, true, size, 9999f) + 10f);
             return new Vector2(maxW, m.Height(text, true, size, maxW - 24f) + 12f);
         }
+
+        // ================================================================ a lesson in the story's own fight (StoryLessons)
+
+        /// <summary>Its name over one line of why, top centre, under the pause button.</summary>
+        public static Rect LivePanel(View v, IMeasure m, string title, string why, out int titleSize, out int whySize)
+        {
+            float maxW = Mathf.Min(560f, 2f * ZoneHalf(v));
+            titleSize = Fit(m, Spaced(title), true, maxW - 32f, TitleMax, TitleMin);
+            whySize = Fit(m, why, false, maxW - 32f, 16, 11);
+            float w = Mathf.Clamp(Mathf.Max(m.Width(Spaced(title), true, titleSize), m.Width(why, false, whySize)) + 40f, 240f, maxW);
+            return new Rect(v.Cx - w * 0.5f, v.t + 66f, w, 62f);
+        }
+
+        /// <summary>SKIP: bottom centre, away from both thumbs.</summary>
+        public static Rect LiveSkip(View v) => new Rect(v.Cx - 60f, v.Bottom - 46f, 120f, 34f);
 
         // ================================================================ what shows when
 

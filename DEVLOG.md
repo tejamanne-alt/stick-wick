@@ -4149,3 +4149,10 @@ are not drawn there. Not run in Unity here.
 - A move that carries him past a stair beside the lane never lifts him onto it (`Fighter.FloorAlong`).
 - Collecting: a tap then a hold still takes the thing on the way; a tap in a blow's follow-through counts; nothing through a floor.
 - The falling lesson: rolls the way the finger went; a blade in hand reads the same; nobody can hit him while it's shown; no other hint over it.
+
+## The story teaches as it goes
+- `StoryLessons`: 55 lessons, each once, in the fight, at the moment its move is sure to come off (docs/design/story_lessons.md). The training ground is as it was.
+- The story's clocks and its lines wait while a lesson has the world stopped (`LessonHold`). Banners, chalk marks and cards stand aside for it, and only remind him of what he has been shown.
+- **Creeping while crouched didn't move him** (the standing brake was stronger than the creep), so a guard could never be reached: fixed, in the training ground too.
+- A thrown bottle could break on its own collider in its first frame.
+- Checked in the viewer: a test thumb that makes exactly what's drawn; every lesson staged, the first fight and long stretches played; the layout audit. Not in Unity.

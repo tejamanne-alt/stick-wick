@@ -74,7 +74,9 @@ namespace ProjectInk
         static Transform Part(Transform parent, PrimitiveType type, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default)
         {
             var go = GameObject.CreatePrimitive(type);
-            Destroy(go.GetComponent<Collider>());
+            var col = go.GetComponent<Collider>();
+            col.enabled = false;                        // (gone by the end of the frame; till then the thing broke on itself)
+            Destroy(col);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
             go.transform.localScale = scale;
@@ -260,6 +262,8 @@ namespace ProjectInk
         void OnDisable() { All.Remove(this); }
 
         public bool AtHero => target is HeroController;
+        /// <summary>Everything in the air hangs where it is (the lesson that shows him the swat).</summary>
+        public static bool Held;
 
         public static ThrownProp Launch(PropKind kind, Fighter thrower, Fighter target, Vector3 from, int facing)
         {
@@ -302,6 +306,7 @@ namespace ProjectInk
 
         void Update()
         {
+            if (Held) { born += Time.deltaTime; return; }
             float dt = Time.deltaTime;
             velocity.y -= 9f * dt;
             transform.position += velocity * dt;

@@ -831,6 +831,10 @@ namespace ProjectInk
         public void CineTrails(bool on) => SetTrails(on);
 
         /// <summary>Standing, free and doing nothing special: a cutscene may take him now.</summary>
+        /// <summary>He'd take a command this very frame (Free lets a dash and a duck through, which don't).</summary>
+        public bool IdleNow => state == State.Idle && Grounded && !OnLedge && !CinematicLock && !InRampage && !IsDead && !crouching && traverse == null && heldTap == Command.None;
+        /// <summary>His blow has landed: the next one goes straight on from it.</summary>
+        public bool CanChain => state == State.Attack && Grounded && !CinematicLock && CanCancel();
         public bool Free => Grounded && !OnLedge && !CinematicLock && !InRampage && !RampageIntro &&
                             (state == State.Idle || state == State.Dash || state == State.Duck);
 
@@ -944,6 +948,7 @@ namespace ProjectInk
             if (state != State.Dead) TryPickup();
 
             if (state != State.Dash && state != State.Dodge && state != State.ToLedge && state != State.Air && state != State.Traverse && !running &&
+                !(state == State.Idle && crouching) &&                 // (creeping, or coming to rest from it: UpdateIdleV4 sees to it; this brake held him to the spot)
                 !(state == State.Attack && currentAttack.clip == "slide_kick") && Grounded)
                 velocity.x = Mathf.MoveTowards(velocity.x, 0f, 30f * dt);
             bool scripted = state == State.Hang || state == State.Swing || state == State.Grabbed || state == State.Rope || state == State.Bar || state == State.Scissors || state == State.Clinch ||
@@ -1196,6 +1201,9 @@ namespace ProjectInk
                 if (e != null && e.Alive && Mathf.Abs(e.transform.position.x - transform.position.x) < TapNear && FloorDy(e) < 1.4f) return false;
             return true;
         }
+
+        /// <summary>The next tap isn't kept back to see if it's a run: it's what a lesson asked for.</summary>
+        public void TapNow() { heldTap = Command.None; tapStringUntil = Time.unscaledTime + 0.6f; }
 
         void UpdateHeldTap()
         {

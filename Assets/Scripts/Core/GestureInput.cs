@@ -99,7 +99,7 @@ namespace ProjectInk
 
         public bool AnyPressThisFrame { get; private set; }
         /// <summary>The last swipe started in the upper part of the screen (the clinch: high throws).</summary>
-        public bool LastSwipeHigh { get; private set; }
+        public bool LastSwipeHigh { get; set; }
         /// <summary>A press being held still: 0 none, 1 high (upper part of the screen, or A/D held),
         /// 2 low (lower part, or Z/X held). The clinch reads it: hold high = the choke, low = the lift.</summary>
         public int HoldHeight { get; private set; }
@@ -230,6 +230,9 @@ namespace ProjectInk
         /// <summary>A tap just ended. If another thumb landed with it on his other side, they're one CROSSFIRE:
         /// held here until that one lifts (a tap counts on the lift, so a lone tap is never delayed: a pair is
         /// only waited for when the second thumb is already down). True if taken.</summary>
+        /// <summary>Where the last tap was made (pixels), and when: whatever it was taken for (a man, a thing on the floor).</summary>
+        public static Vector2 LastTap;
+        public static float LastTapAt = -9f;
         /// <summary>The way the running finger last slid across.</summary>
         public static int AcrossDir = 1;
 
@@ -327,8 +330,10 @@ namespace ProjectInk
             float min = Screen.height * swipeFraction;
             if (d.magnitude < min)
             {
+                LastTap = start; LastTapAt = UnityEngine.Time.unscaledTime;
                 var thing = ThingAt(start);
-                if (thing != null && EnemyAt(start) == null) { InteractTarget = thing; return Command.Interact; }
+                if (thing != null && EnemyAt(start) == null && !(Capture && StoryIntro.LessonOn)) {      // (a lesson's tap is never the thing under it)
+                    InteractTarget = thing; return Command.Interact; }
                 // tap high = punch, tap low = kick
                 bool kick = start.y < Screen.height * kickLine;
                 int side = Classic ? (start.x < Screen.width * 0.5f ? -1 : 1) : SideOf(start);

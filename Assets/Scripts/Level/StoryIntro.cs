@@ -83,6 +83,8 @@ namespace ProjectInk
             HeroController.Did -= OnFortHit;
             TrainingUnhook();
             CrossfireUnhook();
+            LiveHook(false);
+            if (live != null) LiveEnd();
             if (fastForward || toNextLine) { fastForward = false; toNextLine = false; AudioListener.volume = ffVolume; }
             Sound.Skipping = false;
             if (recapOn) Sound.MusicStop(0.5f);                    // left half-way (MAIN MENU, RESTART): its score goes with it
@@ -139,12 +141,13 @@ namespace ProjectInk
         void Update()
         {
             if (hero == null) return;
-            if (TimeController.Paused)
+            if (TimeController.Paused || LessonHold)
             {
-                // paused: the story's clock stands still (StoryDt is 0); the line being spoken waits with it
+                // paused, or stopped for a lesson: the story's clock stands still (StoryDt is 0); the line being spoken waits with it
                 float pd = Time.unscaledDeltaTime;
                 subAt += pd; subUntil += pd;
             }
+            UpdateLive();                                             // what the fight has just made worth teaching (StoryLessons)
             CrossfireDirector();                                      // boxing him in, every chapter (StoryCrossfire)
             // FIGHT MODE in this chapter's place: no story, rounds of men (StoryArena)
             if (!setUp && FightMode.Active) { setUp = true; BeginArena(); }
@@ -1044,7 +1047,7 @@ namespace ProjectInk
                 }
             }
             // the fight's chip
-            if (phase == Phase.Fight && Time.unscaledTime < chipUntil)
+            if (phase == Phase.Fight && Time.unscaledTime < chipUntil && !LessonOn && Taught("kick"))
             {
                 float a = Mathf.Clamp01((chipUntil - Time.unscaledTime) / 0.6f);
                 var r = new Rect(w * 0.5f - 300, h - 66 - (sb > 1f ? sb : 0f), 600, 40);      // above any line of dialogue
@@ -1068,6 +1071,7 @@ namespace ProjectInk
             BlackoutGUI(w, h);
             if (chapter == 6) WalkoutTextGUI(w, h);
             ControlsGUI(w, h);
+            LiveGUI(w, h);
             // the words last: nothing in the story is drawn over them
             if (phase != Phase.End && (cardAt < 0f)) DrawSubtitle(w, h, bh);
             if (phase == Phase.End) EndCard(w, h);

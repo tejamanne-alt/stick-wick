@@ -269,6 +269,8 @@ namespace ProjectInk
             ("CHAPTER 7  ·  HOME", "The swing", () => Epilogue(2)),
             ("CHAPTER 7  ·  HOME", "The drawer  ·  THE END", () => Epilogue(3)),
             ("THE WHOLE STORY", "The timeline recap", () => Epilogue(5)),
+            ("TEST", "THE STORY TEACHES  ·  every lesson again, from the first real fight", () => Ch1(() => { StoryIntro.ForgetLessons(); StoryIntro.EscapeSeen = true; StoryIntro.TrainedThisRun = true; StoryIntro.Retry = true; })),
+            ("TEST", "THE STORY TEACHES  ·  every lesson again, from the main hall", () => Ch1(() => { StoryIntro.ForgetLessons(); Hall(0); })),
         };
 
         static void Ch1(System.Action setUp)

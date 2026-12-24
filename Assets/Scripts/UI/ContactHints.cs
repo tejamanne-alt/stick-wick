@@ -48,7 +48,8 @@ namespace ProjectInk
             {
                 var s = StoryIntro.Instance;
                 // (never in the training ground: its lessons teach these very moves, and the card sat on its buttons)
-                return s != null && !s.HideHud && !s.InTraining && hero != null && hero.Contact && hero.Alive && !hero.CinematicLock && !TimeController.Paused;
+                // (nor while a lesson has stopped the fight: StoryLessons)
+                return s != null && !s.HideHud && !s.InTraining && !StoryIntro.LessonOn && hero != null && hero.Contact && hero.Alive && !hero.CinematicLock && !TimeController.Paused;
             }
         }
 
@@ -73,7 +74,7 @@ namespace ProjectInk
             keys.fontSize = Mathf.RoundToInt(14 * k);
 
             // the clinch: what each gesture does
-            if (hero.InClinch && throws < 3 && hero.body != null && hero.body.Has("plum_knee"))
+            if (hero.InClinch && throws < 3 && StoryIntro.Taught("clinch") && hero.body != null && hero.body.Has("plum_knee"))
             {
                 string[] rows =
                 {
@@ -89,7 +90,7 @@ namespace ProjectInk
                 Card("THE CLINCH", rows, "keys:  A / D punch (hold: high)   Z / X kick (hold: low)   Q / E swipe   W up   S down", k);
                 return;
             }
-            if (hero.InClinch && throws < 3)
+            if (hero.InClinch && throws < 3 && StoryIntro.Taught("clinch"))
             {
                 string[] rows =
                 {
@@ -106,7 +107,8 @@ namespace ProjectInk
             }
 
             if (firstSeen < 0f && AnyEnemyNear(6f)) firstSeen = Time.unscaledTime;
-            if (!stringsShown && firstSeen > 0f && Time.unscaledTime - firstSeen > 1.2f)
+            // (the story teaches the strings one at a time, as they come up)
+            if (!stringsShown && StoryIntro.Taught("kicks") && firstSeen > 0f && Time.unscaledTime - firstSeen > 1.2f)
             {
                 stringsShown = true;
                 stringsUntil = Time.unscaledTime + 6.5f;
@@ -128,8 +130,9 @@ namespace ProjectInk
 
             var e = Nearest(1.9f, out float gap);
             if (e == null) return;
-            if (parries < 2 && e.Parryable && gap < 1.8f) { Banner("TAP HIM NOW", "PARRY", k); return; }
-            if (grabs < 2 && hero.Free && e.CanBeHeld && !e.Telegraphing && gap < 1.4f) { Banner("SWIPE AT HIM", "GRAB", k); return; }
+            // a reminder of what he's been shown, the next times it comes up
+            if (parries < 2 && StoryIntro.Taught("parry") && e.Parryable && gap < 1.8f) { Banner("TAP HIM NOW", "PARRY", k); return; }
+            if (grabs < 2 && StoryIntro.Taught("grab") && hero.Free && e.CanBeHeld && !e.Telegraphing && gap < 1.4f) { Banner("SWIPE AT HIM", "GRAB", k); return; }
         }
 
         bool AnyEnemyNear(float r) => Nearest(r, out _) != null;

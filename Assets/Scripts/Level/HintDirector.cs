@@ -63,7 +63,7 @@ namespace ProjectInk
         {
             foreach (var id in new[] { "ledge", "grab", "crate", "dive", "dodge", "throw", "lock" }) PlayerPrefs.DeleteKey(Key(id));
             foreach (var n in Names) PlayerPrefs.DeleteKey("collect_" + n);
-            FallLesson.Forget();
+            StoryIntro.ForgetLessons();
             PlayerPrefs.Save();
         }
 
@@ -89,7 +89,7 @@ namespace ProjectInk
         {
             var was = Pick;
             Pick = null;
-            if (hero == null || hero.IsDead || hero.CinematicLock || (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson)) return;
+            if (hero == null || hero.IsDead || hero.CinematicLock || StoryIntro.LessonOn || (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson)) return;
             float bd = 6f;
             void Try(Component c)
             {
@@ -114,7 +114,7 @@ namespace ProjectInk
             var tut = TutorialDirector.Instance;
             bool training = tut != null && (tut.Active || tut.Holding);
             if (training) return;          // the training reel teaches one move at a time: no chalk marks over it
-            if (StoryIntro.Instance != null && StoryIntro.Instance.InTrainingLesson) return;   // nor over the story's lessons (DODGE as he swings in ARM BREAKER)
+            if (StoryIntro.Instance != null && (StoryIntro.Instance.InTrainingLesson || StoryIntro.LessonOn)) return;   // nor over the story's lessons (DODGE as he swings in ARM BREAKER)
 
             all.Clear();
             var p = hero.transform.position;
@@ -181,9 +181,14 @@ namespace ProjectInk
                 }
 
             // at most two at a time, the most urgent first
+            // in the story each is taught as it first comes up (StoryLessons): these only remind him of what he's been shown
+            if (StoryIntro.Instance != null && !FightMode.Active)
+                all.RemoveAll(x => LessonFor(x.id) is string l && !StoryIntro.Taught(l));
             all.Sort((a, b) => Priority(a.id).CompareTo(Priority(b.id)));
             for (int i = 0; i < all.Count && i < 2; i++) Shown.Add(all[i]);
         }
+
+        static string LessonFor(string id) => id switch { "ledge" => "climb", "crate" => "crate", "dive" => "drop", "dodge" => "slip", "throw" => "pipethrow", "lock" => "lock", _ => null };
 
         static int Priority(string id) => id switch { "dodge" => 0, "dive" => 1, "throw" => 2, "crate" => 3, "ledge" => 4, "grab" => 5, _ => 6 };
     }

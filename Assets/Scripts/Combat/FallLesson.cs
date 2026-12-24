@@ -32,7 +32,7 @@ namespace ProjectInk
         public static bool Begin(HeroController hero, float left, int dir)
         {
             if (On != null) return true;
-            if (left > Before || left < 0.05f || dir == 0 || !Wanted || GestureInput.Capture || TimeController.Instance == null || GestureInput.Instance == null) return false;
+            if (left > Before || left < 0.05f || dir == 0 || !Wanted || GestureInput.Capture || StoryIntro.LessonOn || TimeController.Instance == null || GestureInput.Instance == null) return false;
             var l = hero.GetComponent<FallLesson>();
             if (l == null) l = hero.gameObject.AddComponent<FallLesson>();
             l.hero = hero;

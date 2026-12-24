@@ -371,12 +371,16 @@ namespace ProjectInk
             StartCoroutine(RollBarrel());
         }
 
+        /// <summary>The barrel coming down at him now (its lesson: StoryLessons).</summary>
+        Transform barrelNow;
+
         IEnumerator RollBarrel()
         {
             var path = new[] { new Vector3(420f, 15.4f), new Vector3(412f, 11.4f), new Vector3(406f, 11.4f), new Vector3(396f, 7.4f), new Vector3(390f, 7.4f), new Vector3(380f, 3.4f), new Vector3(372f, 3.4f) };
             var b = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Object.Destroy(b.GetComponent<Collider>());
             b.transform.localScale = new Vector3(0.7f, 0.45f, 0.7f);
+            barrelNow = b.transform;
             b.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.16f, 0.15f, 0.14f) };
             Sound.Play(Sfx.Rumble, 0.8f, path[0]);
             var hit = new HashSet<Fighter>();

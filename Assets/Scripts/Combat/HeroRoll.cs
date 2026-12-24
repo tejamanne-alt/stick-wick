@@ -161,7 +161,7 @@ namespace ProjectInk
         void RollHint()
         {
             var wd = WaveDirector.Instance;
-            if (rollLearned || rollHints >= 3 || wd == null || CinematicLock || state != State.Idle || Time.unscaledTime < rollHintAt + 14f || GestureInput.Capture) return;
+            if (rollLearned || (StoryIntro.Instance != null && !StoryIntro.Taught("roll")) || rollHints >= 3 || wd == null || CinematicLock || state != State.Idle || Time.unscaledTime < rollHintAt + 14f || GestureInput.Capture) return;
             int l = 0, r = 0;
             foreach (var e in Enemy.All)
             {

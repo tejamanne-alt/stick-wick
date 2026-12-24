@@ -227,7 +227,7 @@ namespace ProjectInk
 
         // ================================================================ marks
 
-        Enemy Man(int i) => men != null && i >= 0 && i < men.Length ? men[i] : null;
+        Enemy Man(int i) => live != null ? liveMan : men != null && i >= 0 && i < men.Length ? men[i] : null;
         float MarkX(float dx) => Mathf.Clamp(trainCx + dx, hero.arenaMinX + 0.6f, hero.arenaMaxX - 0.6f);
 
         /// <summary>A man on his mark: on his feet, healed, standing or coming, swinging or not.</summary>
@@ -277,6 +277,7 @@ namespace ProjectInk
         /// <summary>The man the lesson is about (for the pads' side): man 0 if he's in, else the nearest in.</summary>
         Enemy Focus()
         {
+            if (live != null) return liveMan;                       // (a lesson in the story's own fight: StoryLessons)
             Enemy best = null;
             float bd = 99f;
             foreach (var m0 in men)
@@ -509,12 +510,13 @@ namespace ProjectInk
         /// <summary>The side the lesson's man is on (taps and swipes "at him" go that way).</summary>
         int Side()
         {
+            if (live != null) return liveDir;
             var f = Focus();
             return f != null ? (f.transform.position.x >= hero.transform.position.x ? 1 : -1) : hero.Facing;
         }
 
         Vector3 propAt;
-        Step StepOf(int i) => li >= 0 && li < lessons.Length && i >= 0 && i < lessons[li].steps.Length ? lessons[li].steps[i] : null;
+        Step StepOf(int i) => live != null ? (i >= 0 && i < live.steps.Length ? live.steps[i] : null) : li >= 0 && li < lessons.Length && i >= 0 && i < lessons[li].steps.Length ? lessons[li].steps[i] : null;
 
         /// <summary>A step's control (GUI units), where it starts and ends: a tap on its pad (the man's side, or
         /// the other thumb's), the rest from TrainingLayout, fitted inside the action zone.</summary>

@@ -39,5 +39,22 @@ for fn in ("Assets/Scripts/Level/StoryTraining.cs", "Assets/Scripts/Level/Traini
                     near, far = re.search(r'Pad\.(\w+), Pad\.(\w+)\)$', body[a:b]).groups()
             steps.append({"g": g, "say": say, "near": near, "far": far})
         lessons.append({"title": title, "reps": int(reps.group(1)) if reps else 1, "steps": steps})
-json.dump({"fonts": fonts, "lessons": lessons}, open(os.path.join(out, "inputs.json"), "w"))
+# the lessons in the story's own fights (StoryLessons.cs)
+live = []
+src = open(os.path.join(repo, "Assets/Scripts/Level/StoryLessons.cs")).read()
+src = src[src.index("void BuildLives()"):src.index("bool OnScreen(")]
+heads = [(m.start(), m.group(1), m.group(2), m.group(3)) for m in re.finditer(r'L\(\d+, "(\w+)", "([^"]+)", "([^"]+)"', src)] + \
+        [(m.start(), m.group(1), m.group(2), m.group(3)) for m in re.finditer(r'id = "(\w+)", title = "([^"]+)", why = "([^"]+)"', src)]
+heads.sort()
+for i, (at, lid, title, why) in enumerate(heads):
+    body = src[at:heads[i + 1][0] if i + 1 < len(heads) else len(src)]
+    steps = []
+    for m in re.finditer(r'(?:Teach|new LiveStep)\(Gest\.(\w+), "([^"]*)"|Both\(Pad\.(\w+), Pad\.(\w+), "([^"]*)"', body):
+        if m.group(1):
+            g, say = m.group(1), m.group(2)
+            steps.append({"g": g, "say": say, "near": "High" if g == "TapHigh" else "Low" if g == "TapLow" else "None", "far": "None", "look": "look = true" in body})
+        else: steps.append({"g": "TapHigh", "say": m.group(5), "near": m.group(3), "far": m.group(4), "look": False})
+    live.append({"id": lid, "title": title, "why": why, "steps": steps})
+print(f"{len(live)} live lessons, {sum(len(l['steps']) for l in live)} steps")
+json.dump({"fonts": fonts, "lessons": lessons, "live": live}, open(os.path.join(out, "inputs.json"), "w"))
 print(f"{len(lessons)} lessons, {sum(len(l['steps']) for l in lessons)} steps")

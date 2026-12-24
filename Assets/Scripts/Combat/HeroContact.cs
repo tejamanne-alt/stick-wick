@@ -169,7 +169,20 @@ namespace ProjectInk
         /// Anywhere else it is the jump that way.</summary>
         bool TryScissorsLeap(int dir)
         {
-            if (!Contact || !ContactBare || !Grounded || !body.Has("head_scissors")) return false;
+            var best = ScissorsMan(dir);
+            if (best == null) return false;
+            BeginGrapple(HeadScissors, best, dir);
+            Sound.Play(Sfx.WhooshBig, 1f, transform.position);
+            Tell("scissors");
+            return true;
+        }
+
+        /// <summary>Would a swipe up at him that way be the head scissors?</summary>
+        public bool CanScissors(int dir) => ScissorsMan(dir) != null;
+
+        Enemy ScissorsMan(int dir)
+        {
+            if (!Contact || !ContactBare || !Grounded || !body.Has("head_scissors")) return null;
             Enemy best = null;
             float bd = 2.3f;
             foreach (var e in Enemy.All)
@@ -180,17 +193,14 @@ namespace ProjectInk
                 bd = dx;
                 best = e;
             }
-            if (best == null) return false;
+            if (best == null) return null;
             // floor behind to slam him onto, and level floor for his own feet to come down on
             float landX = best.transform.position.x - dir * ScissorsThrow;
-            if (landX < arenaMinX + 0.1f || landX > arenaMaxX - 0.1f) return false;
+            if (landX < arenaMinX + 0.1f || landX > arenaMaxX - 0.1f) return null;
             float y0 = transform.position.y;
             float mine = best.transform.position.x - dir * (FoeGap + 0.68f);
-            if (Mathf.Abs(GroundY(new Vector3(mine, y0, 0f)) - y0) > 0.15f) return false;
-            BeginGrapple(HeadScissors, best, dir);
-            Sound.Play(Sfx.WhooshBig, 1f, transform.position);
-            Tell("scissors");
-            return true;
+            if (Mathf.Abs(GroundY(new Vector3(mine, y0, 0f)) - y0) > 0.15f) return null;
+            return best;
         }
 
         /// <summary>Hold on a man as he swings: his punch caught at the wrist (the ARM BREAKER).</summary>

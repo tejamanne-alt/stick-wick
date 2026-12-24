@@ -58,6 +58,75 @@ static class Audit
         int scenarios = 0, checks = 0;
         void Fail(string kind, string where) { checks++; if (failures.TryGetValue(kind, out var f)) failures[kind] = (f.n + 1, f.example); else failures[kind] = (1, where); }
 
+        // the story's real-time lessons (StoryLessons.LiveGUI): the panel, the control, the words, SKIP, for a man on either side
+        foreach (var asp in aspects)
+        foreach (float hh in new[] { 720f / 1.35f, 720f / 1.2f })
+        foreach (var notch in new[] { "none", "left", "right" })
+        {
+            var p = asp.Split(':');
+            float w = hh * float.Parse(p[0]) / float.Parse(p[1]);
+            var v = new L.View { w = w, h = hh, l = notch == "left" ? 54f : 0f, r = notch == "right" ? 54f : 0f };
+            foreach (var les in doc.GetProperty("live").EnumerateArray())
+            {
+                string title = les.GetProperty("title").GetString(), why = les.GetProperty("why").GetString();
+                var box = L.LivePanel(v, m, title, why, out int ts, out int ws);
+                checks += 2;
+                if (m.Width(L.Spaced(title), true, ts) > box.width - 16f) Fail("live: title wider than its panel", $"{asp} · {title}");
+                if (m.Width(why, false, ws) > box.width - 16f) Fail("live: why wider than its panel", $"{asp} · {why}");
+                foreach (var sj in les.GetProperty("steps").EnumerateArray())
+                foreach (int side in new[] { 1, -1 })
+                foreach (var (hx, cy) in new[] { (0.5f, 0.72f), (0.22f, 0.66f), (0.78f, 0.78f), (0.4f, 0.82f) })
+                {
+                    scenarios++;
+                    var g = Enum.Parse<L.Gest>(sj.GetProperty("g").GetString());
+                    string say = sj.GetProperty("say").GetString();
+                    var near = Enum.Parse<L.Pad>(sj.GetProperty("near").GetString()); var far = Enum.Parse<L.Pad>(sj.GetProperty("far").GetString());
+                    bool look = sj.GetProperty("look").GetBoolean();
+                    string at = $"{asp} {(hh < 550 ? "phone" : "desktop")} notch:{notch} · {title} · {say} · side {side} hero {hx}w/{cy}h";
+                    var info = new L.StepInfo { g = g, say = say, near = near, far = far };
+                    var hero = new Vector2(w * hx, hh * cy);
+                    var man = hero + new Vector2(side * 1.3f * 0.16f * hh, 0f);
+                    man.x = Mathf.Clamp(man.x, w * 0.12f, w * 0.88f);              // (a man to tap is well on the screen: OnScreen)
+                    Vector2 a = default, b = default;
+                    var taken = new List<Rect> { box, L.LiveSkip(v) };
+                    var ctl = new List<Rect>();
+                    if (look) { }
+                    else if (info.Taps)
+                    {
+                        if (near != L.Pad.None) L.PadRects(v, side, near, ctl);
+                        if (far != L.Pad.None) L.PadRects(v, -side, far, ctl);
+                    }
+                    else
+                    {
+                        L.Control(v, g, side, hero, man, Vector2.zero, out a, out b);
+                        L.Footprint(v, g, a, b, ctl, null);
+                        // long enough to read as what it is
+                        float len = (b - a).magnitude;
+                        checks++;
+                        if (L.IsTrack(g) && len < hh * (L.IsSlide(g) ? 0.075f : 0.09f)) Fail("live: a swipe too short to read", at + $" · {len / hh:F3}h");
+                        if (g == L.Gest.Roll && (Mathf.Abs(b.x - a.x) < hh * 0.07f || Mathf.Abs(b.y - a.y) < hh * 0.07f)) Fail("live: the roll's corner too small", at);
+                    }
+                    foreach (var r in ctl)
+                    {
+                        checks += 2;
+                        if (L.OverlapArea(r, box) > 1f && !(g == L.Gest.TapMan || g == L.Gest.HoldMan || g == L.Gest.HoldSelf)) Fail("live: the control under the panel", at);
+                        if (L.OverlapArea(r, L.LiveSkip(v)) > 1f && !(g == L.Gest.TapMan || g == L.Gest.HoldMan || g == L.Gest.HoldSelf || g == L.Gest.Hold)) Fail("live: the control on SKIP", at);
+                        if (r.xMin < -0.5f || r.xMax > w + 0.5f || r.yMin < -0.5f || r.yMax > hh + 0.5f) Fail("live: the control off the screen", at);
+                    }
+                    taken.AddRange(ctl);
+                    bool above = false;
+                    var show = new L.Show { step = 0, near = near, far = far };
+                    var anchor = look ? new Rect(v.Cx - 1f, hh * 0.6f, 2f, 2f) : L.PillAnchor(v, info, show, side, a, b, out above);
+                    var size = L.PillBox(v, m, say + (say.Contains("FAST") ? "   0 / 4" : ""), L.PillFrozen, out _);
+                    var pill = L.Place(v, anchor, size, above, taken);
+                    checks += 2;
+                    float over = taken.Sum(t => L.OverlapArea(pill, t));
+                    if (over > 1f) Fail("live: the words on something else", at + $" · {over:F0}");
+                    if (pill.xMin < v.l - 0.5f || pill.xMax > v.Right + 0.5f || pill.yMax > hh + 0.5f) Fail("live: the words off the screen", at);
+                }
+            }
+        }
+
         foreach (var asp in aspects)
         foreach (float hh in new[] { 720f / 1.35f, 720f / 1.2f })            // phone, desktop
         foreach (var notch in new[] { "none", "left", "right" })
