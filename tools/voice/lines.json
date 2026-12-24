@@ -400,7 +400,7 @@
 "line": "One...",
 "secs": 0.75,
 "at": [
-"StoryRoofRace:927"
+"StoryRoofRace:928"
 ],
 "voice": "maya",
 "mood": "calm",
@@ -413,7 +413,7 @@
 "line": "two...",
 "secs": 0.75,
 "at": [
-"StoryRoofRace:928"
+"StoryRoofRace:929"
 ],
 "voice": "maya",
 "mood": "calm",
@@ -701,7 +701,7 @@
 "line": "You're early. I wasn't finished.",
 "secs": 2.4,
 "at": [
-"StoryHome:793"
+"StoryHome:794"
 ],
 "voice": "silas",
 "mood": "calm",
@@ -714,7 +714,7 @@
 "line": "They always come home.",
 "secs": 2.4,
 "at": [
-"StoryHome:795"
+"StoryHome:796"
 ],
 "voice": "silas",
 "mood": "calm",
@@ -727,7 +727,7 @@
 "line": "You taught me this. Remember?",
 "secs": 2.2,
 "at": [
-"StoryHome:822"
+"StoryHome:823"
 ],
 "voice": "silas",
 "mood": "calm",
@@ -740,7 +740,7 @@
 "line": "You taught all of us! Then you just LEFT!",
 "secs": 2.6,
 "at": [
-"StoryHome:830"
+"StoryHome:831"
 ],
 "voice": "silas",
 "mood": "anger",
@@ -1661,7 +1661,7 @@
 "line": "He's waking up.",
 "secs": 1.6,
 "at": [
-"StoryIntro:1515"
+"StoryIntro:1518"
 ],
 "voice": "thuga",
 "mood": "calm",
@@ -1674,7 +1674,7 @@
 "line": "Leave him. Boss wants him breathing.",
 "secs": 2.2,
 "at": [
-"StoryIntro:1517"
+"StoryIntro:1520"
 ],
 "voice": "thugb",
 "mood": "calm",
@@ -1687,7 +1687,7 @@
 "line": "Dead, that box goes straight to the cops.",
 "secs": 2.4,
 "at": [
-"StoryIntro:1519"
+"StoryIntro:1522"
 ],
 "voice": "thuga",
 "mood": "calm",
@@ -1700,7 +1700,7 @@
 "line": "Nine o'clock, the bank opens. Then he's yours.",
 "secs": 2.6,
 "at": [
-"StoryIntro:1521"
+"StoryIntro:1524"
 ],
 "voice": "thugb",
 "mood": "calm",
@@ -2028,7 +2028,7 @@
 "line": "Too early. You always were.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:1105"
+"StoryRoofRace:1106"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2041,7 +2041,7 @@
 "line": "Slow.",
 "secs": 1.0,
 "at": [
-"StoryRoofRace:1446"
+"StoryRoofRace:1447"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2054,7 +2054,7 @@
 "line": "Give it to me. You won't. You never could.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:1530"
+"StoryRoofRace:1531"
 ],
 "voice": "voss",
 "mood": "anger",
@@ -2067,7 +2067,7 @@
 "line": "Go on. I taught you that too.",
 "secs": 2.8,
 "at": [
-"StoryRoofRace:1685"
+"StoryRoofRace:1686"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2080,7 +2080,7 @@
 "line": "We're the same, you and me. You know we are.",
 "secs": 3.2,
 "at": [
-"StoryRoofRace:2003"
+"StoryRoofRace:2004"
 ],
 "voice": "voss",
 "mood": "broken",
@@ -2093,7 +2093,7 @@
 "line": "Give me your hand, son.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:2006",
+"StoryRoofRace:2007",
 "StoryRecap"
 ],
 "voice": "voss",
@@ -2107,7 +2107,7 @@
 "line": "...Good boy.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:2023"
+"StoryRoofRace:2024"
 ],
 "voice": "voss",
 "mood": "broken",
@@ -2172,7 +2172,7 @@
 "line": "Like the yard at Kessel. First hand on it.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:893"
+"StoryRoofRace:894"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2185,7 +2185,7 @@
 "line": "Again.",
 "secs": 1.2,
 "at": [
-"StoryRoofRace:934"
+"StoryRoofRace:935"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2894,7 +2894,7 @@
 "voice": "maya",
 "mood": "scared",
 "fx": "walkie",
-"say": "Papa... I can't... hear y-"
+"say": "Papa, I can't hear you."
 },
 {
 "key": "655b1dbb",
@@ -2960,7 +2960,7 @@
 "voice": "maya",
 "mood": "scared",
 "fx": "walkie",
-"say": "Pa? Papa?"
+"say": "Papa? Papa?"
 },
 {
 "key": "625be40f",
@@ -4671,7 +4671,7 @@
 "line": "...Spotless.",
 "secs": 2.0,
 "at": [
-"StoryHome:482"
+"StoryHome:483"
 ],
 "voice": "hero",
 "mood": "calm",
@@ -4684,7 +4684,7 @@
 "line": "All of you.",
 "secs": 2.0,
 "at": [
-"StoryHome:490"
+"StoryHome:491"
 ],
 "voice": "hero",
 "mood": "anger",
@@ -4697,7 +4697,7 @@
 "line": "...Where are you, sweetheart?",
 "secs": 2.6,
 "at": [
-"StoryHome:518"
+"StoryHome:519"
 ],
 "voice": "hero",
 "mood": "strain",
@@ -4710,7 +4710,7 @@
 "line": "...Small feet. She ran.",
 "secs": 2.6,
 "at": [
-"StoryHome:916"
+"StoryHome:917"
 ],
 "voice": "hero",
 "mood": "calm",
@@ -5023,7 +5023,7 @@
 "line": "...Where...?",
 "secs": 1.8,
 "at": [
-"StoryIntro:1797"
+"StoryIntro:1802"
 ],
 "voice": "hero",
 "mood": "strain",
@@ -5036,7 +5036,7 @@
 "line": "Rope...",
 "secs": 1.4,
 "at": [
-"StoryIntro:1802"
+"StoryIntro:1807"
 ],
 "voice": "hero",
 "mood": "strain",
@@ -5336,7 +5336,7 @@
 "line": "Take it.",
 "secs": 1.4,
 "at": [
-"StoryRoofRace:2017"
+"StoryRoofRace:2018"
 ],
 "voice": "hero",
 "mood": "calm",
@@ -5349,7 +5349,7 @@
 "line": "No. We're not.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:2033"
+"StoryRoofRace:2034"
 ],
 "voice": "hero",
 "mood": "anger",
@@ -5362,7 +5362,7 @@
 "line": "I came home.",
 "secs": 2.2,
 "at": [
-"StoryRoofRace:2035",
+"StoryRoofRace:2036",
 "StoryEpilogue:269",
 "StoryRecap"
 ],
@@ -5390,7 +5390,7 @@
 "line": "...I remember.",
 "secs": 1.6,
 "at": [
-"StoryRoofRace:896"
+"StoryRoofRace:897"
 ],
 "voice": "hero",
 "mood": "calm",

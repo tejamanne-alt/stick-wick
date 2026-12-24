@@ -8,12 +8,14 @@ H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); R = os.pa
 from refs import right, words, M
 from cast_map import MOOD
 OUT = R + "/Assets/Resources/Voice"
+# her signal breaking up: seconds lost off the start and the end of what she says ("...pa? ...Papa?", "hear y—")
+LOST = {"...pa? ...Papa?": (.17, 0), "Papa... I can't... hear y—": (0, .2)}
 L = [e for e in json.load(open(H + "/lines.json")) if e["say"]]
 REF = json.load(open(H + "/refs/refs.json")) if os.path.exists(H + "/refs/refs.json") else {}
 opt = lambda n: next((a.split("=")[1].split(",") for a in sys.argv if a.startswith(n + "=")), None)
 NUM = {"14": "fourteen", "417": "four seventeen", "41": "forty one", "9": "nine", "20": "twenty", "10": "ten", "11": "eleven", "6": "six", "1": "one", "2": "two", "3": "three", "4": "four", "19": "nineteen", "1000": "thousand", "2,": "two", "40": "forty"}
 def norm(t):
-    t = t.lower().replace("-", " ").replace("o'clock", "oclock").replace("mister", "mr").replace("detective", "det").replace("vee", "v")
+    t = t.lower().replace("-", " ").replace("'cafe noir'", "cafe noir").replace("é", "e").replace("o'clock", "oclock").replace("mister", "mr").replace("detective", "det").replace("vee", "v")
     w = []
     for x in t.replace(",", " ").replace(".", " ").replace("?", " ").replace("!", " ").split(): w += NUM.get(x, x).split()
     return " ".join(w)
@@ -89,6 +91,7 @@ if __name__ == "__main__":
             # the best: the words right, and nearest to the pace the line was written for
             f = min(t, key=lambda f: abs(C[os.path.basename(f)]["secs"] - min(e["secs"], expect(e) * 1.15)) + (1 - C[os.path.basename(f)]["words"]) * 3)
             a = fx.trim(librosa.load(f, sr=fx.SR)[0])
+            lo, hi = LOST.get(e["line"], (0, 0)); a = a[int(lo * fx.SR):len(a) - int(hi * fx.SR)]
             if e["voice"] == "voss": a = fx.voss(a)
             want = FIT.get(e["key"], e["secs"] + .9)                                 # (fit.json: the longest it may be, where a scene can't wait)
             over = {"walkie": .26, "phone": .22, "memory": .5, "wall": .3, "hailer": .8}.get(e["fx"], .1)

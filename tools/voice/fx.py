@@ -10,10 +10,10 @@ def level(a, target=-18.0):
     """To one loudness: the loud half of it, so a line with long pauses isn't pushed up."""
     n = int(SR * .05); r = np.sqrt(np.convolve(a ** 2, np.ones(n) / n, "same") + 1e-12); v = r[r > r.max() * .1]
     return a * db(target) / np.sqrt(np.mean(v ** 2)) if len(v) else a
-def trim(a, lead=.02, tail=.12):
-    r = np.abs(a) > max(np.abs(a).max() * .02, 1e-4); i = np.flatnonzero(r)
+def trim(a, lead=.075, tail=.14):
+    r = np.abs(a) > max(np.abs(a).max() * .015, 1e-4); i = np.flatnonzero(r)
     a = a[max(0, i[0] - int(SR * lead)):i[-1] + int(SR * tail)].copy()
-    k = int(SR * .008); a[:k] *= np.linspace(0, 1, k); k = int(SR * .07); a[-k:] *= np.linspace(1, 0, k) ** 2
+    k = int(SR * .012); a[:k] *= np.linspace(0, 1, k); k = int(SR * .07); a[-k:] *= np.linspace(1, 0, k) ** 2
     return a
 def whisper(a, seed=1):
     """The same words with no voice in them: every slice's spectrum, its phase thrown away."""

@@ -4158,3 +4158,11 @@ are not drawn there. Not run in Unity here.
 - Checked in the viewer: a test thumb that makes exactly what's drawn; every lesson staged, the first fight and long stretches played; the layout audit. Not in Unity.
 - After a review (fifteen faults, all fixed): a man's wind-up waits while a lesson has the world stopped (the red line could run out and leave only SKIP); a thumb already down can make the swipe asked for, or the next step's flick; two swipes down however slow or far apart; a slow press on a man counts as the tap; TOUCH TO GO ON takes any touch; letting go between two steps doesn't leave him wound up, and there's a SKIP there too; subtitles, barks, banners and boss bars wait for the lesson; fight mode's reminders and HINTS ALWAYS show as before; crouching out of a run stops him instead of skidding.
 - Slow thumbs: with the world stopped, a tap or a two-thumb tap held over 0.2 s and a slow swipe count for what they look like (they were read as "start walking" and ignored without a word). Checked with a thumb already down, and with a slow one.
+
+## Every line is spoken
+- 421 lines, 21 voices, 35 moods: `Assets/Resources/Voice`, made by `tools/voice` (its README says how; run it again after changing a line). Voss was recast: deeper, hushed, a shadow an octave under him and a breath of whisper over him.
+- Heard through what they come from: phone, walkie-talkie, a memory, a wall, a loudhailer.
+- `Core/Voice.cs`: one speaker at a time, the score and the weather step back, pause / lessons / SKIP respected. Scenes hold their shot till a line is done (`LineHolds`); the ones cut to a clock were given room.
+- VOICES ON / OFF on the pause screen (saved): the spoken lines alone.
+- THE WHOLE STORY's quotes are spoken too.
+- Checked: every finished file read back by a transcriber against the script; every checkpoint played in the viewer with the real lengths, listing any line cut short. Not heard in Unity.

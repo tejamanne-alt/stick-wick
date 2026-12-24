@@ -110,8 +110,8 @@ def direct(e):
         if "Round the back" in l or "Other side" in l or "I've got the front" in l: m = "shout"
     say = l.replace("\"", "").replace("“", "").replace("”", "")
     for a, b in (("— V.", "Vee."), ("Mr. V...", "Mr. Vee..."), ("Mr. V.", "Mr. Vee."), ("V wants it", "Vee wants it"), ("who the hell is V?", "who the hell is Vee?"), ("Whoever V is", "Whoever Vee is"), ("what V wants", "what Vee wants"),
-                 ("Who is V?", "Who is Vee?"), ("signed... V.", "signed... Vee."), ("...V.", "Vee."), ("hear y—", "hear y-"), ("E. — always. Who is E...?", "E, always. Who is E?"), ("They'll come for E.", "They'll come for E."), ("four-one-seven", "four one seven"),
-                 ("WHO SENT YOU?", "Who sent you?"), ("ONE MAN!", "One man!"), ("Who ARE you", "Who are you"), ("PAPA!", "Papa!"), ("LOOK OUT!", "Look out!"), ("HIGHER!", "Higher!"), ("LEFT!", "left!"), ("YES!", "yes!"), ("went kssh", "went ksshh"), ("...pa? ...Papa?", "Pa? Papa?")):
+                 ("Who is V?", "Who is Vee?"), ("signed... V.", "signed... Vee."), ("...V.", "Vee."), ("Papa... I can't... hear y—", "Papa, I can't hear you."), ("E. — always. Who is E...?", "E, always. Who is E?"), ("They'll come for E.", "They'll come for E."), ("four-one-seven", "four one seven"),
+                 ("WHO SENT YOU?", "Who sent you?"), ("ONE MAN!", "One man!"), ("Who ARE you", "Who are you"), ("PAPA!", "Papa!"), ("LOOK OUT!", "Look out!"), ("HIGHER!", "Higher!"), ("LEFT!", "left!"), ("YES!", "yes!"), ("went kssh", "went ksshh"), ("...pa? ...Papa?", "Papa? Papa?")):
         say = say.replace(a, b)
     say = re.sub(r"^\.\.\.\s*", "", say).replace(" ...", " ").replace("  ", " ").strip()
     e.update(voice=v, mood=m, fx=fx, say=say if re.search(r"\w", say) else "")
