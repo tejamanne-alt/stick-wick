@@ -62,6 +62,7 @@ WATER_Z = -0.24
 BRIDGE_X0, BRIDGE_X1 = 71.5, 92.5
 VAN_X, VAN_Y, VAN_L = 128.2, 2.9, 5.4          # the van: centre on the ground, length (its back faces the park)
 VAN_BACK = VAN_X - VAN_L / 2
+VAN_IN = 1.45                                  # how deep the load space is, seen through the left door's window
 BARRIER_X = 134.6
 LAMPS = [(37.0, -1.75), (49.0, -1.75), (61.0, -1.75), (69.0, -1.75), (82.0, -1.6), (96.0, -1.75), (56.5, 4.7), (88.0, 9.6)]
 LAMP_H = 3.7
@@ -179,7 +180,8 @@ def mats():
     M["van_trim"] = D.flat("ParkVanTrim", 0.05, rough=0.6)
     M["tyre"] = D.flat("ParkTyre", 0.02, rough=0.9)
     M["chrome"] = D.flat("ParkChrome", 0.3, rough=0.2, metal=0.8)
-    M["van_inside"] = D.flat("ParkVanInside", 0.08, emit=0.25)
+    M["van_inside"] = D.flat("ParkVanInside", 0.12)
+    M["van_lining"] = D.flat("ParkVanLining", 0.3)
     M["car_a"] = D.flat("ParkCarDark", 0.05, rough=0.3, metal=0.4)
     M["car_b"] = D.flat("ParkCarMid", 0.18, rough=0.3, metal=0.4)
     M["sky"] = D.flat("ParkNightSky", 0.02, emit=0.06)
@@ -1826,6 +1828,14 @@ def build_van(coll, M):
     tmp.bm.free()
     for p in me.polygons:
         p.material_index = g._mi(M["van"])
+    # its back is open (the doors close it): Maya is seen inside through the left one's window
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    back = [f for f in bm.faces if all(v.co.x < x0 + 1e-3 for v in f.verts)]
+    assert back, "the van's back face"
+    bmesh.ops.delete(bm, geom=back, context="FACES")
+    bm.to_mesh(me)
+    bm.free()
     g.bm.from_mesh(me)
     bpy.data.meshes.remove(me)
     # the cab's windscreen and side windows, the bulkhead; the load area's dark inside (seen when the doors open)
@@ -1838,9 +1848,17 @@ def build_van(coll, M):
         g.box((x1 - 1.55, y + s * (w / 2 + 0.25), 1.6), (0.06, 0.28, 0.2), M["van_trim"])               # mirrors
         g.box((x1 - 1.5, y + s * (w / 2 + 0.12), 1.6), (0.04, 0.2, 0.04), M["van_trim"])
         g.box(((x0 + x1) / 2, y + s * (w / 2 + 0.01), 0.55), (x1 - x0 - 0.2, 0.02, 0.12), M["van_trim"])   # the rubbing strip
-    g.box((x0 + 0.1, y, 1.4), (0.1, w - 0.16, 1.85), M["van_inside"])                                    # behind the doors
-    g.box((x1 - 1.9, y, 1.4), (0.06, w - 0.1, 1.85), M["van_inside"])
-    g.box((x0 + 0.4, y, 0.48), (0.6, w - 0.2, 0.04), M["van_inside"])
+    # the load space, a lined box open to the back, its torch lit (VanInside)
+    xb = x0 + VAN_IN
+    g.box((xb + 0.02, y, 1.36), (0.04, w - 0.08, 1.8), M["van_lining"])                                  # the bulkhead
+    g.box(((x0 + xb) / 2, y, 0.5), (VAN_IN, w - 0.08, 0.04), M["van_lining"])
+    g.box(((x0 + xb) / 2, y, 2.25), (VAN_IN, w - 0.08, 0.04), M["van_lining"])
+    for s in (-1, 1):
+        g.box(((x0 + xb) / 2, y + s * (w / 2 - 0.05), 1.36), (VAN_IN, 0.04, 1.8), M["van_lining"])
+        for k in range(3):                                                                                # its ribs
+            g.box((x0 + 0.25 + k * 0.42, y + s * (w / 2 - 0.085), 1.36), (0.05, 0.03, 1.72), M["van_inside"])
+    for zz in (0.95, 1.45, 1.95):
+        g.box((xb - 0.012, y, zz), (0.02, w - 0.14, 0.05), M["van_inside"])
     # the front: grille, bumper, headlights (off), number plate
     g.box((x1 + 0.02, y, 0.8), (0.04, 1.3, 0.35), M["van_trim"])
     for k in range(4):
@@ -1884,7 +1902,8 @@ def build_van(coll, M):
 
 def build_van_door(coll, M, side):
     """A back door of the van: L (to the left seen from behind, +y) or R. Hinged at its outer edge:
-    the origin is on the hinge line, at the ground. A small window in its upper half."""
+    the origin is on the hinge line, at the ground. A small window in its upper half: the left one's is open (its glass is the
+    game's), Maya behind it."""
     name = "VanDoorL" if side > 0 else "VanDoorR"
     g = S.Group(name)
     x = VAN_BACK - 0.03
@@ -1900,7 +1919,8 @@ def build_van_door(coll, M, side):
     for (a, b) in ((min(y0, y1), wy0), (wy1, max(y0, y1))):
         if b - a > 0.005:
             g.box((x, (a + b) / 2, (wz0 + wz1) / 2), (0.05, b - a, wz1 - wz0), M["van"])
-    g.box((x + 0.01, (wy0 + wy1) / 2, (wz0 + wz1) / 2), (0.02, wy1 - wy0, wz1 - wz0), M["glass"])
+    if side < 0:
+        g.box((x + 0.01, (wy0 + wy1) / 2, (wz0 + wz1) / 2), (0.02, wy1 - wy0, wz1 - wz0), M["glass"])
     for (a, b, c, d) in (((wy0 + wy1) / 2, wz0, wy1 - wy0 + 0.04, 0.025), ((wy0 + wy1) / 2, wz1, wy1 - wy0 + 0.04, 0.025)):
         g.box((x - 0.03, a, b), (0.01, c, d), M["van_trim"])
     for yy in (wy0, wy1):
@@ -2238,7 +2258,7 @@ def lights():
         t = (k + 0.5) / 6
         add_light("POINT", "SolarLight", (8.6 + t * 8.6 + 0.5, 2.0 + t * 5.8 + 0.4 * math.sin(t * 3.0) + 0.45, 0.4), 1.2, size=0.05)
     add_light("POINT", "BarrierBox", (BARRIER_X - 1.6, SIGHT_Y + 3.3, 1.0), 12, size=0.2)
-    add_light("POINT", "VanInside", (VAN_BACK + 0.9, VAN_Y, 1.1), 2.5, size=0.2)
+    add_light("POINT", "VanInside", (VAN_BACK + 0.75, VAN_Y - 0.35, 1.9), 9.0, size=0.15)
     for x in (20.0, 65.0, 115.0):
         add_light("AREA", "Fill", (x, -16.0, 7.0), 900, size=50.0, rot=(math.radians(74), 0, 0))
     add_light("AREA", "BackFill", (60.0, -20.0, 24.0), 1600, size=140.0, rot=(math.radians(60), 0, 0))
@@ -2287,6 +2307,16 @@ def export(objs):
                              axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE", use_mesh_modifiers=True,
                              path_mode="STRIP", embed_textures=False)
     print("exported ParkSet.fbx")
+
+
+def export_all(parts, coll):
+    marks = []
+    for n, p in (("Mark_X", (10, 0, 0)), ("Mark_Y", (0, 10, 0)), ("Mark_Z", (0, 0, 10))):
+        e = bpy.data.objects.new(n, None)
+        e.location = p
+        coll.objects.link(e)
+        marks.append(e)
+    export(parts + marks)
 
 
 def main():
@@ -2341,6 +2371,7 @@ def main():
             ("Y7  the garden (gameplay)", S.shot_camera("P2", (17.0, 2.0, -12.0), (17.0, 1.3, 1.0), 42), None),
             ("4.2  the swings, Maya's play area", S.shot_camera("P3", (23.6, 1.3, -2.4), (27.4, 1.0, 3.2), 50), None),
             ("4.7  long lens: down the park to the van's window", S.shot_camera("P4", (SWING_X + 2.6, 1.45, SWING_Y), (VAN_BACK, 1.75, VAN_Y), 3.2), None),
+            ("the van's window, close", S.shot_camera("P15", (VAN_BACK - 2.26, 1.88, VAN_Y - 0.4), (VAN_BACK - 0.06, 1.78, VAN_Y + 0.5), 30), None),
             ("4.7  wide: the park, the van, Kessel Hill", S.shot_camera("P5", (SWING_X + 1.0, 1.6, SWING_Y), (150.0, 9.0, 12.0), 20), None),
             ("Y8  the playground (gameplay)", S.shot_camera("P6", (50.0, 2.0, -12.0), (50.0, 1.3, 1.0), 42), None),
             ("4.5  the tall slide, the gap under it", S.shot_camera("P7", (SLIDE_X - 1.2, 0.6, SLIDE_Y - 2.4), (SLIDE_X + 0.1, 0.7, SLIDE_Y), 56), None),
@@ -2371,6 +2402,14 @@ def main():
         return
     for o in parts:
         S.unwrap(o)
+    just = next((a[7:].split(",") for a in args if a.startswith("--bake=")), None)
+    if just:
+        # only these are baked again (the rest of the set unchanged: compare the FBX before and after)
+        for o in parts:
+            if o.name in just:
+                S.bake(o, 2048 if o.name == "Van" else 512, 16)
+        export_all(parts, coll)
+        return
     S.bake(house, 4096, 20)
     S.bake(garden, 4096, 20)
     S.bake(garden_g, 2048, 16)
@@ -2392,13 +2431,7 @@ def main():
     lightning_lights()
     S.bake(hill, 1024, 8, "_Lightning")
     S.bake(sky, 1024, 6, "_Lightning")
-    marks = []
-    for n, p in (("Mark_X", (10, 0, 0)), ("Mark_Y", (0, 10, 0)), ("Mark_Z", (0, 0, 10))):
-        e = bpy.data.objects.new(n, None)
-        e.location = p
-        coll.objects.link(e)
-        marks.append(e)
-    export(parts + marks)
+    export_all(parts, coll)
 
 
 if __name__ == "__main__":

@@ -4133,3 +4133,7 @@ are not drawn there. Not run in Unity here.
 - A dead man's weapon falls from his hand and lies flat. It used to stay up in his fist as well as dropping.
 - Lesson THROW A BOTTLE, the MOVES card and the banners say tap.
 - Checked in the viewer over 20 checkpoints, not in Unity. The finger itself is screen drawing, which the viewer doesn't show.
+
+## Maya in the van
+- The figure at the van's window was flat black discs on a lit panel, the van being solid. The van now has a real load space (`build_park_set.py`: back open, lined and lit, the left door's window an opening) and Maya herself stands in it: the same white figure with dark eyes as everywhere, a hand on the glass, her walkie at her mouth, riding with the van up the hill road.
+- Only Van and VanDoorL changed in the set (compared mesh by mesh); `--bake=Van,VanDoorL,VanDoorR` bakes just those. SceneVersion 69.

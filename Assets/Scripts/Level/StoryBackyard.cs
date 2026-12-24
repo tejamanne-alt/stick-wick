@@ -256,8 +256,7 @@ namespace ProjectInk
                 yield return WalkieLine("In a van. It smells like petrol. I can see the swings through the little window...", 3.8f, closeOn);
                 yield return WalkieLine("...and I can see you!", 2.0f, closeOn);
                 // ------------------------------------------------ 4.7 he looks up. The reverse, down the whole dark park, on a long lens: the van, her face
-                if (vanMaya != null) vanMaya.gameObject.SetActive(true);
-                if (vanWindow != null) vanWindow.gameObject.SetActive(true);
+                ShowVanMaya(true);
                 Sound.Play(Sfx.Heartbeat, 0.8f);
                 var vw = VanWindow();
                 yield return Move(2.6f, u => ParkLongLens(vw, u), null);
@@ -272,7 +271,7 @@ namespace ProjectInk
                 Sound.Play(Sfx.CarRev, 0.7f, new Vector3(ParkPlan.VanX, 1f, ParkPlan.VanZ));
                 yield return Hold(1.4f, () => Cine(ParkLongLens(vw, 1f)));
                 HoldWalkie(false);
-                if (vanMaya != null) vanMaya.gameObject.SetActive(false);
+                ShowVanMaya(false);
             }
             if (from <= 2)
             {

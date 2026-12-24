@@ -9,7 +9,7 @@ namespace ProjectInk
     /// chase, her hand on the glass, the static), then the Handler and the hill.</summary>
     public partial class StoryIntro
     {
-        Transform van, vanWindow, vanLights, heldWalkie;
+        Transform van, vanWalkie, vanLights, heldWalkie;
         Enemy vanMaya;
         int storyStill = -1;
         float storyStillAt;
@@ -33,62 +33,50 @@ namespace ProjectInk
             return m;
         }
 
+        /// <summary>From the window's middle: where she stands in the van, and her palm on the glass.</summary>
+        static readonly Vector3 VanMayaFeet = new Vector3(0.29f, -0.69f, -0.02f), VanMayaPalm = new Vector3(0.05f, -0.02f, 0.23f);
+
+        /// <summary>An offset in the van's own frame as it turns up the hill road.</summary>
+        Vector3 VanPt(Vector3 d) => van != null ? van.rotation * Quaternion.Inverse(vanRest) * d : d;
+        Quaternion vanRest = Quaternion.identity;
+
+        void ShowVanMaya(bool on)
+        {
+            if (vanMaya != null)
+            {
+                vanMaya.gameObject.SetActive(on);
+                vanMaya.Lids = 1f;                                                   // wide-eyed: no blink in the moment she's seen
+                var rig = on ? PuppetRig.On(vanMaya.body) : null;
+                if (rig != null) rig.L.weight = rig.R.weight = 1f;                   // her hands there from the first frame
+            }
+            if (vanWalkie != null) vanWalkie.gameObject.SetActive(on);
+        }
+
         void ParkCast()
         {
             van = Find("Van");
             if (van == null) van = Find("VanBody");
-            // a pale window at the back of the van (a torch inside), and her small shape against it
+            if (van != null) vanRest = van.rotation;
+            // Maya herself at the van's back window, a torch lit behind her (the set's load space is a real one, open to the
+            // left door's window: build_park_set.py). She stands on a box in there, one hand flat on the glass, her walkie in
+            // the other. (She was once a flat black cut-out on a lit panel, the van being solid: not her at all. Her ribbon
+            // isn't on her here: he found it by the swings.)
             var vw = VanWindow();
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
-            q.name = "VanWindowGlow";
-            q.transform.position = vw + Vector3.left * 0.03f;
-            q.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-            q.transform.localScale = new Vector3(0.7f, 0.42f, 1f);
-            q.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.82f, 0.82f, 0.8f) };
-            if (van != null) q.transform.SetParent(van, true);
-            vanWindow = q.transform;
-            vanWindow.gameObject.SetActive(false);
-            vanMaya = SpawnMaya(vw + new Vector3(0.12f, -0.62f, 0f), -1);
+            vanMaya = SpawnMaya(vw + VanMayaFeet, -1);
             if (vanMaya != null)
             {
                 if (van != null) vanMaya.transform.SetParent(van, true);
-                // the set is baked opaque (the door's glass too), so she can't be seen through it: her shape is
-                // drawn on the lit window instead, dark against it (her head, her pigtails, her shoulders; her hand
-                // on the glass), just in front of the glow. It is hers: it shows and goes with her.
-                var ink = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.05f, 0.05f, 0.06f) };
-                var shape = new GameObject("VanMayaShape").transform;
-                shape.position = vw + Vector3.left * 0.04f;
-                void Disc(Vector2 yz, Vector2 size)
+                var rig = PuppetRig.On(vanMaya.body);
+                if (rig != null)
                 {
-                    var d = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    Destroy(d.GetComponent<Collider>());
-                    d.transform.SetParent(shape, false);
-                    d.transform.localPosition = new Vector3(0f, yz.x, yz.y);
-                    d.transform.localScale = new Vector3(0.006f, size.x, size.y);
-                    d.GetComponent<Renderer>().sharedMaterial = ink;
+                    float s = vanMaya.transform.localScale.y;
+                    vanWalkie = MakeWalkie("VanMayaWalkie");
+                    WalkieInHand(vanWalkie, vanMaya.body, rig.R.hand, s, true);
+                    rig.R.To(() => WalkieTalkHand(MouthOf(vanMaya.body, rig.Forward, s), rig.Forward) + VanPt(new Vector3(0f, -0.11f, -0.05f)), () => ElbowOut(rig, rig.R, 0.5f), 50f);
+                    rig.L.To(() => VanWindow() + VanPt(VanMayaPalm + new Vector3(0f, 0.012f * Mathf.Sin(Time.time * 1.7f), 0f)), () => ElbowOut(rig, rig.L, 0.7f), 50f);
                 }
-                Disc(new Vector2(0.01f, -0.04f), new Vector2(0.2f, 0.19f));                // her head
-                Disc(new Vector2(0.07f, -0.17f), new Vector2(0.1f, 0.08f));                // the pigtails
-                Disc(new Vector2(0.07f, 0.09f), new Vector2(0.1f, 0.08f));
-                Disc(new Vector2(-0.16f, -0.04f), new Vector2(0.1f, 0.36f));               // the shoulders (inside the glow: it ends 0.21 down)
-                Disc(new Vector2(0.04f, 0.2f), new Vector2(0.07f, 0.06f));                 // her hand on the glass
-                // her walkie up by her face, in the same ink: the real model, its front to the glass and pressed flat
-                // like the discs, so its outline (the antenna, its ball tip, the knobs) reads against the glow
-                var vwk = MakeWalkie("VanMayaWalkie");
-                foreach (var r in vwk.GetComponentsInChildren<Renderer>(true))
-                {
-                    var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
-                    for (int i = 0; i < mats.Length; i++) mats[i] = ink;
-                    r.sharedMaterials = mats;
-                }
-                vwk.SetParent(shape, false);
-                vwk.localPosition = new Vector3(0f, -0.06f, 0.085f);
-                vwk.localRotation = Quaternion.Euler(0f, 90f, 0f);                     // its front (-z) out of the window (-x)
-                vwk.localScale = new Vector3(1f, 1f, 0.15f);
-                shape.SetParent(vanMaya.transform, true);
-                vanMaya.gameObject.SetActive(false);
             }
+            ShowVanMaya(false);
             // the van's lights: the two tail lamps at its back corners (z +-0.94 from its middle, 1 m up),
             // not either side of the window, which is in the left door (one of them hung in the air off the van)
             var lights = new GameObject("VanLights").transform;
@@ -308,8 +296,7 @@ namespace ProjectInk
             hero.CinePuppet();
             barsPx = 92f;
             Sound.Tension(false);
-            if (vanMaya != null) vanMaya.gameObject.SetActive(true);
-            if (vanWindow != null) vanWindow.gameObject.SetActive(true);
+            ShowVanMaya(true);
             Sound.Play(Sfx.CarRev, 1f, van != null ? van.position : new Vector3(ParkPlan.VanX, 1f, ParkPlan.VanZ));
             var v0 = van != null ? van.position : new Vector3(ParkPlan.VanX, 0f, ParkPlan.VanZ);
             var r0 = van != null ? van.rotation : Quaternion.identity;
@@ -362,7 +349,7 @@ namespace ProjectInk
             yield return HoldFor(2.6f, () => { drive(); Cine(new CineCam.Shot(HeroHead() + new Vector3(-1.2f, 0.4f, -2.2f), VanWindow(), 22f)); });
             Sound.MusicStop(0.5f);
             if (van != null) van.gameObject.SetActive(false);
-            if (vanMaya != null) vanMaya.gameObject.SetActive(false);
+            ShowVanMaya(false);
             yield return Hold(2.4f, () => Cine(new CineCam.Shot(HeroHead() + new Vector3(1.0f, -0.1f, -1.2f), HeroHead(), 30f)));
             WalkieUp(false, 1.5f);                                  // the dead walkie let down to his side
             Say("YOU", "...Maya.", 2.0f);
