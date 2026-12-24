@@ -4102,3 +4102,11 @@ are not drawn there. Not run in Unity here.
 - **Shields:** the door-man's iron now drops however he goes down (it stood over anyone killed by a low kick, a finish, a throw or a scene), tips over like a door, clangs and lies flat, on stairs and upper floors too (`Enemy.WatchShield`, `ShieldFall`). Dropped knives, crowbars and pistols land on their side.
 - **Park:** a man whose last health went through his own guard fought on as an untouchable ghost; a guarded blow no longer kills, and anyone at 0 health falls. A hit taken while a scene holds the hero no longer slides him away in a frozen pose: enemies hold off, and their blows don't land. Maya's question waits until nobody is left, and GO hides during it.
 - Checked in the off-engine simulator (shield: every way down, house, park, fortress floor and steps). Not run in Unity.
+
+## Silas, the swipes, the hotel and the front walls
+
+- **Silas** no longer rides up and down in the kitchen chair: the sitting clip's middle key was 8 cm lower than its ends. `SeatHold` keeps the hips on the seat and the feet on the floor; he only breathes, strains and slumps. His apron (and every man's kit: masks, bands) was fixed to the old body's front; it is on his front now and lies over his lap (`FrontOf`, `ApronSkirt`).
+- **Prompts wait:** BEHIND YOU ran on by itself after 1.6 s; it waits for the swipe now, Silas coming in with the scalpel in near-frozen time. So do the swing, the thunder, the walk-out, the wrist catch, the aim and END IT, and only a press made after a prompt appeared counts. Fight challenges where being late costs something stay timed.
+- **The street:** the Hotel Arcadia's upper windows were built with width and height swapped and hung across the side street, so he ran through them. Fixed in the set script (also the houses across the road, and a tower in the side street), StreetC and StreetCity re-baked. He runs on up the street until the picture goes.
+- **Cut-away front walls** go at their real inner face, and decide after the camera has moved: no wall-filled frame on a glide out (Maya's room) and no one-frame flash on a cut. The chapter 1 shot on the floor after the trip stays outside.
+- Checked in the off-engine simulator, all chapters. Not run in Unity.
