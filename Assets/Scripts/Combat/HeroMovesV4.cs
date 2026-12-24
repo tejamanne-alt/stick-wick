@@ -636,6 +636,7 @@ namespace ProjectInk
             var e = body.Current;
             if (e == null) { EndTraverse(); return; }
             UpdateFallRoll();
+            UpdateRoll();
             // the vault: slide into place for the hands to land on the lid
             if (traverse == "vault" && stateTime < 0.12f)
             {
@@ -688,6 +689,7 @@ namespace ProjectInk
             EnterIdle();
             farMove = move;
             FarTraverseEnd(ended);
+            if (ended == FallRoll) RollEnd();
         }
     }
 }

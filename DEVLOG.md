@@ -4118,3 +4118,9 @@ are not drawn there. Not run in Unity here.
 - A guided walk ends on "blocked" only when he pushes the way it goes: a second of holding the wrong side used to finish it where it began.
 - A throw or clinch blow can't take a boss's last breath before his ending (Silas could die in one, and the chapter stopped there).
 - Maya's question is dropped if he has already run on into the next fight. Door-men keep their iron while climbing. The run hint stays clear of a line of dialogue.
+
+## The roll: one stroke, down then sideways
+- `GestureInput.Corner` reads a finger's whole path: a quick corner (under 0.6 s) is `RollLeft` / `RollRight`, before any throw, cut, dodge or crouch. Rounded, small and slanted ones count; straight swipes, diagonals and the crouch-and-creep don't (17 strokes tried bare-handed and with the katana).
+- `HeroRoll`: past the men to the first clear spot, up facing them, weapon kept; safe in the middle only; ROLLED CLEAR slow moment; two, then a rest; bosses follow with a slower blow.
+- Lesson ROLL OUT with a cornered guide, the MOVES card, a hint when surrounded. Training progress carried over (`training_mask_v8`).
+- Checked in the viewer, not in Unity. The feel of the stroke needs a real thumb.

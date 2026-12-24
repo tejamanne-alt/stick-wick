@@ -112,7 +112,9 @@ namespace ProjectInk
         float stepAt, frozenAt = -9f, tWrongAt = -9f, stepDoneAt = -9f, seqDoneAt = -1f, turnAt = -9f, watchK;
         Vector2 okFrom, okTo; float tOkAt = -9f; bool okSwipe;
 
-        const string PrefMask = "training_mask_v7", PrefMask2 = "training_mask_v7b", PrefSeen = "training_seen";
+        const string PrefMask = "training_mask_v8", PrefMask2 = "training_mask_v8b", PrefSeen = "training_seen";
+        /// <summary>Before ROLL OUT.</summary>
+        const string PrefMaskV7 = "training_mask_v7", PrefMaskV7b = "training_mask_v7b";
         /// <summary>The v6 slots (before SUPERMAN PUNCH went in after FLYING KNEE): read once, every later lesson one on.</summary>
         const string PrefMaskV6 = "training_mask_v6", PrefMaskV6b = "training_mask_v6b";
 
@@ -151,15 +153,17 @@ namespace ProjectInk
             int mask = PlayerPrefs.GetInt(PrefMask, 0);
             int mask2 = PlayerPrefs.GetInt(PrefMask2, 0);
             for (int i = 0; i < lessons.Length && i < 62; i++) learned[i] = i < 31 ? (mask & (1 << i)) != 0 : (mask2 & (1 << (i - 31))) != 0;
-            if (!PlayerPrefs.HasKey(PrefMask) && PlayerPrefs.HasKey(PrefMaskV6))
+            if (!PlayerPrefs.HasKey(PrefMask) && (PlayerPrefs.HasKey(PrefMaskV7) || PlayerPrefs.HasKey(PrefMaskV6)))
             {
-                // progress saved before SUPERMAN PUNCH: the lessons after it are one further on now
-                int o1 = PlayerPrefs.GetInt(PrefMaskV6, 0), o2 = PlayerPrefs.GetInt(PrefMaskV6b, 0);
-                int at = Array.FindIndex(lessons, x => x.title == "SUPERMAN PUNCH");
+                // progress saved before a lesson was put in among the others: those after it are one further on now
+                bool v7 = PlayerPrefs.HasKey(PrefMaskV7);
+                int o1 = PlayerPrefs.GetInt(v7 ? PrefMaskV7 : PrefMaskV6, 0), o2 = PlayerPrefs.GetInt(v7 ? PrefMaskV7b : PrefMaskV6b, 0);
+                int punch = v7 ? -1 : Array.FindIndex(lessons, x => x.title == "SUPERMAN PUNCH"), roll = Array.FindIndex(lessons, x => x.title == "ROLL OUT");
                 for (int i = 0; i < 62; i++)
                 {
                     bool was = i < 31 ? (o1 & (1 << i)) != 0 : (o2 & (1 << (i - 31))) != 0;
-                    int ni = at >= 0 && i >= at ? i + 1 : i;
+                    int ni = punch >= 0 && i >= punch ? i + 1 : i;
+                    if (roll >= 0 && ni >= roll) ni++;
                     if (was && ni < learned.Length) MarkLearned(ni);
                 }
             }
@@ -436,6 +440,11 @@ namespace ProjectInk
                     stage = () => { HeroAt(-2f); Mark(0, 3.8f, true, false); chargeAt = Time.time + 1.2f; }, restage = true,
                     demo = () => DemoSidestep(),
                     match = (k, a, l, low) => k == 'd' && a == "sidestep" },
+                new Lesson { title = "ROLL OUT", reps = 2,
+                    steps = new[] { S(Gest.Roll, "ONE STROKE: DOWN, THEN SIDEWAYS") },
+                    cast = new[] { 0, 1 }, stage = () => { HeroAt(0f); Mark(0, 1.0f, true, false); Mark(1, -1.0f, true, false); }, restage = true,
+                    demo = () => DemoRoll(),
+                    match = (k, a, l, low) => k == 't' && a == "roll" },
                 // CROSSFIRE: two men on you, both thumbs at once, one each side; each high (his head) or low
                 new Lesson { title = "CROSSFIRE: THE CROSSING",
                     steps = new[] { Thumbs(S(Gest.TapHigh, "BOTH THUMBS AT ONCE, BOTH HIGH"), Pad.High, Pad.High) },
@@ -779,6 +788,27 @@ namespace ProjectInk
             yield return WaitU(1.0f);
         }
 
+        /// <summary>The roll: down, round the corner and away, never lifted (well inside GestureInput.CornerSeconds).</summary>
+        IEnumerator DemoRoll()
+        {
+            Vector2 a = From(0), b = To(0), k = new Vector2(a.x, b.y);
+            demoStep = 0;
+            Hint(a, b);
+            yield return Glide(0, a);
+            yield return WaitU(0.35f);
+            fTrail[0].Clear();
+            SetF(0, a, true);
+            fTrail[0].Add(a);
+            yield return null;
+            for (float t = 0f; t < 1f; t += UDt / 0.15f) { SetF(0, Vector2.Lerp(a, k, t), true); fTrail[0].Add(fPos[0]); yield return null; }
+            for (float t = 0f; t < 1f; t += UDt / 0.17f) { SetF(0, Vector2.Lerp(k, b, t), true); fTrail[0].Add(fPos[0]); yield return null; }
+            SetF(0, b, true);
+            yield return null;
+            Lift(0);
+            HintOff();
+            yield return WaitU(1.5f);
+        }
+
         IEnumerator DemoSidestep()
         {
             var b = Man(0);
@@ -935,6 +965,7 @@ namespace ProjectInk
                 case Gest.SlideAcross: return c == Command.RunAcross;
                 case Gest.SlideDown: return c == Command.RunDown;
                 case Gest.SwipeDown: return c == Command.ThrowWeapon || c == Command.DropDown;
+                case Gest.Roll: return c == Command.RollLeft || c == Command.RollRight;        // (either way out)
                 default: return WeaponMatches(st, c, side);
             }
         }
@@ -1457,6 +1488,9 @@ namespace ProjectInk
                     Fill(new Rect(rx - 2, r.y + r.height * 0.3f, 4, r.height * 0.45f), new Color(0.9f, 0.3f, 0.3f, 0.7f * a));
                     HoldMark(new Vector2(rx, r.y + r.height * 0.42f), a, red); break;
                 case Gest.SwipeDown: Arrow(new Vector2(rx, r.y + m8), new Vector2(rx, r.yMax - m8), 3f, ink); break;
+                case Gest.Roll:
+                    Line(new Vector2(X(0.62f), r.y + m8), new Vector2(X(0.62f), r.yMax - m10), 3f, ink);
+                    Arrow(new Vector2(X(0.62f), r.yMax - m10), new Vector2(X(0.93f), r.yMax - m10), 3f, ink); break;
                 case Gest.SlideUp: case Gest.SlideAcross: case Gest.SlideDown:
                     {
                         // the held thumb, and the way it slides without lifting
@@ -1830,6 +1864,9 @@ namespace ProjectInk
                 case Gest.CrouchHold:
                     SwipeGuide(p0, p1, a, true);
                     break;
+                case Gest.Roll:
+                    SwipeGuide(p0, p1, a, false, TrainingLayout.CornerOf(p0, p1));
+                    break;
                 case Gest.SlideUp: case Gest.SlideAcross: case Gest.SlideDown:
                     // from under the held finger: a short track its way, the held thumb marked at its start
                     HoldGuide(p0, p0, 0.45f * a, "", 0f);
@@ -1864,20 +1901,41 @@ namespace ProjectInk
         /// <summary>A swipe, big: a wide track from where the thumb goes down to where it lifts, a large arrowhead,
         /// a glowing comet sweeping along it again and again with a long tail, chevrons marching inside, and a
         /// ring calling the thumb to the start. (With `holdEnd`: a filling ring at the end: keep holding.)</summary>
-        void SwipeGuide(Vector2 a, Vector2 b, float alpha, bool holdEnd)
+        /// <summary>`via`: a corner on the way (the roll's stroke).</summary>
+        void SwipeGuide(Vector2 a, Vector2 b, float alpha, bool holdEnd, Vector2? via = null)
         {
             var o = GUI.color;
             float now = Time.unscaledTime;
-            var d = b - a;
-            float len = d.magnitude;
+            // along it: two legs if it has a corner (l0 the first one's length)
+            var kc = via ?? a;
+            float l0 = (kc - a).magnitude;
+            var d = b - kc;
+            float len = l0 + d.magnitude;
             if (len < 10f) return;
-            var u = d / len;
+            var u = d.normalized;
+            Vector2 At(float f) { float q = Mathf.Clamp01(f) * len; return q < l0 ? Vector2.Lerp(a, kc, q / l0) : kc + u * (q - l0); }
+            Vector2 Way(float f) => Mathf.Clamp01(f) * len < l0 ? (kc - a) / l0 : u;
             var n = new Vector2(-u.y, u.x);
             float T = H * 0.1f / scale;                         // the track's width
             // the track: a soft band, edged
+            if (l0 > 1f)
+            {
+                var w = (kc - a) / l0;
+                float inner = Mathf.Sign(w.x * u.y - w.y * u.x);                 // the side the corner turns to: its edges meet there
+                var wn = new Vector2(-w.y, w.x);
+                Line(a, kc, T, new Color(1f, 1f, 1f, 0.1f * alpha));
+                Line(a + wn * inner * T * 0.5f, kc + wn * inner * T * 0.5f - w * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
+                Line(a - wn * inner * T * 0.5f, kc - wn * inner * T * 0.5f + w * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
+                Line(kc + u * T * 0.5f, b, T, new Color(1f, 1f, 1f, 0.1f * alpha));
+                Line(kc + n * -inner * T * 0.5f - u * T * 0.5f, b + n * -inner * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
+                Line(kc + n * inner * T * 0.5f + u * T * 0.5f, b + n * inner * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
+            }
+            else
+            {
             Line(a, b, T, new Color(1f, 1f, 1f, 0.1f * alpha));
             Line(a + n * T * 0.5f, b + n * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
             Line(a - n * T * 0.5f, b - n * T * 0.5f, 2f, new Color(1f, 1f, 1f, 0.35f * alpha));
+            }
             GUI.color = new Color(1f, 1f, 1f, 0.1f * alpha);
             GUI.DrawTexture(new Rect(a.x - T * 0.5f, a.y - T * 0.5f, T, T), disc);
             GUI.color = o;
@@ -1889,21 +1947,21 @@ namespace ProjectInk
             for (int k = 0; k < cn; k++)
             {
                 float f = (k + ph) / cn;
-                var c = a + d * f;
+                var c = At(f);
                 float bump = Mathf.Sin(f * Mathf.PI);
                 float sz = T * 0.28f;
-                Chevron(c, u, sz, sz, 4f, new Color(1f, 1f, 1f, alpha * 0.45f * bump));
+                Chevron(c, Way(f), sz, sz, 4f, new Color(1f, 1f, 1f, alpha * 0.45f * bump));
             }
             // the comet: down at the start, sweeping to the end, a long fading tail
             float cyc = Mathf.Repeat(now, 1.25f) / 1.25f;
             float k0 = Mathf.Clamp01((cyc - 0.12f) / 0.55f);
             float head = 1f - (1f - k0) * (1f - k0);
             float vis = cyc < 0.12f ? cyc / 0.12f : cyc > 0.85f ? 1f - (cyc - 0.85f) / 0.15f : 1f;
-            var hp = a + d * head;
+            var hp = At(head);
             for (int k = 14; k >= 1; k--)
             {
                 float back = k / 14f;
-                var q = a + d * Mathf.Max(0f, head - back * 0.45f);
+                var q = At(head - back * 0.45f);
                 float r = T * (0.42f - 0.3f * back);
                 GUI.color = new Color(1f, 1f, 1f, alpha * vis * 0.35f * (1f - back));
                 GUI.DrawTexture(new Rect(q.x - r, q.y - r, r * 2f, r * 2f), disc);

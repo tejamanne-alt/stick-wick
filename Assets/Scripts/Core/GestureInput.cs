@@ -22,7 +22,8 @@ namespace ProjectInk
         IaiCancel,            // katana: the held press let go without a drag
         JumpLeft, JumpRight,  // a swipe up and to the side: a jump that way
         Crossfire,            // two thumbs at once, one each side of him: CROSSFIRE (PairLeftLow / PairRightLow say which)
-        RunUp, RunAcross, RunDown   // the running finger slid, still held: up / across / down (the running attacks)
+        RunUp, RunAcross, RunDown,  // the running finger slid, still held: up / across / down (the running attacks)
+        RollLeft, RollRight         // one quick stroke, down and then to the side: the roll
     }
 
     public enum ControlScheme { Classic, TwoThumb }
@@ -520,6 +521,7 @@ namespace ProjectInk
                 }
             touchStart[id] = pos;
             touchTime[id] = now;
+            stroke[id] = new List<Vector2> { pos };
             // a tap, and straight away a press on the same half: if it's held (a moment, not a quick tap: quick
             // taps are a punch string), it's a RUN that way
             int half = pos.x < Screen.width * 0.5f ? -1 : 1;
@@ -562,8 +564,38 @@ namespace ProjectInk
             return c.z > 0f && Vector2.Distance(screen, c) < Screen.height * 0.09f;
         }
 
+        // ---------------------------------------------------------------- the roll's stroke
+        /// <summary>Each finger's own path since it went down (pixels).</summary>
+        readonly Dictionary<int, List<Vector2>> stroke = new Dictionary<int, List<Vector2>>();
+        const float CornerSeconds = 0.6f, CornerLeg = 0.05f, CornerBulge = 0.2f;
+
+        /// <summary>The stroke that ends here was one quick corner, down and then to the side: -1 left, 1 right (0: it wasn't).
+        /// Rounded by a thumb it still counts; a slow one is the crouch and its creep, a slant is a cut, a straight one a swipe.</summary>
+        int Corner(int id, Vector2 end)
+        {
+            if (HeroHolding || !stroke.TryGetValue(id, out var p) || p.Count < 2 || !touchTime.TryGetValue(id, out var t0)) return 0;
+            if (UnityEngine.Time.unscaledTime - t0 > CornerSeconds) return 0;
+            var a = p[0];
+            var d = end - a;
+            float L = d.magnitude, leg = Screen.height * CornerLeg;
+            if (L < leg) return 0;
+            // the corner: the point furthest off the straight line from start to end
+            var n = new Vector2(-d.y, d.x) / L;
+            float far = 0f;
+            var k = a;
+            foreach (var q in p) { float off = Mathf.Abs(Vector2.Dot(q - a, n)); if (off > far) { far = off; k = q; } }
+            if (far < L * CornerBulge) return 0;
+            Vector2 down = k - a, side = end - k;
+            if (down.magnitude < leg || side.magnitude < leg) return 0;
+            if (Vector2.Angle(down, Vector2.down) > 38f) return 0;
+            float rise = Mathf.Atan2(side.y, Mathf.Abs(side.x)) * Mathf.Rad2Deg;             // (a thumb's sweep to the side often climbs)
+            if (rise < -36f || rise > 48f) return 0;
+            return side.x < 0f ? -1 : 1;
+        }
+
         void TouchMoved(int id, Vector2 pos)
         {
+            if (stroke.TryGetValue(id, out var sp) && sp.Count < 160 && (pos - sp[sp.Count - 1]).sqrMagnitude > 9f) sp.Add(pos);
             if (id == liveId && LivePath.Count < 80 && (LivePath.Count == 0 || (pos - LivePath[LivePath.Count - 1]).sqrMagnitude > 9f)) LivePath.Add(pos);
             if (id == crouchId) { crouchNow = pos; return; }
             if (id == iaiId)
@@ -650,8 +682,16 @@ namespace ProjectInk
         void TouchEnded(int id, Vector2 pos)
         {
             slideTrace.Remove(id);
+            int corner = Corner(id, pos);
+            stroke.Remove(id);
             if (id == liveId) { LivePath.Add(pos); LiveEndAt = UnityEngine.Time.unscaledTime; liveId = int.MinValue; }
-            if (id == crouchId) { crouchId = int.MinValue; consumed.Remove(id); touchStart.Remove(id); touchTime.Remove(id); return; }
+            if (id == crouchId)
+            {
+                // (bare-handed, the crouch has begun by the corner: he's on his way down already)
+                crouchId = int.MinValue; consumed.Remove(id); touchStart.Remove(id); touchTime.Remove(id);
+                if (corner != 0) Push(corner < 0 ? Command.RollLeft : Command.RollRight);
+                return;
+            }
             if (id == stickId) { stickId = int.MinValue; return; }
             if (id == iaiId)
             {
@@ -674,7 +714,7 @@ namespace ProjectInk
             if (holding.Remove(id)) { if (id == runId) runId = int.MinValue; consumed.Remove(id); touchStart.Remove(id); touchTime.Remove(id); return; }
             if (!consumed.Remove(id) && touchStart.TryGetValue(id, out var s))
             {
-                var c = Classify(s, pos);
+                var c = corner < 0 ? Command.RollLeft : corner > 0 ? Command.RollRight : Classify(s, pos);
                 if (!TryPair(id, c)) Push(c);
                 // a tap: held again on the same side straight after, it's a run (a tap that landed on a thing too: a
                 // lying weapon, a stone, the telescope, a bell rope, swallowed the run's tap and the hold only walked)
@@ -723,6 +763,7 @@ namespace ProjectInk
         public void ReleaseReal()
         {
             slideTrace.Clear();
+            stroke.Clear();
             holding.Clear();
             touchStart.Clear();
             touchTime.Clear();
@@ -837,6 +878,13 @@ namespace ProjectInk
                     if (kb.eKey.wasPressedThisFrame) Push(runK > 0 ? Command.RunAcross : Command.DodgeRight);
                     if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Push(runK != 0 ? Command.RunDown : DownSwipe());
                     if (kb.fKey.wasPressedThisFrame) Push(Command.ThrowWeapon);
+                    if (kb.vKey.wasPressedThisFrame)
+                    {
+                        // the roll: the way A / D is held, else the way he faces
+                        var hv = HeroCtl;
+                        int side = kb.aKey.isPressed || kb.leftArrowKey.isPressed ? -1 : kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1 : hv != null ? hv.Facing : 1;
+                        Push(side < 0 ? Command.RollLeft : Command.RollRight);
+                    }
                     if (Grammar != WeaponGrammar.Katana && kb.spaceKey.wasPressedThisFrame) Push(Command.Rampage);
                 }
                 else

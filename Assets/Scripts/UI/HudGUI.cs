@@ -1452,6 +1452,7 @@ namespace ProjectInk
                 { "RUNNING", "Slide the same finger, still held: up = FLYING KNEE · across = SUPERMAN PUNCH · down = SLIDE TACKLE" },
                 { "SWIPE UP", "Jump · up-left / up-right: that way (at a man close by: HEAD SCISSORS) · vault · climb · rope" },
                 { "SWIPE DOWN", "Throw your weapon (bare hands: duck) · swipe down twice: drop through the floor" },
+                { "DOWN + SIDE", "One quick stroke, down then left or right: ROLL out past the men round you (twice, then a breath) · blows miss him mid-roll" },
                 { "SWIPE AT HIM", "Close: grab him · swinging: TAKE HIS BACK (then swipe up: suplex) · 2 steps: SPEAR · far: rush" },
                 { "HOLD ON HIM", "As he swings: catch his punch · then flick down: arm bar · swipe: arm throw · tap: arm break" },
                 { "CROUCHED", "Tap the back of a man who hasn't seen you: the silent choke" },

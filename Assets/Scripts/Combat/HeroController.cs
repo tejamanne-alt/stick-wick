@@ -816,6 +816,7 @@ namespace ProjectInk
         /// <summary>Lock a hero who is already standing (the short replay intro).</summary>
         public void CineLock()
         {
+            RollLane(0f);                                 // (a scene taking him mid-roll: back in the line)
             if (state == State.Clinch) EndClinch();
             CinematicLock = true;
             cineFrozen = false;
@@ -825,7 +826,7 @@ namespace ProjectInk
         }
 
         /// <summary>A cutscene moves him by hand: no input, no physics (the boss finale).</summary>
-        public void CinePuppet() { if (state == State.Clinch) EndClinch(); CinematicLock = true; cineFrozen = true; velocity = Vector3.zero; }
+        public void CinePuppet() { RollLane(0f); if (state == State.Clinch) EndClinch(); CinematicLock = true; cineFrozen = true; velocity = Vector3.zero; }
         public void CinePose(Vector3 at) { transform.position = at; velocity = Vector3.zero; }
         public void CineTrails(bool on) => SetTrails(on);
 
@@ -916,7 +917,7 @@ namespace ProjectInk
                 StreakFx.Sparks(transform.position + new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.1f, 1.0f), 0f), Vector3.up, 2, 3.2f);
             }
             if (UpdateLedge(dt)) { UpdateTint(); return; }
-            TryFallRoll();                                  // something coming down on him: a sideways swipe is out from under it (HeroFallDodge)
+            if (!TryFallRoll()) TryRoll();                  // (the roll he asks for: HeroRoll) something coming down on him: a sideways swipe is out from under it (HeroFallDodge)
 
             switch (state)
             {

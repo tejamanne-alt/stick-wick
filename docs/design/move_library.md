@@ -25,3 +25,9 @@ Every move is a clip on the one stickman rig (`Assets/Art/Stickman/Stickman.fbx`
 
 ## Next
 The hero's CONTACT controls (tap to strike, hold to grab, parry, context moves) and enemies that use the same kit (task 15/16).
+
+## The roll (HeroRoll.cs)
+One quick stroke, down and then left or right without lifting (V on a keyboard, the way A / D is held). About two body lengths,
+low, on past the men that way to the first clear spot and up facing the nearest. Any weapon stays in hand. Safe only in the
+middle (0.08 to 0.42 s of 0.6); a blow that lands in that window gives a short slow moment (ROLLED CLEAR). Two in a row, then
+0.75 s. A boss beside him follows with a slower blow. The stroke is read by `GestureInput.Corner`.

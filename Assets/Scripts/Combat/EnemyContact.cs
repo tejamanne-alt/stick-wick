@@ -333,7 +333,20 @@ namespace ProjectInk
         }
 
         /// <summary>The wind-up's length: a full one to start, a short beat between strikes of a string.</summary>
-        float WindupTime => chained ? 0.2f : windupSeconds * WindupMul;
+        float WindupTime => chained ? 0.2f : windupSeconds * WindupMul * followSlow;
+        float followSlow = 1f;
+
+        /// <summary>The hero has rolled by him (a boss): he turns after him at once, and the blow that comes of it is a slower one, so
+        /// rolling and rolling isn't an answer and yet each blow can be read. (Not where the story is timing his blows.)</summary>
+        public void FollowRoll()
+        {
+            if (!Boss || !Alive || NoAttack || Passive || Puppeted || OnWindup != null || WindupMul != 1f) return;
+            if (state != State.Wait && state != State.Approach && state != State.Recover) return;
+            if (state == State.Recover && recoverFor > 0.6f) return;                       // (his opening stays an opening)
+            GoWait();
+            waitUntil = Time.time + 0.12f;
+            followSlow = 1.45f;
+        }
         /// <summary>The story draws his wind-ups out (Voss's rounds: a cut he names, a blow in the dark).</summary>
         public float WindupMul = 1f;
         /// <summary>He has begun an attack; he has read a cut and met it (Voss's rounds).</summary>

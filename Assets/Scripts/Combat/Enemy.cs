@@ -904,6 +904,7 @@ namespace ProjectInk
             state = State.Attack;
             stateTime = 0f;
             hitDone = false;
+            followSlow = 1f;
             body.Play(attack.clip, 0.04f);
             if (Type == EnemyType.Swordsman) Sound.Play(Sfx.SwordSwing, 0.8f, transform.position);
             else if (!Gunner && Type != EnemyType.Thrower) Sound.Play(Sfx.Whoosh, 0.8f, transform.position, 0.92f);
@@ -945,6 +946,7 @@ namespace ProjectInk
                 return;
             }
             float reach = Reach(attack) + 0.3f;
+            if (Mathf.Abs(dx) < reach + 0.9f && dy < 0.9f) hero.BlowOver(this);
             if (dx > -0.1f && dx < reach && dy < 0.9f)
             {
                 hero.TakeHit(new HitInfo

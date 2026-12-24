@@ -38,7 +38,9 @@ namespace ProjectInk
                            CutAt, CutAway, CutDown, CutUp, CutAtDown, CutLow, CutLine, HoldSelf, DrawOut,
                            // the finger holding the run slides, never lifted: up the flying knee, across the superman punch,
                            // down the slide tackle (GestureInput.RunSlide)
-                           SlideUp, SlideAcross, SlideDown }
+                           SlideUp, SlideAcross, SlideDown,
+                           // one stroke with a corner in it: down, then the way he goes (GestureInput.Corner)
+                           Roll }
 
         /// <summary>The pad a thumb taps on one half of the screen (none: that half isn't used).</summary>
         public enum Pad { None, High, Low }
@@ -60,6 +62,8 @@ namespace ProjectInk
                                               g == Gest.CutAt || g == Gest.CutAway || g == Gest.CutDown || g == Gest.CutUp || g == Gest.CutAtDown ||
                                               g == Gest.CutLow || g == Gest.CutLine || g == Gest.DrawOut || g == Gest.CrouchHold || IsSlide(g);
         /// <summary>The running finger's slide (it starts where the run is held, and is never lifted).</summary>
+        /// <summary>The corner of a stroke that has one (the roll): straight down from its start, level with its end.</summary>
+        public static Vector2 CornerOf(Vector2 a, Vector2 b) => new Vector2(a.x, b.y);
         public static bool IsSlide(Gest g) => g == Gest.SlideUp || g == Gest.SlideAcross || g == Gest.SlideDown;
         /// <summary>A hold with a way to go (the run, the creep): a disc with chevrons streaming that way.</summary>
         public static bool IsWayHold(Gest g) => g == Gest.Hold || g == Gest.Creep;
@@ -317,6 +321,7 @@ namespace ProjectInk
                         Fit(v, Gest.CrouchHold, ref ca, ref cb);
                         a = cb; b = a + new Vector2(side * w * 0.07f, 0f); return;
                     }
+                case Gest.Roll: a = new Vector2(side > 0 ? w * 0.62f : w * 0.38f, h * 0.42f); b = a + new Vector2(side * w * 0.17f, h * 0.24f); return;
                 case Gest.SwipeDown: a = c + new Vector2(side * w * 0.14f, -h * 0.12f); b = a + new Vector2(0f, h * 0.26f); return;
                 case Gest.CutAt: a = c + new Vector2(side * w * 0.04f, -h * 0.04f); b = a + new Vector2(side * w * 0.24f, 0f); return;
                 case Gest.CutAway: a = c + new Vector2(side * w * 0.24f, -h * 0.04f); b = a + new Vector2(-side * w * 0.24f, 0f); return;
@@ -342,6 +347,12 @@ namespace ProjectInk
         {
             var Z = Action(v);
             float T = TrackW(v);
+            if (g == Gest.Roll)
+            {
+                a = ClampIn(a, Z, T * 0.9f);
+                b = ClampIn(b, Z, T * 1.1f, T * 0.95f);                            // (room for the arrowhead past the end)
+                return;
+            }
             if (IsTrack(g))
             {
                 var d = b - a;                                                // (its way and length kept as the start moves in)
@@ -426,6 +437,16 @@ namespace ProjectInk
         public static void Footprint(View v, Gest g, Vector2 a, Vector2 b, List<Rect> hard, List<Rect> soft)
         {
             float T = TrackW(v);
+            if (g == Gest.Roll)
+            {
+                // down to the corner, then a track like any other to the end
+                var k0 = CornerOf(a, b);
+                int kn = Mathf.Max(1, Mathf.CeilToInt((k0 - a).magnitude / (T * 0.5f)));
+                for (int i = 0; i <= kn; i++) hard.Add(Square(Vector2.Lerp(a, k0, i / (float)kn), T * 0.5f));
+                if (soft != null) soft.Add(Square(a, T * 1.1f));
+                Footprint(v, Gest.SwipeAt, k0, b, hard, null);
+                return;
+            }
             if (IsTrack(g))
             {
                 var d = b - a;

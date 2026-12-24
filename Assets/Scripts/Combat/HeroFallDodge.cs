@@ -48,8 +48,8 @@ namespace ProjectInk
         {
             switch (c)
             {
-                case Command.DodgeLeft: return -1;
-                case Command.DodgeRight: return 1;
+                case Command.DodgeLeft: case Command.RollLeft: return -1;
+                case Command.DodgeRight: case Command.RollRight: return 1;
                 case Command.DodgeForward:
                 case Command.RunAcross: return AxisDir != 0 ? AxisDir : Facing;
                 case Command.Cut: return Mathf.Abs(GestureInput.CutVector.x) > 0.7f ? (GestureInput.CutVector.x > 0f ? 1 : -1) : 0;
@@ -108,6 +108,7 @@ namespace ProjectInk
             if (swordFx != null) swordFx.Emitting = false;
             running = false;
             SetFacing(dir);
+            rolling = false;
             BeginTraverse(FallRoll, 0f);
             rollExtra = room - (body.Current != null ? body.Current.endShift : 0f);              // the clip's own travel, longer or shorter
             rollDone = 0f;
