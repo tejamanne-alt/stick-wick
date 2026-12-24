@@ -1,11 +1,12 @@
+# (the nine main people; the smaller parts and the moods are in cast_map.py)
 # casting: each voice designed from words. usage: cast.py <out> <takes> name...
-import sys,time,torch,soundfile as sf,warnings; warnings.filterwarnings("ignore")
-from qwen_tts import Qwen3TTSModel
+import sys,time
+
 C={
 "hero":("A man of about forty. Very low, dry, worn baritone with gravel at the edges and breath in it, close to the microphone. Neutral American. A man who rarely speaks: quiet, restrained, slow, tired, with pauses; the pain is held down, never shown. Not an announcer, not theatrical.",
  "If I've been here before... someone in there knows my face. ... Close your eyes, and count to three. When you open them, I'll be closer."),
-"voss":("An old man of seventy. Rich, velvety, cultured British voice, deep and beautifully articulated, with a faint rasp of age. Unhurried, amused, almost tender, savouring each word like a teacher who is proud of you; the menace is in how gentle he is. Intimate and quiet, never shouting.",
- "Look at you. Six years out, and you still walk like one of mine. ... You still lead with your heart. I taught you better."),
+"voss":("A very deep, low bass whisper-voice of an elderly man, breathy and close to the ear, slow, velvety, with a faint dry creak at the end of each phrase. Refined European aristocrat accent. Intimate, patient, deeply sinister, never raises his voice, enjoys the silence between words.",
+ "Look at you. Six years out... and you still walk like one of mine. You still lead with your heart. I taught you better. Give me your hand, son."),
 "maya":("A little girl, six years old. High, small, clear child's voice, slightly breathy, a tiny lisp, bright and curious, brave but a little scared. Natural, uneven child's rhythm, real kid talking to her dad on a toy walkie-talkie. Not an adult imitating a child.",
  "Papa? I can see you! You're tiny! ... My knee hurts. I was brave. I didn't cry... a lot. Over."),
 "elena":("A woman of thirty-two. Warm, soft mezzo voice with a light Spanish accent and a smile in it, intimate, close, calm, loving, a little husky, as if speaking to someone falling asleep beside her. Slow and gentle.",
@@ -22,6 +23,8 @@ C={
  "Twenty years I kept his door. ... Mind your head. ... Go on up. He's waiting. He's been waiting years."),
 }
 def main():
+    import torch,soundfile as sf,warnings; warnings.filterwarnings("ignore")
+    from qwen_tts import Qwen3TTSModel
     out,takes,names=sys.argv[1],int(sys.argv[2]),sys.argv[3:] or list(C)
     torch.set_num_threads(4)
     t=time.time(); m=Qwen3TTSModel.from_pretrained("/home/user/voice-models/design",device_map="cpu",dtype=torch.bfloat16); print("load",round(time.time()-t),flush=True)

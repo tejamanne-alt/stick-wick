@@ -57,6 +57,7 @@ namespace ProjectInk
             if (Skipping) return;
             Sound.Play(Sfx.Whoosh, 0.35f, null, 1.3f);
             toNextLine = true;
+            Voice.Hush();
             skipStartFrame = Time.frameCount;
             skipAhead = 0f;
             Sound.Skipping = true;
@@ -79,6 +80,7 @@ namespace ProjectInk
         {
             // the opening has its own, proven way straight to the walk
             if (phase == Phase.Cinematic && !gateBusy) { Sound.SkipEnd(0f); SkipToWalk(); return; }   // (the opening's sounds stop with it)
+            Voice.Hush();
             if (toNextLine) { toNextLine = false; fastForward = true; return; }
             fastForward = true;
             skipAhead = 0f;

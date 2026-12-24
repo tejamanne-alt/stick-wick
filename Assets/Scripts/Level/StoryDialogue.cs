@@ -22,7 +22,7 @@ namespace ProjectInk
         enum VoiceKind { You, Enemy, Boss, OffScreen }
 
         string subSpeaker, subLine;
-        float subUntil, subAt, subX = -1f, subTickX = -1f, subTickY;
+        float subUntil, subAt, subDue, subX = -1f, subTickX = -1f, subTickY;
         VoiceKind subKind;
         Color subColor;
         Transform subSource;
@@ -77,8 +77,22 @@ namespace ProjectInk
             if (subSpeaker == "MAYA") subColor = new Color(1f, 0.86f, 0.86f);
             subLine = line;
             subAt = Time.unscaledTime;
-            subUntil = subAt + seconds;
+            subDue = subAt + seconds;
             subSource = source != null ? source : FindSpeaker(subKind);
+            // spoken (Voice): the words stay up as long as he takes to say them
+            float spoken = Voice.Say(w, line, subKind == VoiceKind.OffScreen ? null : subSource);
+            subUntil = subAt + Mathf.Max(seconds, spoken > 0f ? spoken + 0.15f : 0f);
+        }
+
+        /// <summary>A scene's wait is over, but the line it was for is still being spoken: it holds on (the shot, the people in
+        /// it, all going on) till he's done. Only the wait that reached the line's own time: one that ends in the middle of a
+        /// line goes on to what the scene does next. `over`: how long this wait has held on (never more than a few seconds).</summary>
+        static bool LineHolds(ref float over)
+        {
+            var s = Instance;
+            if (s == null || Skipping || !Voice.Breath || Time.unscaledTime < s.subDue - 0.3f || over > 3f) return false;
+            over += Time.unscaledDeltaTime;
+            return true;
         }
 
         Transform FindSpeaker(VoiceKind kind)

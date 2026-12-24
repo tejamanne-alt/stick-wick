@@ -145,7 +145,7 @@ namespace ProjectInk
             {
                 // paused, or stopped for a lesson: the story's clock stands still (StoryDt is 0); the line being spoken waits with it
                 float pd = Time.unscaledDeltaTime;
-                subAt += pd; subUntil += pd;
+                subAt += pd; subUntil += pd; subDue += pd;
             }
             UpdateLive();                                             // what the fight has just made worth teaching (StoryLessons)
             CrossfireDirector();                                      // boxing him in, every chapter (StoryCrossfire)

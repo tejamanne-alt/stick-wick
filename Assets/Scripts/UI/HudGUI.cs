@@ -924,7 +924,7 @@ namespace ProjectInk
         GUIStyle gTitle, gLine, gNice, gChalk, gBtn;
         Texture2D finger, gRing;
         bool helpOpen, pauseOpen;
-        Rect helpBtn, skipBtn, skipMoveBtn, replayBtn, closeBtn, pauseBtn, resumeBtn, movesBtn, soundBtn, vibrateBtn, restartBtn, hintsBtn, menuBtn;
+        Rect helpBtn, skipBtn, skipMoveBtn, replayBtn, closeBtn, pauseBtn, resumeBtn, movesBtn, soundBtn, voicesBtn, vibrateBtn, restartBtn, hintsBtn, menuBtn;
 
         /// <summary>Open or close the pause screen (and stop the world, and its sound).</summary>
         void SetPause(bool on)
@@ -1489,8 +1489,8 @@ namespace ProjectInk
             }
         }
 
-        /// <summary>The pause screen: RESUME, MOVES (the help card), SOUND and VIBRATION on/off,
-        /// RESTART, HINTS, MAIN MENU.</summary>
+        /// <summary>The pause screen: RESUME, MOVES (the help card), SOUND, VOICES (the spoken lines) and VIBRATION on/off,
+        /// HINTS, RESTART, MAIN MENU.</summary>
         void PauseCard(float w, float h, bool repaint)
         {
             Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.7f));
@@ -1508,15 +1508,17 @@ namespace ProjectInk
             resumeBtn = new Rect(lx, y, bw, bh);
             movesBtn = new Rect(rx, y, bw, bh);
             soundBtn = new Rect(lx, y + bh + gap, bw, bh);
-            vibrateBtn = new Rect(rx, y + bh + gap, bw, bh);
+            voicesBtn = new Rect(rx, y + bh + gap, bw, bh);
+            vibrateBtn = new Rect(lx, y + (bh + gap) * 2f, bw, bh);
             DrawButton(resumeBtn, "RESUME", 28);
             DrawButton(movesBtn, "MOVES", 24);
             DrawButton(soundBtn, Sound.Master > 0f ? "SOUND  ON" : "SOUND  OFF", 24);
+            DrawButton(voicesBtn, Voice.On ? "VOICES  ON" : "VOICES  OFF", 24);       // (the spoken lines alone: the subtitles, the music and the rest stay)
             DrawButton(vibrateBtn, Haptics.Enabled ? "VIBRATION  ON" : "VIBRATION  OFF", 24);
             // chalk-mark hints: AUTO retires each one once learned; ALWAYS keeps them all on
-            restartBtn = new Rect(lx, y + (bh + gap) * 2f, bw, bh);
+            restartBtn = new Rect(lx, y + (bh + gap) * 3f, bw, bh);
             hintsBtn = new Rect(rx, y + (bh + gap) * 2f, bw, bh);
-            menuBtn = new Rect(w * 0.5f - bw * 0.5f, y + (bh + gap) * 3f, bw, bh);
+            menuBtn = new Rect(rx, y + (bh + gap) * 3f, bw, bh);
             DrawButton(restartBtn, "RESTART", 24);
             DrawButton(hintsBtn, HintDirector.AlwaysShow ? "HINTS  ALWAYS" : "HINTS  AUTO", 24);
             DrawButton(menuBtn, "MAIN MENU", 24);
@@ -1525,6 +1527,7 @@ namespace ProjectInk
             if (Pressed(resumeBtn)) SetPause(false);
             else if (Pressed(movesBtn)) { helpOpen = true; TimeController.Paused = true; }
             else if (Pressed(soundBtn)) Sound.SetMuted(Sound.Master > 0f);
+            else if (Pressed(voicesBtn)) Voice.On = !Voice.On;
             else if (Pressed(vibrateBtn)) Haptics.Enabled = !Haptics.Enabled;
             else if (Pressed(restartBtn)) { SetPause(false); if (director != null) director.Restart(); }
             else if (Pressed(hintsBtn)) HintDirector.AlwaysShow = !HintDirector.AlwaysShow;

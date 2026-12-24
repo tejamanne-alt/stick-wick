@@ -378,7 +378,7 @@ namespace ProjectInk
         {
             Sound.Play(Sfx.Static, 0.35f, null, 1.6f);
             Say("WALKIE", line, secs);
-            walkieRxUntil = Time.unscaledTime + secs;
+            walkieRxUntil = Mathf.Max(Time.unscaledTime + secs, subUntil);
         }
 
         IEnumerator WalkieLine(string line, float secs, System.Action frame = null)
@@ -389,7 +389,8 @@ namespace ProjectInk
 
         IEnumerator HoldFor(float secs, System.Action frame = null)
         {
-            for (float t0 = 0f; t0 < secs; t0 += StoryDt) { if (SkipNow) t0 = secs; frame?.Invoke(); yield return null; }
+            float over = 0f;
+            for (float t0 = 0f; t0 < secs || LineHolds(ref over); t0 += StoryDt) { if (SkipNow) t0 = secs; frame?.Invoke(); yield return null; }
         }
 
         /// <summary>The walkie-talkie's frame (every hold and placement is in it): the root at the middle of its base,

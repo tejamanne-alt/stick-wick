@@ -201,8 +201,8 @@ namespace ProjectInk
         /// <summary>A cut: one shot held for `secs`, a little handheld sway in it (the rain, the wind).</summary>
         IEnumerator Cut(float secs, System.Func<float, CineCam.Shot> shot, float sway = 0.025f, System.Action<float> each = null)
         {
-            float t0 = 0f;
-            while (t0 < secs)
+            float t0 = 0f, over = 0f;
+            while (t0 < secs || LineHolds(ref over))
             {
                 t0 += StoryDt;
                 if (SkipNow) t0 = secs;                       // SKIP: the shot's last frame, then the next scene
@@ -343,7 +343,7 @@ namespace ProjectInk
 
         void UpdateFortress()
         {
-            if (fZone >= 0 && fZone <= 3 && !fClear && !LessonHold && fortMen.Count > 0 && Time.unscaledTime > nextBark)
+            if (fZone >= 0 && fZone <= 3 && !fClear && !LessonHold && !Voice.Speaking && fortMen.Count > 0 && Time.unscaledTime > nextBark)
             {
                 nextBark = Time.unscaledTime + Random.Range(7f, 12f);
                 Say("THUG", BookBarks[Random.Range(0, BookBarks.Length)], 2.0f);

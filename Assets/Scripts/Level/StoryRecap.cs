@@ -386,6 +386,7 @@ namespace ProjectInk
             }
             recapOn = false;
             rcSeg = -1;
+            Voice.Hush();
             Sound.MusicStop(3f);
             RcCamera(false);
         }
@@ -430,10 +431,28 @@ namespace ProjectInk
             RcTrack();
         }
 
+        int rcSaid;                      // how many of the card's lines have been spoken
+
+        /// <summary>Whose voice a card's line is in (the names the story's own lines go by: Voice.Key).</summary>
+        static string RcVoice(string who) => who.StartsWith("V.  ·  ON THE PHONE") ? "PHONE" : who.StartsWith("V.") ? "VOSS MEMORY" : who == "SILAS" ? "THE CLEANER"
+                                           : who.StartsWith("MAYA") ? "WALKIE" : who == "HIS LETTER" ? "YOU" : who;
+
         void RcTrack()
         {
             int s = RcSegAt(rcT);
+            // each line is said as it comes up (the second waits for the first to be done)
+            if (s == rcSeg && s >= SegCards && s < SegChain)
+            {
+                var c = Recap[s - SegCards];
+                if (rcSaid < c.quotes.Length && rcT - rcStart[s] >= rcAt[s - SegCards][c.narr.Length + rcSaid] + 0.15f && !Voice.Breath)
+                {
+                    var q = c.quotes[rcSaid++];
+                    Voice.Say(RcVoice(QuoteWho(q)), QuoteLine(q));
+                }
+            }
             if (s == rcSeg) return;
+            Voice.Hush();
+            rcSaid = 0;
             rcPrevSeg = rcSeg;
             rcSeg = s;
             rcSwitchAt = Time.unscaledTime;

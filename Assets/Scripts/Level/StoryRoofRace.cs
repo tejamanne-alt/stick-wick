@@ -404,7 +404,7 @@ namespace ProjectInk
         /// time a blow gets through to the hero, the one about his guard; once the blades are gone, the bare-hand ones.</summary>
         void RoofTaunts()
         {
-            if (hero.CinematicLock || scAsk != ScAsk.None || EndItOn || bindOn || voss == null) return;
+            if (hero.CinematicLock || scAsk != ScAsk.None || EndItOn || bindOn || voss == null || Voice.Speaking) return;
             float hh = hero.maxHealth > 0f ? hero.Health / hero.maxHealth : 1f;
             bool hit = tauntHeroHp >= 0f && tauntHeroHp - hh > 0.05f;
             tauntHeroHp = hh;

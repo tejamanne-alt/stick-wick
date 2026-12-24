@@ -111,7 +111,7 @@ namespace ProjectInk
         bool pendLoop;
         float pendTime, pendWant, pendRate, pendElapsed;
         AudioLowPassFilter roomLp, rainLp;
-        float droneWant;
+        float droneWant, ducked = 1f;
         bool wasSlow;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -515,9 +515,10 @@ namespace ProjectInk
             ambCut = Mathf.Min(ambCut, AmbienceCutoff);
             if (roomLp != null) roomLp.cutoffFrequency = Mathf.Lerp(roomLp.cutoffFrequency, ambCut, k);
             if (rainLp != null) rainLp.cutoffFrequency = Mathf.Lerp(rainLp.cutoffFrequency, ambCut, k);
-            if (drone != null) drone.volume = Mathf.MoveTowards(drone.volume, droneWant * Master, Time.unscaledDeltaTime * 0.15f);
-            if (room != null) room.volume = Mathf.MoveTowards(room.volume, 0.32f * Master * RoomLevel, Time.unscaledDeltaTime * 0.6f);
-            if (rain != null) rain.volume = Mathf.MoveTowards(rain.volume, Mathf.Min(1f, 0.22f * Master * RainLevel), Time.unscaledDeltaTime * 0.8f);
+            float duck = Voice.Duck;                                  // (someone is speaking: the score and the weather step back)
+            if (drone != null) drone.volume = Mathf.MoveTowards(drone.volume, droneWant * Master * duck, Time.unscaledDeltaTime * 0.15f);
+            if (room != null) room.volume = Mathf.MoveTowards(room.volume, 0.32f * Master * RoomLevel * duck, Time.unscaledDeltaTime * 0.6f);
+            if (rain != null) rain.volume = Mathf.MoveTowards(rain.volume, Mathf.Min(1f, 0.22f * Master * RainLevel) * duck, Time.unscaledDeltaTime * 0.8f);
             if (mus != null)
             {
                 // the score bends into slow motion with everything else
@@ -526,10 +527,11 @@ namespace ProjectInk
                 {
                     var a = mus[i];
                     float mr = Skipping ? 1e6f : musRate[i];              // skipping: the score's fades land at once
-                    a.volume = Mathf.MoveTowards(a.volume, musWant[i] * Master, Time.unscaledDeltaTime * mr);
+                    a.volume = Mathf.MoveTowards(a.volume / ducked, musWant[i] * Master, Time.unscaledDeltaTime * mr) * duck;
                     if (a.volume <= 0f && musWant[i] <= 0f && a.isPlaying) a.Stop();
                     a.pitch = p;
                 }
+                ducked = duck;
                 // a start waiting for its source to fall silent: from where the music would be by now
                 if (pendSrc >= 0)
                 {

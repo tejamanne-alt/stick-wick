@@ -1,0 +1,5532 @@
+[
+{
+"key": "940c270d",
+"who": "CLERK",
+"line": "Good morning. How can I help you?",
+"secs": 2.4,
+"at": [
+"StoryBank:285"
+],
+"voice": "clerk",
+"mood": "calm",
+"fx": "dry",
+"say": "Good morning. How can I help you?"
+},
+{
+"key": "4688574e",
+"who": "CLERK",
+"line": "Of course. Mr. Pell will take you down.",
+"secs": 2.6,
+"at": [
+"StoryBank:300"
+],
+"voice": "clerk",
+"mood": "calm",
+"fx": "dry",
+"say": "Of course. Mr. Pell will take you down."
+},
+{
+"key": "49b13797",
+"who": "CLERK",
+"line": "Yes, Mr. V... He's here. He's opening it now.",
+"secs": 3.0,
+"at": [
+"StoryBank:520"
+],
+"voice": "clerk",
+"mood": "whisper",
+"fx": "dry",
+"say": "Yes, Mr. Vee... He's here. He's opening it now."
+},
+{
+"key": "0f2ca568",
+"who": "CLERK",
+"line": "...Yes, Mr. V. He took it with him. He's leaving now.",
+"secs": 3.0,
+"at": [
+"StoryBank:686"
+],
+"voice": "clerk",
+"mood": "whisper",
+"fx": "dry",
+"say": "Yes, Mr. Vee. He took it with him. He's leaving now."
+},
+{
+"key": "6ad6ee4f",
+"who": "DETECTIVE HARROW",
+"line": "Kessel Hill's still burning. Half of Voss's men are in pieces.",
+"secs": 3.4,
+"at": [
+"StoryEpilogue:187"
+],
+"voice": "harrow",
+"mood": "calm",
+"fx": "dry",
+"say": "Kessel Hill's still burning. Half of Voss's men are in pieces."
+},
+{
+"key": "6214c6df",
+"who": "DETECTIVE HARROW",
+"line": "Was that you?",
+"secs": 1.8,
+"at": [
+"StoryEpilogue:189"
+],
+"voice": "harrow",
+"mood": "calm",
+"fx": "dry",
+"say": "Was that you?"
+},
+{
+"key": "0c7984d7",
+"who": "DETECTIVE HARROW",
+"line": "Voss had a book, they say. Names. You wouldn't know anything about that?",
+"secs": 3.8,
+"at": [
+"StoryEpilogue:192"
+],
+"voice": "harrow",
+"mood": "calm",
+"fx": "dry",
+"say": "Voss had a book, they say. Names. You wouldn't know anything about that?"
+},
+{
+"key": "5870c387",
+"who": "DETECTIVE HARROW",
+"line": "...Then I never saw you.",
+"secs": 2.4,
+"at": [
+"StoryEpilogue:203"
+],
+"voice": "harrow",
+"mood": "calm",
+"fx": "dry",
+"say": "Then I never saw you."
+},
+{
+"key": "97bfe3c4",
+"who": "DETECTIVE HARROW",
+"line": "Take her home.",
+"secs": 1.8,
+"at": [
+"StoryEpilogue:205"
+],
+"voice": "harrow",
+"mood": "calm",
+"fx": "dry",
+"say": "Take her home."
+},
+{
+"key": "e05214ee",
+"who": "GUARD",
+"line": "Morning, sir.",
+"secs": 1.6,
+"at": [
+"StoryBank:238"
+],
+"voice": "usher",
+"mood": "calm",
+"fx": "dry",
+"say": "Morning, sir."
+},
+{
+"key": "ad7e6bc2",
+"who": "GUARD",
+"line": "It's him! The book's on him!",
+"secs": 2.0,
+"at": [
+"StoryFortress:273"
+],
+"voice": "thuga",
+"mood": "shout",
+"fx": "dry",
+"say": "It's him! The book's on him!"
+},
+{
+"key": "e2b2962d",
+"who": "GUARD",
+"line": "Whoever brings the boss that book gets the son's place!",
+"secs": 2.6,
+"at": [
+"StoryFortress:275"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "Whoever brings the boss that book gets the son's place!"
+},
+{
+"key": "ca6e2a03",
+"who": "HER",
+"line": "You're soaked! You'll catch a cold, you know.",
+"secs": 2.3,
+"at": [
+"MemoryLines"
+],
+"voice": "elena",
+"mood": "happy",
+"fx": "memory",
+"say": "You're soaked! You'll catch a cold, you know."
+},
+{
+"key": "faf08363",
+"who": "HER",
+"line": "Yes... YES!",
+"secs": 1.4,
+"at": [
+"MemoryLines"
+],
+"voice": "elena",
+"mood": "happy",
+"fx": "memory",
+"say": "Yes... yes!"
+},
+{
+"key": "4695c465",
+"who": "HER",
+"line": "Hey... look at me. You're here now.",
+"secs": 2.6,
+"at": [
+"MemoryLines"
+],
+"voice": "elena",
+"mood": "calm",
+"fx": "memory",
+"say": "Hey... look at me. You're here now."
+},
+{
+"key": "0d6f5baf",
+"who": "HER",
+"line": "Welcome home.",
+"secs": 1.9,
+"at": [
+"StoryBank:660",
+"MemoryLines"
+],
+"voice": "elena",
+"mood": "calm",
+"fx": "memory",
+"say": "Welcome home."
+},
+{
+"key": "c5cea90b",
+"who": "HER",
+"line": "Promise me you'll always come home.",
+"secs": 2.6,
+"at": [
+"StoryEpilogue:267",
+"StoryFinale:147",
+"MemoryLines",
+"StoryRecap"
+],
+"voice": "elena",
+"mood": "calm",
+"fx": "memory",
+"say": "Promise me you'll always come home."
+},
+{
+"key": "b0305e51",
+"who": "HER",
+"line": "She has your frown.",
+"secs": 2.0,
+"at": [
+"StoryHome:368"
+],
+"voice": "elena",
+"mood": "calm",
+"fx": "memory",
+"say": "She has your frown."
+},
+{
+"key": "01bd8a26",
+"who": "HER",
+"line": "\"He came again. Says you'd be safe if you talk. Call him?\"",
+"secs": 3.4,
+"at": [
+"StoryHomeV2:38"
+],
+"voice": "elena",
+"mood": "calm",
+"fx": "memory",
+"say": "He came again. Says you'd be safe if you talk. Call him?"
+},
+{
+"key": "5f14efbd",
+"who": "MAN",
+"line": "Boss said... if he falls, the hill burns.",
+"secs": 2.7,
+"at": [
+"StoryWalkout:554"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "Boss said... if he falls, the hill burns."
+},
+{
+"key": "a7047d6d",
+"who": "MAYA",
+"line": "So Mama can hear us.",
+"secs": 2.2,
+"at": [
+"StoryEpilogue:260"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "dry",
+"say": "So Mama can hear us."
+},
+{
+"key": "1e8b967b",
+"who": "MAYA",
+"line": "Higher, Papa!",
+"secs": 1.8,
+"at": [
+"StoryEpilogue:344"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Higher, Papa!"
+},
+{
+"key": "ae255917",
+"who": "MAYA",
+"line": "HIGHER!",
+"secs": 1.4,
+"at": [
+"StoryEpilogue:345"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Higher!"
+},
+{
+"key": "6421dfaa",
+"who": "MAYA",
+"line": "Papa, I'm hungry!",
+"secs": 1.8,
+"at": [
+"StoryEpilogue:563"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Papa, I'm hungry!"
+},
+{
+"key": "ec1a4856",
+"who": "MAYA",
+"line": "PAPA!",
+"secs": 1.8,
+"at": [
+"StoryFinale:184"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Papa!"
+},
+{
+"key": "7a1261a0",
+"who": "MAYA",
+"line": "...Papa?",
+"secs": 1.4,
+"at": [
+"StoryFinale:225"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "dry",
+"say": "Papa?"
+},
+{
+"key": "0d2d8d4c",
+"who": "MAYA",
+"line": "Papa... you came.",
+"secs": 2.4,
+"at": [
+"StoryFinale:691"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "dry",
+"say": "Papa... you came."
+},
+{
+"key": "0a5c16b8",
+"who": "MAYA",
+"line": "Mama said you'd always come home.",
+"secs": 3.0,
+"at": [
+"StoryFinale:695"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "dry",
+"say": "Mama said you'd always come home."
+},
+{
+"key": "4829a204",
+"who": "MAYA",
+"line": "Papa?",
+"secs": 1.4,
+"at": [
+"StoryFinale:744"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "dry",
+"say": "Papa?"
+},
+{
+"key": "00a43680",
+"who": "MAYA",
+"line": "Papa! Look!",
+"secs": 1.8,
+"at": [
+"StoryHome:369",
+"StoryFinale:148"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "memory",
+"say": "Papa! Look!"
+},
+{
+"key": "31c9c46d",
+"who": "MAYA",
+"line": "One...",
+"secs": 0.75,
+"at": [
+"StoryRoofRace:927"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "dry",
+"say": "One..."
+},
+{
+"key": "c3b3474f",
+"who": "MAYA",
+"line": "two...",
+"secs": 0.75,
+"at": [
+"StoryRoofRace:928"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "dry",
+"say": "two..."
+},
+{
+"key": "01ad64ac",
+"who": "MAYA",
+"line": "PAPA! LOOK OUT!",
+"secs": 1.5,
+"at": [
+"StoryRoofRounds:464"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Papa! Look out!"
+},
+{
+"key": "4de4aee2",
+"who": "MAYA",
+"line": "Get him, Papa!",
+"secs": 1.5,
+"at": [
+"StoryRoofRounds:495"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "dry",
+"say": "Get him, Papa!"
+},
+{
+"key": "58d3629e",
+"who": "MR. PELL",
+"line": "This way, sir.",
+"secs": 1.6,
+"at": [
+"StoryBank:319"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "This way, sir."
+},
+{
+"key": "c0a9fa41",
+"who": "MR. PELL",
+"line": "We haven't seen you in a long time, sir.",
+"secs": 2.8,
+"at": [
+"StoryBank:338"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "We haven't seen you in a long time, sir."
+},
+{
+"key": "90c83f17",
+"who": "MR. PELL",
+"line": "Six years, sir. Paid in cash. Twenty years in advance.",
+"secs": 3.0,
+"at": [
+"StoryBank:349"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "Six years, sir. Paid in cash. Twenty years in advance."
+},
+{
+"key": "e3643ed1",
+"who": "MR. PELL",
+"line": "And your standing instruction is still in place, sir.",
+"secs": 2.8,
+"at": [
+"StoryBank:353"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "And your standing instruction is still in place, sir."
+},
+{
+"key": "301a5787",
+"who": "MR. PELL",
+"line": "If anything happens to you, the box goes to your lawyer. Your instructions, sir.",
+"secs": 3.4,
+"at": [
+"StoryBank:355"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "If anything happens to you, the box goes to your lawyer. Your instructions, sir."
+},
+{
+"key": "f1acbd62",
+"who": "MR. PELL",
+"line": "Box four-seventeen. My key goes in first, sir...",
+"secs": 2.6,
+"at": [
+"StoryBank:391"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "Box four-seventeen. My key goes in first, sir..."
+},
+{
+"key": "9eaa8f09",
+"who": "MR. PELL",
+"line": "...and then yours.",
+"secs": 1.6,
+"at": [
+"StoryBank:394"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "and then yours."
+},
+{
+"key": "4588c9cc",
+"who": "MR. PELL",
+"line": "And your hand on the glass, sir. It reads the palm and the pulse.",
+"secs": 3.2,
+"at": [
+"StoryBank:397"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "And your hand on the glass, sir. It reads the palm and the pulse."
+},
+{
+"key": "08f41417",
+"who": "MR. PELL",
+"line": "Together.",
+"secs": 1.2,
+"at": [
+"StoryBank:410"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "Together."
+},
+{
+"key": "bb647e33",
+"who": "MR. PELL",
+"line": "Take all the time you need, sir. Ring the bell when you're finished.",
+"secs": 3.0,
+"at": [
+"StoryBank:498"
+],
+"voice": "pell",
+"mood": "calm",
+"fx": "dry",
+"say": "Take all the time you need, sir. Ring the bell when you're finished."
+},
+{
+"key": "0b8c1054",
+"who": "PHONE",
+"line": "Silas? Is it done?",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:332"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "Silas? Is it done?"
+},
+{
+"key": "00bcd9cc",
+"who": "PHONE",
+"line": "...Ah. It's you.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:335"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "Ah. It's you."
+},
+{
+"key": "8126e115",
+"who": "PHONE",
+"line": "Hello, son.",
+"secs": 1.8,
+"at": [
+"StoryHomeV2:337"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "Hello, son."
+},
+{
+"key": "1bcd2992",
+"who": "PHONE",
+"line": "A detective at your door... you know what that looks like to me.",
+"secs": 3.4,
+"at": [
+"StoryHomeV2:340",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "A detective at your door... you know what that looks like to me."
+},
+{
+"key": "3304bfb1",
+"who": "PHONE",
+"line": "I'm sorry about Elena. That was never the plan.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:342"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "I'm sorry about Elena. That was never the plan."
+},
+{
+"key": "2a8b056b",
+"who": "PHONE",
+"line": "Maya's safe. Bring me the book, and you can take her home.",
+"secs": 3.4,
+"at": [
+"StoryHomeV2:344"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "Maya's safe. Bring me the book, and you can take her home."
+},
+{
+"key": "8a56167c",
+"who": "PHONE",
+"line": "...Silas?",
+"secs": 1.6,
+"at": [
+"StoryHomeV2:429"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "phone",
+"say": "Silas?"
+},
+{
+"key": "dc463fc2",
+"who": "PHONE",
+"line": "Silas!",
+"secs": 1.4,
+"at": [
+"StoryHomeV2:431"
+],
+"voice": "voss",
+"mood": "anger",
+"fx": "phone",
+"say": "Silas!"
+},
+{
+"key": "0c83489e",
+"who": "PHONE",
+"line": "...Bring me the book. Then we're even.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:434",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "phone",
+"say": "Bring me the book. Then we're even."
+},
+{
+"key": "b43b3305",
+"who": "THE CLEANER",
+"line": "You're early. I wasn't finished.",
+"secs": 2.4,
+"at": [
+"StoryHome:793"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "You're early. I wasn't finished."
+},
+{
+"key": "9e7632b8",
+"who": "THE CLEANER",
+"line": "They always come home.",
+"secs": 2.4,
+"at": [
+"StoryHome:795"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "They always come home."
+},
+{
+"key": "bcd00904",
+"who": "THE CLEANER",
+"line": "You taught me this. Remember?",
+"secs": 2.2,
+"at": [
+"StoryHome:822"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "You taught me this. Remember?"
+},
+{
+"key": "1c25d81d",
+"who": "THE CLEANER",
+"line": "You taught all of us! Then you just LEFT!",
+"secs": 2.6,
+"at": [
+"StoryHome:830"
+],
+"voice": "silas",
+"mood": "anger",
+"fx": "dry",
+"say": "You taught all of us! Then you just left!"
+},
+{
+"key": "a4dc9fa8",
+"who": "THE CLEANER",
+"line": "Go on, then. You taught me this too.",
+"secs": 2.6,
+"at": [
+"StoryHomeV2:255"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "Go on, then. You taught me this too."
+},
+{
+"key": "141810f3",
+"who": "THE CLEANER",
+"line": "Alive. She's leverage. That's all you get.",
+"secs": 2.8,
+"at": [
+"StoryHomeV2:274"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "Alive. She's leverage. That's all you get."
+},
+{
+"key": "8c4ae242",
+"who": "THE CLEANER",
+"line": "He said bring her. ...I didn't feel like it.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:278",
+"StoryRecap"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "He said bring her. I didn't feel like it."
+},
+{
+"key": "41d43fd2",
+"who": "THE CLEANER",
+"line": "Every day of my life it was you. \"He'd have done it cleaner.\"",
+"secs": 3.4,
+"at": [
+"StoryHomeV2:280"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "Every day of my life it was you. He'd have done it cleaner."
+},
+{
+"key": "a4d45b69",
+"who": "THE CLEANER",
+"line": "So I did it cleaner.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:282"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "So I did it cleaner."
+},
+{
+"key": "39c625c0",
+"who": "THE CLEANER",
+"line": "You don't even remember me.",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:287"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "You don't even remember me."
+},
+{
+"key": "2e8972b5",
+"who": "THE CLEANER",
+"line": "...Of course you don't. Nobody ever remembers the son.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:289"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "Of course you don't. Nobody ever remembers the son."
+},
+{
+"key": "ab21675a",
+"who": "THE CLEANER",
+"line": "He sent me back to mop up my own mess. Like a dog.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:293"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "He sent me back to mop up my own mess. Like a dog."
+},
+{
+"key": "62289fd8",
+"who": "THE CLEANER",
+"line": "Then the Driver called. Said you were coming home. Why not finish it myself?",
+"secs": 3.6,
+"at": [
+"StoryHomeV2:295"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "Then the Driver called. Said you were coming home. Why not finish it myself?"
+},
+{
+"key": "54d92e83",
+"who": "THE CLEANER",
+"line": "...That'll be my father.",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:315"
+],
+"voice": "silas",
+"mood": "calm",
+"fx": "dry",
+"say": "That'll be my father."
+},
+{
+"key": "36d6d899",
+"who": "THE DRIVER",
+"line": "Remember me? I drove you. Every job, eleven years.",
+"secs": 3.2,
+"at": [
+"StoryStreet:452"
+],
+"voice": "driver",
+"mood": "calm",
+"fx": "dry",
+"say": "Remember me? I drove you. Every job, eleven years."
+},
+{
+"key": "7d60aaf4",
+"who": "THE DRIVER",
+"line": "No? Then let's see what's left of you.",
+"secs": 2.4,
+"at": [
+"StoryStreet:455"
+],
+"voice": "driver",
+"mood": "calm",
+"fx": "dry",
+"say": "No? Then let's see what's left of you."
+},
+{
+"key": "cd1187c9",
+"who": "THE DRIVER",
+"line": "Hold still.",
+"secs": 1.6,
+"at": [
+"StoryStreet:504"
+],
+"voice": "driver",
+"mood": "calm",
+"fx": "dry",
+"say": "Hold still."
+},
+{
+"key": "8e5725c7",
+"who": "THE DRIVER",
+"line": "You owe me a car.",
+"secs": 1.8,
+"at": [
+"StoryStreet:647"
+],
+"voice": "driver",
+"mood": "calm",
+"fx": "dry",
+"say": "You owe me a car."
+},
+{
+"key": "cad81e00",
+"who": "THE DRIVER",
+"line": "You'd sit in the back and never say a word.",
+"secs": 3.4,
+"at": [
+"StoryStreet:863"
+],
+"voice": "driver",
+"mood": "weak",
+"fx": "dry",
+"say": "You'd sit in the back and never say a word."
+},
+{
+"key": "6b9bbd08",
+"who": "THE DRIVER",
+"line": "Ha... Ask him yourself. You two go way back.",
+"secs": 2.8,
+"at": [
+"StoryStreet:873"
+],
+"voice": "driver",
+"mood": "weak",
+"fx": "dry",
+"say": "Ha... Ask him yourself. You two go way back."
+},
+{
+"key": "a2dab985",
+"who": "THE DRIVER",
+"line": "And go home first. You'll want to see what's waiting.",
+"secs": 3.0,
+"at": [
+"StoryStreet:875"
+],
+"voice": "driver",
+"mood": "weak",
+"fx": "dry",
+"say": "And go home first. You'll want to see what's waiting."
+},
+{
+"key": "72f74a30",
+"who": "THE DRIVER",
+"line": "...",
+"secs": 1.4,
+"at": [
+"StoryStreet:882"
+],
+"voice": "driver",
+"mood": "calm",
+"fx": "dry",
+"say": ""
+},
+{
+"key": "8e341eb9",
+"who": "THE DRIVER",
+"line": "You'll see.",
+"secs": 1.8,
+"at": [
+"StoryStreet:884"
+],
+"voice": "driver",
+"mood": "weak",
+"fx": "dry",
+"say": "You'll see."
+},
+{
+"key": "b69b9db2",
+"who": "THE DRIVER",
+"line": "We got there first.",
+"secs": 2.4,
+"at": [
+"StoryStreet:887",
+"StoryRecap"
+],
+"voice": "driver",
+"mood": "weak",
+"fx": "dry",
+"say": "We got there first."
+},
+{
+"key": "2fce6987",
+"who": "THE FOREMAN",
+"line": "Boss wants you breathing. For now. Arms and legs are optional.",
+"secs": 3.0,
+"at": [
+"StoryForeman:139"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "Boss wants you breathing. For now. Arms and legs are optional."
+},
+{
+"key": "d2cab406",
+"who": "THE FOREMAN",
+"line": "You don't even know who you are. Do you?",
+"secs": 2.6,
+"at": [
+"StoryForeman:180"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "You don't even know who you are. Do you?"
+},
+{
+"key": "17ff6765",
+"who": "THE FOREMAN",
+"line": "You... really don't remember.",
+"secs": 2.4,
+"at": [
+"StoryGunFight:135"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "You... really don't remember."
+},
+{
+"key": "73128209",
+"who": "THE FOREMAN",
+"line": "The old man wants the book. Nine o'clock, you open a box for him.",
+"secs": 3.4,
+"at": [
+"StoryGunFight:140"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "The old man wants the book. Nine o'clock, you open a box for him."
+},
+{
+"key": "8b9de121",
+"who": "THE FOREMAN",
+"line": "...You really are empty.",
+"secs": 2.2,
+"at": [
+"StoryGunFight:145"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "You really are empty."
+},
+{
+"key": "15d9313d",
+"who": "THE FOREMAN",
+"line": "He needs your hand breathing till nine. Not the rest of you.",
+"secs": 2.8,
+"at": [
+"StoryGunFight:165"
+],
+"voice": "foreman",
+"mood": "calm",
+"fx": "dry",
+"say": "He needs your hand breathing till nine. Not the rest of you."
+},
+{
+"key": "36b809f6",
+"who": "THE HANDLER",
+"line": "Close. So close. You always did cut it fine.",
+"secs": 2.8,
+"at": [
+"StoryBackyard:527"
+],
+"voice": "handler",
+"mood": "calm",
+"fx": "dry",
+"say": "Close. So close. You always did cut it fine."
+},
+{
+"key": "960a2ee7",
+"who": "THE HANDLER",
+"line": "I set up your jobs for ten years. Now I get the book. And the son's chair.",
+"secs": 3.6,
+"at": [
+"StoryBackyard:529"
+],
+"voice": "handler",
+"mood": "calm",
+"fx": "dry",
+"say": "I set up your jobs for ten years. Now I get the book. And the son's chair."
+},
+{
+"key": "c5154768",
+"who": "THE HANDLER",
+"line": "Ten years I made you look good! You owe me a thank you!",
+"secs": 2.8,
+"at": [
+"StoryBackyard:555"
+],
+"voice": "handler",
+"mood": "shout",
+"fx": "dry",
+"say": "Ten years I made you look good! You owe me a thank you!"
+},
+{
+"key": "db8298c4",
+"who": "THE HANDLER",
+"line": "...Kessel Hill. The old fort, with the observatory.",
+"secs": 3.2,
+"at": [
+"StoryBackyard:616"
+],
+"voice": "handler",
+"mood": "weak",
+"fx": "dry",
+"say": "Kessel Hill. The old fort, with the observatory."
+},
+{
+"key": "3eb5ea6a",
+"who": "THE HANDLER",
+"line": "He won't hurt her. She was bait. We kept her by the swings till you came home.",
+"secs": 3.2,
+"at": [
+"StoryBackyard:618"
+],
+"voice": "handler",
+"mood": "weak",
+"fx": "dry",
+"say": "He won't hurt her. She was bait. We kept her by the swings till you came home."
+},
+{
+"key": "f664b439",
+"who": "THE HANDLER",
+"line": "He pulled you off the street at nineteen. You were more his son than Silas ever was...",
+"secs": 4.0,
+"at": [
+"StoryBackyard:620"
+],
+"voice": "handler",
+"mood": "weak",
+"fx": "dry",
+"say": "He pulled you off the street at nineteen. You were more his son than Silas ever was..."
+},
+{
+"key": "e6c93fff",
+"who": "THE HANDLER",
+"line": "...and you just killed Silas.",
+"secs": 2.4,
+"at": [
+"StoryBackyard:622"
+],
+"voice": "handler",
+"mood": "weak",
+"fx": "dry",
+"say": "and you just killed Silas."
+},
+{
+"key": "5ad38b54",
+"who": "THE WARDEN",
+"line": "Twenty years I kept his door. Boss says whoever brings the book gets the chair.",
+"secs": 3.6,
+"at": [
+"StoryFortress:476",
+"StoryKessel:927"
+],
+"voice": "warden",
+"mood": "calm",
+"fx": "dry",
+"say": "Twenty years I kept his door. Boss says whoever brings the book gets the chair."
+},
+{
+"key": "2eb18c24",
+"who": "THE WARDEN",
+"line": "No further.",
+"secs": 1.6,
+"at": [
+"StoryFortress:485",
+"StoryKessel:946"
+],
+"voice": "warden",
+"mood": "calm",
+"fx": "dry",
+"say": "No further."
+},
+{
+"key": "768d21fe",
+"who": "THE WARDEN",
+"line": "Mind your head.",
+"secs": 1.6,
+"at": [
+"StoryFortress:516"
+],
+"voice": "warden",
+"mood": "calm",
+"fx": "dry",
+"say": "Mind your head."
+},
+{
+"key": "34184e2b",
+"who": "THE WARDEN",
+"line": "Go on up. He's waiting. He's been waiting years.",
+"secs": 3.4,
+"at": [
+"StoryFortress:642",
+"StoryKessel:991"
+],
+"voice": "warden",
+"mood": "weak",
+"fx": "dry",
+"say": "Go on up. He's waiting. He's been waiting years."
+},
+{
+"key": "24fc8ac1",
+"who": "THE WARDEN",
+"line": "Boss falls... hill burns. Nothing left... for Harrow.",
+"secs": 3.4,
+"at": [
+"StoryFortress:645",
+"StoryKessel:993"
+],
+"voice": "warden",
+"mood": "weak",
+"fx": "dry",
+"say": "Boss falls... hill burns. Nothing left... for Harrow."
+},
+{
+"key": "1e099de2",
+"who": "THE WARDEN",
+"line": "Mine now.",
+"secs": 1.6,
+"at": [
+"StoryKessel:970"
+],
+"voice": "warden",
+"mood": "calm",
+"fx": "dry",
+"say": "Mine now."
+},
+{
+"key": "19b47c2d",
+"who": "THUG",
+"line": "The book! Get the book!",
+"secs": 2.0,
+"at": [
+"BookBarks",
+"KesselBarks"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "The book! Get the book!"
+},
+{
+"key": "80c1ba5e",
+"who": "THUG",
+"line": "Silas's place is mine!",
+"secs": 2.0,
+"at": [
+"BookBarks",
+"KesselBarks"
+],
+"voice": "thugb",
+"mood": "shout",
+"fx": "dry",
+"say": "Silas's place is mine!"
+},
+{
+"key": "fbe4a6d7",
+"who": "THUG",
+"line": "Take it off his body!",
+"secs": 2.0,
+"at": [
+"BookBarks",
+"KesselBarks"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "Take it off his body!"
+},
+{
+"key": "c4ad702e",
+"who": "THUG",
+"line": "The chair goes to whoever gets the book!",
+"secs": 2.0,
+"at": [
+"BookBarks"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "The chair goes to whoever gets the book!"
+},
+{
+"key": "edc8cb70",
+"who": "THUG",
+"line": "He's one man! ONE MAN!",
+"secs": 2.0,
+"at": [
+"BookBarks",
+"KesselBarks"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "He's one man! One man!"
+},
+{
+"key": "e7803b09",
+"who": "THUG",
+"line": "Boss is watching! Make it count!",
+"secs": 2.0,
+"at": [
+"BookBarks"
+],
+"voice": "thugb",
+"mood": "shout",
+"fx": "dry",
+"say": "Boss is watching! Make it count!"
+},
+{
+"key": "825be71a",
+"who": "THUG",
+"line": "Boss is watching!",
+"secs": 2.0,
+"at": [
+"KesselBarks"
+],
+"voice": "thugb",
+"mood": "shout",
+"fx": "dry",
+"say": "Boss is watching!"
+},
+{
+"key": "510c56c8",
+"who": "THUG",
+"line": "Whoever gets the book gets the chair!",
+"secs": 2.0,
+"at": [
+"KesselBarks"
+],
+"voice": "thugb",
+"mood": "shout",
+"fx": "dry",
+"say": "Whoever gets the book gets the chair!"
+},
+{
+"key": "9f4599e4",
+"who": "THUG",
+"line": "Get behind him!",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thuga",
+"mood": "shout",
+"fx": "dry",
+"say": "Get behind him!"
+},
+{
+"key": "fccd249d",
+"who": "THUG",
+"line": "Round the back. Go.",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "Round the back. Go."
+},
+{
+"key": "4083c858",
+"who": "THUG",
+"line": "Box him in!",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thuga",
+"mood": "shout",
+"fx": "dry",
+"say": "Box him in!"
+},
+{
+"key": "1a25c3be",
+"who": "THUG",
+"line": "Other side. Now.",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thugb",
+"mood": "shout",
+"fx": "dry",
+"say": "Other side. Now."
+},
+{
+"key": "1cced2c2",
+"who": "THUG",
+"line": "Take his back!",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "Take his back!"
+},
+{
+"key": "c44a4bc2",
+"who": "THUG",
+"line": "I've got the front. Go round.",
+"secs": 1.4,
+"at": [
+"PincerLines"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "I've got the front. Go round."
+},
+{
+"key": "cb12f3c0",
+"who": "THUG",
+"line": "There he is! Take the book. Break his legs.",
+"secs": 2.6,
+"at": [
+"StoryBackyard:290"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "There he is! Take the book. Break his legs."
+},
+{
+"key": "54953bc3",
+"who": "THUG",
+"line": "...He's different.",
+"secs": 1.4,
+"at": [
+"StoryDuel:167"
+],
+"voice": "thugc",
+"mood": "calm",
+"fx": "dry",
+"say": "He's different."
+},
+{
+"key": "3cdddd85",
+"who": "THUG",
+"line": "...Who ARE you?",
+"secs": 1.3,
+"at": [
+"StoryDuel:209"
+],
+"voice": "thugc",
+"mood": "calm",
+"fx": "dry",
+"say": "Who are you?"
+},
+{
+"key": "db987bb7",
+"who": "THUG",
+"line": "Stay down this time.",
+"secs": 1.4,
+"at": [
+"StoryDuel:75"
+],
+"voice": "thugc",
+"mood": "calm",
+"fx": "dry",
+"say": "Stay down this time."
+},
+{
+"key": "417c758a",
+"who": "THUG",
+"line": "Get him!",
+"secs": 1.0,
+"at": [
+"StoryEscape:151",
+"StoryDuel:107"
+],
+"voice": "thuga",
+"mood": "shout",
+"fx": "dry",
+"say": "Get him!"
+},
+{
+"key": "29656bd6",
+"who": "THUG",
+"line": "Look at him. Crawling.",
+"secs": 1.6,
+"at": [
+"StoryEscape:236"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "Look at him. Crawling."
+},
+{
+"key": "f52079b9",
+"who": "THUG",
+"line": "No toys.",
+"secs": 1.4,
+"at": [
+"StoryEscape:558"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "No toys."
+},
+{
+"key": "73e93f39",
+"who": "THUG",
+"line": "He's awake. Easy... boss wants him breathing.",
+"secs": 1.6,
+"at": [
+"StoryIntro:871"
+],
+"voice": "thuga",
+"mood": "calm",
+"fx": "dry",
+"say": "He's awake. Easy... boss wants him breathing."
+},
+{
+"key": "75b049b8",
+"who": "THUG",
+"line": "Put him back in the chair.",
+"secs": 1.4,
+"at": [
+"StoryIntro:872"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "Put him back in the chair."
+},
+{
+"key": "c6da25f1",
+"who": "THUG",
+"line": "The book. Hand it over.",
+"secs": 2.4,
+"at": [
+"StoryStreet:187"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "The book. Hand it over."
+},
+{
+"key": "e6a3f830",
+"who": "THUG",
+"line": "Have it your way. V wants it off your body.",
+"secs": 2.4,
+"at": [
+"StoryStreet:206"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "Have it your way. Vee wants it off your body."
+},
+{
+"key": "f9b11782",
+"who": "THUG",
+"line": "He's fighting like... like one of us. Get him!",
+"secs": 2.0,
+"at": [
+"StoryTraining:1159"
+],
+"voice": "thuga",
+"mood": "shout",
+"fx": "dry",
+"say": "He's fighting like... like one of us. Get him!"
+},
+{
+"key": "40bd4af5",
+"who": "THUG",
+"line": "Hey! I can hear you!",
+"secs": 1.2,
+"at": [
+"StoryTraining:1273"
+],
+"voice": "thugc",
+"mood": "shout",
+"fx": "dry",
+"say": "Hey! I can hear you!"
+},
+{
+"key": "819acf1a",
+"who": "THUG",
+"line": "Go on, then. Show us what you've got left.",
+"secs": 2.2,
+"at": [
+"StoryTraining:180"
+],
+"voice": "thuga",
+"mood": "calm",
+"fx": "dry",
+"say": "Go on, then. Show us what you've got left."
+},
+{
+"key": "32fcd66a",
+"who": "THUG",
+"line": "Enough. Boss said breathing. Nobody said walking.",
+"secs": 1.8,
+"at": [
+"StoryTraining:221"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "dry",
+"say": "Enough. Boss said breathing. Nobody said walking."
+},
+{
+"key": "303f842e",
+"who": "VOICE, BEYOND THE SHUTTER",
+"line": "Kovac went quiet. Get in there. ALL of you.",
+"secs": 2.4,
+"at": [
+"StoryHall:147"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "wall",
+"say": "Kovac went quiet. Get in there. ALL of you."
+},
+{
+"key": "9bad543d",
+"who": "VOICE, BEYOND THE SHUTTER",
+"line": "He's waking up.",
+"secs": 1.6,
+"at": [
+"StoryIntro:1515"
+],
+"voice": "thuga",
+"mood": "calm",
+"fx": "wall",
+"say": "He's waking up."
+},
+{
+"key": "c33d7d41",
+"who": "VOICE, BEYOND THE SHUTTER",
+"line": "Leave him. Boss wants him breathing.",
+"secs": 2.2,
+"at": [
+"StoryIntro:1517"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "wall",
+"say": "Leave him. Boss wants him breathing."
+},
+{
+"key": "54659c8b",
+"who": "VOICE, BEYOND THE SHUTTER",
+"line": "Dead, that box goes straight to the cops.",
+"secs": 2.4,
+"at": [
+"StoryIntro:1519"
+],
+"voice": "thuga",
+"mood": "calm",
+"fx": "wall",
+"say": "Dead, that box goes straight to the cops."
+},
+{
+"key": "c384f40a",
+"who": "VOICE, BEYOND THE SHUTTER",
+"line": "Nine o'clock, the bank opens. Then he's yours.",
+"secs": 2.6,
+"at": [
+"StoryIntro:1521"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "wall",
+"say": "Nine o'clock, the bank opens. Then he's yours."
+},
+{
+"key": "be53ba9f",
+"who": "VOICE, FROM ABOVE",
+"line": "He's in. Close it.",
+"secs": 2.2,
+"at": [
+"StoryKessel:531"
+],
+"voice": "captain",
+"mood": "calm",
+"fx": "hailer",
+"say": "He's in. Close it."
+},
+{
+"key": "c5ec22c2",
+"who": "VOICE, FROM THE TOWER",
+"line": "Come up, old friend. She's been asking for you.",
+"secs": 3.6,
+"at": [
+"StoryFortress:735"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "walkie",
+"say": "Come up, old friend. She's been asking for you."
+},
+{
+"key": "b781458f",
+"who": "VOICE, FROM THE WALLS",
+"line": "He's in. Close it. Nobody touches the girl. Everybody touches him.",
+"secs": 3.0,
+"at": [
+"StoryFortress:411"
+],
+"voice": "captain",
+"mood": "calm",
+"fx": "hailer",
+"say": "He's in. Close it. Nobody touches the girl. Everybody touches him."
+},
+{
+"key": "4312df33",
+"who": "VOICE, IN THE VAN",
+"line": "Who are you talking to? Get away from that window!",
+"secs": 2.4,
+"at": [
+"StoryBackyard:267"
+],
+"voice": "thugb",
+"mood": "calm",
+"fx": "walkie",
+"say": "Who are you talking to? Get away from that window!"
+},
+{
+"key": "27dfa619",
+"who": "VOICE, UPSTAIRS",
+"line": "Bag the rest. Silas wants this place spotless before the police come back.",
+"secs": 3.6,
+"at": [
+"StoryHome:477"
+],
+"voice": "thugc",
+"mood": "calm",
+"fx": "wall",
+"say": "Bag the rest. Silas wants this place spotless before the police come back."
+},
+{
+"key": "90edf783",
+"who": "VOSS",
+"line": "Hands now? I taught you those too.",
+"secs": 2.8,
+"at": [
+"HandsLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Hands now? I taught you those too."
+},
+{
+"key": "09b32c19",
+"who": "VOSS",
+"line": "Slower. You're angry. Angry men die young.",
+"secs": 2.8,
+"at": [
+"HandsLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Slower. You're angry. Angry men die young."
+},
+{
+"key": "d32b1033",
+"who": "VOSS",
+"line": "Look at you. Six years out, and you still walk like one of mine.",
+"secs": 3.4,
+"at": [
+"StoryFinale:190"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Look at you. Six years out, and you still walk like one of mine."
+},
+{
+"key": "d635f93b",
+"who": "VOSS",
+"line": "You know why we're here. You remember now. That night.",
+"secs": 3.0,
+"at": [
+"StoryFinale:195"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "You know why we're here. You remember now. That night."
+},
+{
+"key": "d9c057ee",
+"who": "VOSS",
+"line": "Bring them to me. All of them. Alive.",
+"secs": 3.0,
+"at": [
+"StoryFinale:197",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "anger",
+"fx": "memory",
+"say": "Bring them to me. All of them. Alive."
+},
+{
+"key": "1fa2baa9",
+"who": "VOSS",
+"line": "Six years I lived on your mercy. One phone call, and I'm finished.",
+"secs": 3.6,
+"at": [
+"StoryFinale:198",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Six years I lived on your mercy. One phone call, and I'm finished."
+},
+{
+"key": "94e5e80e",
+"who": "VOSS",
+"line": "So I learned your trick. If I fall, Kessel falls with me. Every page of it.",
+"secs": 3.6,
+"at": [
+"StoryFinale:200"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "So I learned your trick. If I fall, Kessel falls with me. Every page of it."
+},
+{
+"key": "af1bf8d5",
+"who": "VOSS",
+"line": "Then a detective at your door. What was I meant to do? Wait?",
+"secs": 3.4,
+"at": [
+"StoryFinale:202"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Then a detective at your door. What was I meant to do? Wait?"
+},
+{
+"key": "6a7236b2",
+"who": "VOSS",
+"line": "I told him to bring her. He never listened. Not once in his life.",
+"secs": 3.6,
+"at": [
+"StoryFinale:204"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "I told him to bring her. He never listened. Not once in his life."
+},
+{
+"key": "5ea7d09c",
+"who": "VOSS",
+"line": "...I know. And I still loved him. That's what fathers do. You'd know.",
+"secs": 4.0,
+"at": [
+"StoryFinale:209",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "I know. And I still loved him. That's what fathers do. You'd know."
+},
+{
+"key": "443a522f",
+"who": "VOSS",
+"line": "Yes. So here we are.",
+"secs": 2.2,
+"at": [
+"StoryFinale:213"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "Yes. So here we are."
+},
+{
+"key": "0b0109c8",
+"who": "VOSS",
+"line": "You've killed my whole house to get here. Now: the book. Or she learns to fly.",
+"secs": 4.0,
+"at": [
+"StoryFinale:223"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "You've killed my whole house to get here. Now: the book. Or she learns to fly."
+},
+{
+"key": "70c9aefe",
+"who": "VOSS",
+"line": "Run along, little one.",
+"secs": 2.0,
+"at": [
+"StoryFinale:238"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Run along, little one."
+},
+{
+"key": "1f022542",
+"who": "VOSS",
+"line": "...I did teach you better than to trust me.",
+"secs": 2.8,
+"at": [
+"StoryFinale:265"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "I did teach you better than to trust me."
+},
+{
+"key": "f88ace01",
+"who": "VOSS",
+"line": "Pick it up. I won't cut down an unarmed student.",
+"secs": 2.6,
+"at": [
+"StoryFinale:390"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Pick it up. I won't cut down an unarmed student."
+},
+{
+"key": "a9a48c1c",
+"who": "VOSS",
+"line": "Show me what's left of my best student.",
+"secs": 2.6,
+"at": [
+"StoryFinale:394"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Show me what's left of my best student."
+},
+{
+"key": "0a1be700",
+"who": "VOSS",
+"line": "Do you remember this?",
+"secs": 2.0,
+"at": [
+"StoryFinale:469"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Do you remember this?"
+},
+{
+"key": "032589a1",
+"who": "VOSS",
+"line": "...Well taught.",
+"secs": 2.0,
+"at": [
+"StoryFinale:497"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Well taught."
+},
+{
+"key": "3c510779",
+"who": "VOSS",
+"line": "Your guard drops when you're angry. It always did.",
+"secs": 2.8,
+"at": [
+"StoryRoofRace"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Your guard drops when you're angry. It always did."
+},
+{
+"key": "7851d446",
+"who": "VOSS",
+"line": "Too early. You always were.",
+"secs": 1.8,
+"at": [
+"StoryRoofRace:1105"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Too early. You always were."
+},
+{
+"key": "72fb869d",
+"who": "VOSS",
+"line": "Slow.",
+"secs": 1.0,
+"at": [
+"StoryRoofRace:1446"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Slow."
+},
+{
+"key": "cf7c2653",
+"who": "VOSS",
+"line": "Give it to me. You won't. You never could.",
+"secs": 2.4,
+"at": [
+"StoryRoofRace:1530"
+],
+"voice": "voss",
+"mood": "anger",
+"fx": "dry",
+"say": "Give it to me. You won't. You never could."
+},
+{
+"key": "0cb7a203",
+"who": "VOSS",
+"line": "Go on. I taught you that too.",
+"secs": 2.8,
+"at": [
+"StoryRoofRace:1685"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Go on. I taught you that too."
+},
+{
+"key": "2a041717",
+"who": "VOSS",
+"line": "We're the same, you and me. You know we are.",
+"secs": 3.2,
+"at": [
+"StoryRoofRace:2003"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "We're the same, you and me. You know we are."
+},
+{
+"key": "2cdbaa47",
+"who": "VOSS",
+"line": "Give me your hand, son.",
+"secs": 2.4,
+"at": [
+"StoryRoofRace:2006",
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "Give me your hand, son."
+},
+{
+"key": "df1c5c95",
+"who": "VOSS",
+"line": "...Good boy.",
+"secs": 1.8,
+"at": [
+"StoryRoofRace:2023"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "Good boy."
+},
+{
+"key": "af59221d",
+"who": "VOSS",
+"line": "You still lead with your heart. I taught you better.",
+"secs": 2.8,
+"at": [
+"StoryRoofRace:488"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "You still lead with your heart. I taught you better."
+},
+{
+"key": "8113a8d6",
+"who": "VOSS",
+"line": "...Better.",
+"secs": 1.4,
+"at": [
+"StoryRoofRace:528"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Better."
+},
+{
+"key": "d928dd7f",
+"who": "VOSS",
+"line": "...What are you doing?",
+"secs": 2.2,
+"at": [
+"StoryRoofRace:625"
+],
+"voice": "voss",
+"mood": "broken",
+"fx": "dry",
+"say": "What are you doing?"
+},
+{
+"key": "86e5c3e1",
+"who": "VOSS",
+"line": "Enough of the old ways.",
+"secs": 1.6,
+"at": [
+"StoryRoofRace:689"
+],
+"voice": "voss",
+"mood": "anger",
+"fx": "dry",
+"say": "Enough of the old ways."
+},
+{
+"key": "ca2f9823",
+"who": "VOSS",
+"line": "Like the yard at Kessel. First hand on it.",
+"secs": 2.4,
+"at": [
+"StoryRoofRace:893"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Like the yard at Kessel. First hand on it."
+},
+{
+"key": "f224e672",
+"who": "VOSS",
+"line": "Again.",
+"secs": 1.2,
+"at": [
+"StoryRoofRace:934"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Again."
+},
+{
+"key": "958118b8",
+"who": "VOSS",
+"line": "You showed me that one already.",
+"secs": 1.9,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "You showed me that one already."
+},
+{
+"key": "6420e23f",
+"who": "VOSS",
+"line": "Again? I know that cut. I taught it.",
+"secs": 1.9,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Again? I know that cut. I taught it."
+},
+{
+"key": "fa3990fc",
+"who": "VOSS",
+"line": "Too soon. Wait for it.",
+"secs": 1.3,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Too soon. Wait for it."
+},
+{
+"key": "59f2d6a0",
+"who": "VOSS",
+"line": "Too late.",
+"secs": 1.3,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Too late."
+},
+{
+"key": "b442fe62",
+"who": "VOSS",
+"line": "High.",
+"secs": 0.8,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "High."
+},
+{
+"key": "6d12a248",
+"who": "VOSS",
+"line": "Low.",
+"secs": 0.8,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Low."
+},
+{
+"key": "14c1c403",
+"who": "VOSS",
+"line": "Side.",
+"secs": 0.8,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Side."
+},
+{
+"key": "58c21074",
+"who": "VOSS",
+"line": "Straight.",
+"secs": 0.8,
+"at": [
+"StoryRoofRounds"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Straight."
+},
+{
+"key": "1e1712de",
+"who": "VOSS",
+"line": "Then die with empty hands.",
+"secs": 1.7,
+"at": [
+"StoryRoofRounds:114"
+],
+"voice": "voss",
+"mood": "anger",
+"fx": "dry",
+"say": "Then die with empty hands."
+},
+{
+"key": "9bae2856",
+"who": "VOSS",
+"line": "The lamps are gone. Can you still find me?",
+"secs": 2.8,
+"at": [
+"StoryRoofRounds:260"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "The lamps are gone. Can you still find me?"
+},
+{
+"key": "195259ee",
+"who": "VOSS",
+"line": "Over here.",
+"secs": 1.2,
+"at": [
+"StoryRoofRounds:350"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Over here."
+},
+{
+"key": "6f0ba9ce",
+"who": "VOSS",
+"line": "No blades. No light. Nowhere left behind me.",
+"secs": 2.8,
+"at": [
+"StoryRoofRounds:394"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "No blades. No light. Nowhere left behind me."
+},
+{
+"key": "a9249580",
+"who": "VOSS",
+"line": "One step, son. That's all it ever was.",
+"secs": 2.4,
+"at": [
+"StoryRoofRounds:547"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "One step, son. That's all it ever was."
+},
+{
+"key": "3b65b405",
+"who": "VOSS",
+"line": "...There he is.",
+"secs": 1.6,
+"at": [
+"StoryRoofRounds:590"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "There he is."
+},
+{
+"key": "42fad8fa",
+"who": "VOSS",
+"line": "...Good. Watch the blade. Never the man.",
+"secs": 2.4,
+"at": [
+"StoryRoofRounds:76"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Good. Watch the blade. Never the man."
+},
+{
+"key": "2c44157e",
+"who": "VOSS",
+"line": "Nineteen, and you held a blade like a shovel. Look at you.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Nineteen, and you held a blade like a shovel. Look at you."
+},
+{
+"key": "f0fd447d",
+"who": "VOSS",
+"line": "Feet first. I told you a thousand mornings in that yard.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Feet first. I told you a thousand mornings in that yard."
+},
+{
+"key": "d8cf9d85",
+"who": "VOSS",
+"line": "Out on the cut. Breathe out. You still forget.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Out on the cut. Breathe out. You still forget."
+},
+{
+"key": "ff85ab35",
+"who": "VOSS",
+"line": "I gave Silas your old blade. He never held it like you.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "I gave Silas your old blade. He never held it like you."
+},
+{
+"key": "f15090f9",
+"who": "VOSS",
+"line": "Every name in that book, you helped me write.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "Every name in that book, you helped me write."
+},
+{
+"key": "29b054c5",
+"who": "VOSS",
+"line": "You were the best I ever made. Then you went soft.",
+"secs": 2.8,
+"at": [
+"TeacherLines"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "dry",
+"say": "You were the best I ever made. Then you went soft."
+},
+{
+"key": "a1b89208",
+"who": "VOSS MEMORY",
+"line": "Point first. The edge is for after.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:180"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Point first. The edge is for after."
+},
+{
+"key": "b4b36be2",
+"who": "VOSS MEMORY",
+"line": "Your edge wandered. A cut is one line.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:216"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Your edge wandered. A cut is one line."
+},
+{
+"key": "7a00450a",
+"who": "VOSS MEMORY",
+"line": "Cut him as he decides. Not after.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:223"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Cut him as he decides. Not after."
+},
+{
+"key": "27aba17d",
+"who": "VOSS MEMORY",
+"line": "Out of distance as he swings. Cut as it falls through air.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:228"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Out of distance as he swings. Cut as it falls through air."
+},
+{
+"key": "d5693fcc",
+"who": "VOSS MEMORY",
+"line": "Don't meet his sword. Meet his line.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:389"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Don't meet his sword. Meet his line."
+},
+{
+"key": "7ee348b7",
+"who": "VOSS MEMORY",
+"line": "Draw only once. Make it enough.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:406"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Draw only once. Make it enough."
+},
+{
+"key": "2a7ea713",
+"who": "VOSS MEMORY",
+"line": "Win before the blade is out.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:438"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Win before the blade is out."
+},
+{
+"key": "ddb2f8b7",
+"who": "VOSS MEMORY",
+"line": "The line comes before the blade.",
+"secs": 3.4,
+"at": [
+"HeroKatanaV4:70"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "The line comes before the blade."
+},
+{
+"key": "6b426f12",
+"who": "VOSS MEMORY",
+"line": "Take the high step. Always.",
+"secs": 2.8,
+"at": [
+"StoryKessel:620"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Take the high step. Always."
+},
+{
+"key": "e8c4abd2",
+"who": "VOSS MEMORY",
+"line": "Again. Three lines. One breath.",
+"secs": 2.8,
+"at": [
+"StoryKessel:835"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Again. Three lines. One breath."
+},
+{
+"key": "cba931cd",
+"who": "VOSS MEMORY",
+"line": "You will use this on me one day. That's how I'll know I taught you well.",
+"secs": 4.0,
+"at": [
+"StoryKessel:850"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "You will use this on me one day. That's how I'll know I taught you well."
+},
+{
+"key": "8101feb7",
+"who": "VOSS MEMORY",
+"line": "To my best student.",
+"secs": 5.0,
+"at": [
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "To my best student."
+},
+{
+"key": "0e74736d",
+"who": "VOSS MEMORY",
+"line": "Only his hand opens four-one-seven. Keep him alive till nine. Get the book. Then finish him.",
+"secs": 5.0,
+"at": [
+"StoryRecap"
+],
+"voice": "voss",
+"mood": "calm",
+"fx": "memory",
+"say": "Only his hand opens four one seven. Keep him alive till nine. Get the book. Then finish him."
+},
+{
+"key": "ea8ae80c",
+"who": "WALKIE",
+"line": "The bad men came. Lots of them, in the hall.",
+"secs": 3.0,
+"at": [
+"MayaTells"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "The bad men came. Lots of them, in the hall."
+},
+{
+"key": "8a47c368",
+"who": "WALKIE",
+"line": "Mama gave me the walkie and said run to the slide and hide, like we practised.",
+"secs": 4.4,
+"at": [
+"MayaTells"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Mama gave me the walkie and said run to the slide and hide, like we practised."
+},
+{
+"key": "461871b4",
+"who": "WALKIE",
+"line": "There was a big bang. I didn't look. I didn't look, Papa.",
+"secs": 3.8,
+"at": [
+"MayaTells"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "There was a big bang. I didn't look. I didn't look, Papa."
+},
+{
+"key": "0cae2129",
+"who": "WALKIE",
+"line": "I was so quiet under the slide... but my walkie went kssh.",
+"secs": 3.6,
+"at": [
+"MayaTells"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "I was so quiet under the slide... but my walkie went ksshh."
+},
+{
+"key": "bbffb9f2",
+"who": "WALKIE",
+"line": "And they found me with a torch.",
+"secs": 2.6,
+"at": [
+"MayaTells"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "And they found me with a torch."
+},
+{
+"key": "1999a02b",
+"who": "WALKIE",
+"line": "I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost.",
+"secs": 4.4,
+"at": [
+"MayaTells",
+"StoryRecap"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "I dropped my ribbon so you'd find the way. Mama said leave a trail if you're lost."
+},
+{
+"key": "d358e008",
+"who": "WALKIE",
+"line": "...Papa? Is that you? Over.",
+"secs": 2.6,
+"at": [
+"StoryBackyard:214"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Papa? Is that you? Over."
+},
+{
+"key": "ca08dc91",
+"who": "WALKIE",
+"line": "Papa!",
+"secs": 1.4,
+"at": [
+"StoryBackyard:226"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "Papa!"
+},
+{
+"key": "f22db5c5",
+"who": "WALKIE",
+"line": "I knew you'd answer. Mama said you always answer.",
+"secs": 3.2,
+"at": [
+"StoryBackyard:227",
+"StoryRecap"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "I knew you'd answer. Mama said you always answer."
+},
+{
+"key": "79c4948a",
+"who": "WALKIE",
+"line": "My knee. I was brave. I didn't cry... a lot.",
+"secs": 3.0,
+"at": [
+"StoryBackyard:242"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "My knee. I was brave. I didn't cry... a lot."
+},
+{
+"key": "bc010a77",
+"who": "WALKIE",
+"line": "In a van. It smells like petrol. I can see the swings through the little window...",
+"secs": 3.8,
+"at": [
+"StoryBackyard:256"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "In a van. It smells like petrol. I can see the swings through the little window..."
+},
+{
+"key": "32a2afa3",
+"who": "WALKIE",
+"line": "...and I can see you!",
+"secs": 2.0,
+"at": [
+"StoryBackyard:257"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "and I can see you!"
+},
+{
+"key": "cc4d26eb",
+"who": "WALKIE",
+"line": "There's lots of shouting. Is that you?",
+"secs": 2.6,
+"at": [
+"StoryBackyardV2:239"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "There's lots of shouting. Is that you?"
+},
+{
+"key": "780c2562",
+"who": "WALKIE",
+"line": "One... two... three.",
+"secs": 2.4,
+"at": [
+"StoryBackyardV2:247"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "One... two... three."
+},
+{
+"key": "da3f9388",
+"who": "WALKIE",
+"line": "Papa... did you find Mama?",
+"secs": 2.6,
+"at": [
+"StoryBackyardV2:251"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Papa... did you find Mama?"
+},
+{
+"key": "67fd2f96",
+"who": "WALKIE",
+"line": "Okay. She'll be worried.",
+"secs": 2.2,
+"at": [
+"StoryBackyardV2:268"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Okay. She'll be worried."
+},
+{
+"key": "23b21465",
+"who": "WALKIE",
+"line": "...Papa?",
+"secs": 1.6,
+"at": [
+"StoryBackyardV2:276"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Papa?"
+},
+{
+"key": "aea2fd9a",
+"who": "WALKIE",
+"line": "They're starting the van! Papa, hurry!",
+"secs": 2.6,
+"at": [
+"StoryBackyardV2:288"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "They're starting the van! Papa, hurry!"
+},
+{
+"key": "aeec0a71",
+"who": "WALKIE",
+"line": "PAPA!",
+"secs": 1.8,
+"at": [
+"StoryBackyardV2:319"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "Papa!"
+},
+{
+"key": "c1dea567",
+"who": "WALKIE",
+"line": "Papa... I can't... hear y—",
+"secs": 2.4,
+"at": [
+"StoryBackyardV2:346"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Papa... I can't... hear y-"
+},
+{
+"key": "655b1dbb",
+"who": "WALKIE",
+"line": "Papa! I see you! You're tiny!",
+"secs": 2.6,
+"at": [
+"StoryFortress:713",
+"StoryRecap"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "Papa! I see you! You're tiny!"
+},
+{
+"key": "e3b3b70a",
+"who": "WALKIE",
+"line": "We heard it together!",
+"secs": 2.0,
+"at": [
+"StoryFortress:723"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "We heard it together!"
+},
+{
+"key": "211bf341",
+"who": "WALKIE",
+"line": "The cane man is taking me up to the roof.",
+"secs": 2.8,
+"at": [
+"StoryFortress:727"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "The cane man is taking me up to the roof."
+},
+{
+"key": "9b5341ec",
+"who": "WALKIE",
+"line": "Papa! You jumped! You're so high!",
+"secs": 2.6,
+"at": [
+"StoryKessel:1070"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "Papa! You jumped! You're so high!"
+},
+{
+"key": "8bdd210f",
+"who": "WALKIE",
+"line": "...pa? ...Papa?",
+"secs": 2.0,
+"at": [
+"StoryRoad:440"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Pa? Papa?"
+},
+{
+"key": "625be40f",
+"who": "WALKIE",
+"line": "They put me in a big room with a window. There's a giant telescope.",
+"secs": 3.8,
+"at": [
+"StoryRoad:447"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "They put me in a big room with a window. There's a giant telescope."
+},
+{
+"key": "944a8e7d",
+"who": "WALKIE",
+"line": "The man with the cane gave me hot chocolate.",
+"secs": 2.8,
+"at": [
+"StoryRoad:448"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "The man with the cane gave me hot chocolate."
+},
+{
+"key": "8e4292e1",
+"who": "WALKIE",
+"line": "...I already drank it. It was nice.",
+"secs": 2.6,
+"at": [
+"StoryRoad:452"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "I already drank it. It was nice."
+},
+{
+"key": "5bc9f4aa",
+"who": "WALKIE",
+"line": "Papa? When will you come to me?",
+"secs": 2.6,
+"at": [
+"StoryRoad:463"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Papa? When will you come to me?"
+},
+{
+"key": "7df3b8b5",
+"who": "WALKIE",
+"line": "That was loud!",
+"secs": 1.5,
+"at": [
+"StoryRoad:465"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "That was loud!"
+},
+{
+"key": "b966e09c",
+"who": "WALKIE",
+"line": "I'll count!",
+"secs": 1.4,
+"at": [
+"StoryRoad:469"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "I'll count!"
+},
+{
+"key": "295ebbf8",
+"who": "WALKIE",
+"line": "One...",
+"secs": 1.0,
+"at": [
+"StoryRoad:470",
+"StoryRoad:472",
+"StoryRoad:474"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "One..."
+},
+{
+"key": "23988d56",
+"who": "WALKIE",
+"line": "Two...",
+"secs": 1.0,
+"at": [
+"StoryRoad:470",
+"StoryRoad:472"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Two..."
+},
+{
+"key": "06eb4e40",
+"who": "WALKIE",
+"line": "Three...",
+"secs": 1.0,
+"at": [
+"StoryRoad:470"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Three..."
+},
+{
+"key": "f6d9f2e0",
+"who": "WALKIE",
+"line": "Four...",
+"secs": 1.0,
+"at": [
+"StoryRoad:470"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Four..."
+},
+{
+"key": "ba5a8936",
+"who": "WALKIE",
+"line": "Four! That's a long time, Papa.",
+"secs": 2.6,
+"at": [
+"StoryRoad:471"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Four! That's a long time, Papa."
+},
+{
+"key": "f980eb70",
+"who": "WALKIE",
+"line": "Only two! You're coming!",
+"secs": 2.4,
+"at": [
+"StoryRoad:473"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "Only two! You're coming!"
+},
+{
+"key": "b54389fe",
+"who": "WALKIE",
+"line": "One! It was nearly the same!",
+"secs": 2.4,
+"at": [
+"StoryRoad:475"
+],
+"voice": "maya",
+"mood": "shout",
+"fx": "walkie",
+"say": "One! It was nearly the same!"
+},
+{
+"key": "133bf9ee",
+"who": "WALKIE",
+"line": "Papa? The cane man says you used to be like him.",
+"secs": 3.0,
+"at": [
+"StoryRoad:488"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Papa? The cane man says you used to be like him."
+},
+{
+"key": "839e1890",
+"who": "WALKIE",
+"line": "Are you a bad man?",
+"secs": 2.2,
+"at": [
+"StoryRoad:489"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Are you a bad man?"
+},
+{
+"key": "5ed70b96",
+"who": "WALKIE",
+"line": "Mama says people can change. Like caterpillars.",
+"secs": 3.2,
+"at": [
+"StoryRoad:497"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Mama says people can change. Like caterpillars."
+},
+{
+"key": "23bf38b6",
+"who": "WALKIE",
+"line": "Good. Because I need a good one.",
+"secs": 2.6,
+"at": [
+"StoryRoad:502"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Good. Because I need a good one."
+},
+{
+"key": "2bb74a15",
+"who": "WALKIE",
+"line": "I know. You're my papa.",
+"secs": 2.4,
+"at": [
+"StoryRoad:507"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "I know. You're my papa."
+},
+{
+"key": "9f8f41a5",
+"who": "WALKIE",
+"line": "Can you sing the music box song? Mama sings it when it's dark.",
+"secs": 3.4,
+"at": [
+"StoryRoad:515"
+],
+"voice": "maya",
+"mood": "sad",
+"fx": "walkie",
+"say": "Can you sing the music box song? Mama sings it when it's dark."
+},
+{
+"key": "85b60b5c",
+"who": "WALKIE",
+"line": "Hee hee... That's wrong.",
+"secs": 2.2,
+"at": [
+"StoryRoad:529"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Hee hee... That's wrong."
+},
+{
+"key": "1038eb1b",
+"who": "WALKIE",
+"line": "Papa, the light is blinking.",
+"secs": 2.2,
+"at": [
+"StoryRoad:540"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Papa, the light is blinking."
+},
+{
+"key": "7dbf7a07",
+"who": "WALKIE",
+"line": "Two clicks. Okay.",
+"secs": 1.8,
+"at": [
+"StoryRoad:546"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Two clicks. Okay."
+},
+{
+"key": "6143fb60",
+"who": "WALKIE",
+"line": "Promise. Over and out.",
+"secs": 2.2,
+"at": [
+"StoryRoad:551"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Promise. Over and out."
+},
+{
+"key": "8b0af648",
+"who": "WALKIE",
+"line": "Papa? ...I can see you. Over.",
+"secs": 2.6,
+"at": [
+"StoryWalkout:540"
+],
+"voice": "maya",
+"mood": "calm",
+"fx": "walkie",
+"say": "Papa? I can see you. Over."
+},
+{
+"key": "3f1d586e",
+"who": "WALKIE",
+"line": "Can we go home now? Over.",
+"secs": 2.6,
+"at": [
+"StoryWalkout:562"
+],
+"voice": "maya",
+"mood": "scared",
+"fx": "walkie",
+"say": "Can we go home now? Over."
+},
+{
+"key": "a52c8e33",
+"who": "YOU",
+"line": "...To the swings.",
+"secs": 2.2,
+"at": [
+"StoryBackyard:184"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "To the swings."
+},
+{
+"key": "f2095db3",
+"who": "YOU",
+"line": "...Her ribbon.",
+"secs": 2.0,
+"at": [
+"StoryBackyard:200"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Her ribbon."
+},
+{
+"key": "f0447946",
+"who": "YOU",
+"line": "Maya. It's me. It's Papa.",
+"secs": 2.4,
+"at": [
+"StoryBackyard:224"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Maya. It's me. It's Papa."
+},
+{
+"key": "0c6d77c5",
+"who": "YOU",
+"line": "That was so clever, sweetheart.",
+"secs": 2.2,
+"at": [
+"StoryBackyard:234"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "That was so clever, sweetheart."
+},
+{
+"key": "7a65d087",
+"who": "YOU",
+"line": "Are you hurt?",
+"secs": 1.6,
+"at": [
+"StoryBackyard:240"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Are you hurt?"
+},
+{
+"key": "fa566d43",
+"who": "YOU",
+"line": "Where are you now?",
+"secs": 1.8,
+"at": [
+"StoryBackyard:243",
+"StoryBackyard:248"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Where are you now?"
+},
+{
+"key": "3074b23b",
+"who": "YOU",
+"line": "I'm coming for you. Where are you?",
+"secs": 2.4,
+"at": [
+"StoryBackyard:253"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I'm coming for you. Where are you?"
+},
+{
+"key": "be0e2103",
+"who": "YOU",
+"line": "I see you.",
+"secs": 1.8,
+"at": [
+"StoryBackyard:263"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I see you."
+},
+{
+"key": "05e294ed",
+"who": "YOU",
+"line": "Stay down. Keep the walkie hidden. Papa's coming.",
+"secs": 3.0,
+"at": [
+"StoryBackyard:265"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Stay down. Keep the walkie hidden. Papa's coming."
+},
+{
+"key": "37e4f9be",
+"who": "YOU",
+"line": "Where's the van going?",
+"secs": 2.0,
+"at": [
+"StoryBackyard:614"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Where's the van going?"
+},
+{
+"key": "e4c7b15c",
+"who": "YOU",
+"line": "I'm not his son.",
+"secs": 2.0,
+"at": [
+"StoryBackyard:625"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I'm not his son."
+},
+{
+"key": "bd76ed4d",
+"who": "YOU",
+"line": "I'm hers.",
+"secs": 2.0,
+"at": [
+"StoryBackyard:627"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I'm hers."
+},
+{
+"key": "f246c618",
+"who": "YOU",
+"line": "Your car. I'm borrowing it.",
+"secs": 2.2,
+"at": [
+"StoryBackyard:635"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Your car. I'm borrowing it."
+},
+{
+"key": "266b5600",
+"who": "YOU",
+"line": "I'm coming, sweetheart.",
+"secs": 2.4,
+"at": [
+"StoryBackyard:651"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I'm coming, sweetheart."
+},
+{
+"key": "224790f5",
+"who": "YOU",
+"line": "Close your eyes and count to three, like the hopscotch. When you open them, I'll be closer.",
+"secs": 4.2,
+"at": [
+"StoryBackyardV2:244"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Close your eyes and count to three, like the hopscotch. When you open them, I'll be closer."
+},
+{
+"key": "2d6338a4",
+"who": "YOU",
+"line": "Later. I'll tell you later.",
+"secs": 2.2,
+"at": [
+"StoryBackyardV2:256",
+"StoryBackyardV2:280"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Later. I'll tell you later."
+},
+{
+"key": "30bbf143",
+"who": "YOU",
+"line": "Not yet, sweetheart.",
+"secs": 2.0,
+"at": [
+"StoryBackyardV2:263"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Not yet, sweetheart."
+},
+{
+"key": "62360f50",
+"who": "YOU",
+"line": "...Maya.",
+"secs": 2.0,
+"at": [
+"StoryBackyardV2:355",
+"StoryHome:376"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Maya."
+},
+{
+"key": "98d0b8f4",
+"who": "YOU",
+"line": "The same mark as the key. This is the place.",
+"secs": 2.4,
+"at": [
+"StoryBank:156"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "The same mark as the key. This is the place."
+},
+{
+"key": "7ebdc1c9",
+"who": "YOU",
+"line": "I have to get to that box before they do.",
+"secs": 2.4,
+"at": [
+"StoryBank:157"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I have to get to that box before they do."
+},
+{
+"key": "3d334d3e",
+"who": "YOU",
+"line": "Nine o'clock. They're opening.",
+"secs": 2.0,
+"at": [
+"StoryBank:165"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Nine o'clock. They're opening."
+},
+{
+"key": "71f8f1c7",
+"who": "YOU",
+"line": "If I've been here before... someone in there knows my face.",
+"secs": 2.8,
+"at": [
+"StoryBank:209"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "If I've been here before... someone in there knows my face."
+},
+{
+"key": "2266e79f",
+"who": "YOU",
+"line": "Box four-seventeen.",
+"secs": 1.8,
+"at": [
+"StoryBank:289"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Box four-seventeen."
+},
+{
+"key": "782bc87a",
+"who": "YOU",
+"line": "How long has it been?",
+"secs": 1.8,
+"at": [
+"StoryBank:347"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "How long has it been?"
+},
+{
+"key": "9bdc00ec",
+"who": "YOU",
+"line": "...Of course I did.",
+"secs": 1.8,
+"at": [
+"StoryBank:351"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Of course I did."
+},
+{
+"key": "9e40ca8f",
+"who": "YOU",
+"line": "...So that's what keeps me breathing.",
+"secs": 2.4,
+"at": [
+"StoryBank:357"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "So that's what keeps me breathing."
+},
+{
+"key": "aa66de7f",
+"who": "YOU",
+"line": "Thank you.",
+"secs": 1.2,
+"at": [
+"StoryBank:500"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Thank you."
+},
+{
+"key": "cdc55900",
+"who": "YOU",
+"line": "A ring. A wedding ring...",
+"secs": 2.2,
+"at": [
+"StoryBank:553"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "A ring. A wedding ring..."
+},
+{
+"key": "fbe1e8dc",
+"who": "YOU",
+"line": "\"E. — always.\" Who is E...?",
+"secs": 2.4,
+"at": [
+"StoryBank:555"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "E, always. Who is E?"
+},
+{
+"key": "89564087",
+"who": "YOU",
+"line": "...I have a wife.",
+"secs": 2.4,
+"at": [
+"StoryBank:583"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I have a wife."
+},
+{
+"key": "df0b021d",
+"who": "YOU",
+"line": "My handwriting.",
+"secs": 1.8,
+"at": [
+"StoryBank:593"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "My handwriting."
+},
+{
+"key": "971ef26b",
+"who": "YOU",
+"line": "Names. Dates. Money.",
+"secs": 2.2,
+"at": [
+"StoryBank:595"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Names. Dates. Money."
+},
+{
+"key": "d5f01398",
+"who": "YOU",
+"line": "And every order signed... \"V.\"",
+"secs": 2.6,
+"at": [
+"StoryBank:600"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And every order signed... Vee."
+},
+{
+"key": "22263e88",
+"who": "YOU",
+"line": "I didn't keep this to remember them. I kept it so he'd leave us alone.",
+"secs": 3.6,
+"at": [
+"StoryBank:605",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I didn't keep this to remember them. I kept it so he'd leave us alone."
+},
+{
+"key": "1605018f",
+"who": "YOU",
+"line": "This is what V wants.",
+"secs": 2.2,
+"at": [
+"StoryBank:607"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "This is what Vee wants."
+},
+{
+"key": "12009657",
+"who": "YOU",
+"line": "My handwriting. But it isn't to me.",
+"secs": 2.6,
+"at": [
+"StoryBank:628"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "My handwriting. But it isn't to me."
+},
+{
+"key": "472679b9",
+"who": "YOU",
+"line": "\"If you're reading this, I'm dead.\"",
+"secs": 2.8,
+"at": [
+"StoryBank:630"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "If you're reading this, I'm dead."
+},
+{
+"key": "b3547ced",
+"who": "YOU",
+"line": "\"Give the book to the police.\"",
+"secs": 2.4,
+"at": [
+"StoryBank:633"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Give the book to the police."
+},
+{
+"key": "6eff3e0b",
+"who": "YOU",
+"line": "\"They'll come for E. Get them out.\"",
+"secs": 2.8,
+"at": [
+"StoryBank:635"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "They'll come for E. Get them out."
+},
+{
+"key": "7943f369",
+"who": "YOU",
+"line": "Get... \"them\"?",
+"secs": 2.0,
+"at": [
+"StoryBank:639"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Get... them?"
+},
+{
+"key": "0dbb251e",
+"who": "YOU",
+"line": "Who else is there?",
+"secs": 2.2,
+"at": [
+"StoryBank:641"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Who else is there?"
+},
+{
+"key": "4d97d3c3",
+"who": "YOU",
+"line": "A deed. To a house.",
+"secs": 2.2,
+"at": [
+"StoryBank:649"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "A deed. To a house."
+},
+{
+"key": "12b248bb",
+"who": "YOU",
+"line": "Two names signed it. Mine... and hers.",
+"secs": 2.8,
+"at": [
+"StoryBank:651"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Two names signed it. Mine... and hers."
+},
+{
+"key": "0707a764",
+"who": "YOU",
+"line": "\"Fourteen, Alder Lane.\"",
+"secs": 2.4,
+"at": [
+"StoryBank:653"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Fourteen, Alder Lane."
+},
+{
+"key": "df9b1ee5",
+"who": "YOU",
+"line": "...Home.",
+"secs": 2.0,
+"at": [
+"StoryBank:666"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Home."
+},
+{
+"key": "64bf6545",
+"who": "YOU",
+"line": "...\"Mr. V.\"",
+"secs": 1.8,
+"at": [
+"StoryBank:689"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Mr. Vee."
+},
+{
+"key": "19b705c0",
+"who": "YOU",
+"line": "Then he knows I have it.",
+"secs": 2.0,
+"at": [
+"StoryBank:691"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Then he knows I have it."
+},
+{
+"key": "45b12cca",
+"who": "YOU",
+"line": "Elena... I'm coming home.",
+"secs": 2.2,
+"at": [
+"StoryBank:709"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Elena... I'm coming home."
+},
+{
+"key": "ad67ed37",
+"who": "YOU",
+"line": "Who were you...? Who am I?",
+"secs": 2.4,
+"at": [
+"StoryEnding:165"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Who were you...? Who am I?"
+},
+{
+"key": "e089ea1f",
+"who": "YOU",
+"line": "You knew me. You knew exactly who I am.",
+"secs": 2.6,
+"at": [
+"StoryEnding:167"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "You knew me. You knew exactly who I am."
+},
+{
+"key": "36238af0",
+"who": "YOU",
+"line": "Maybe you're carrying something that does too.",
+"secs": 2.6,
+"at": [
+"StoryEnding:169"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Maybe you're carrying something that does too."
+},
+{
+"key": "0a2c604e",
+"who": "YOU",
+"line": "Cigarettes... a lighter. Nothing.",
+"secs": 2.2,
+"at": [
+"StoryEnding:208"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Cigarettes... a lighter. Nothing."
+},
+{
+"key": "aac44116",
+"who": "YOU",
+"line": "A matchbook. 'Cafe Noir'... open late.",
+"secs": 2.4,
+"at": [
+"StoryEnding:214"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "A matchbook. 'Cafe Noir'... open late."
+},
+{
+"key": "45e216b9",
+"who": "YOU",
+"line": "Inside pocket... wait.",
+"secs": 1.8,
+"at": [
+"StoryEnding:222"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Inside pocket... wait."
+},
+{
+"key": "206db926",
+"who": "YOU",
+"line": "A key...",
+"secs": 1.4,
+"at": [
+"StoryEnding:234"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "A key..."
+},
+{
+"key": "084fa653",
+"who": "YOU",
+"line": "No... that's MY key.",
+"secs": 2.0,
+"at": [
+"StoryEnding:239"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "No... that's MY key."
+},
+{
+"key": "4d2b6363",
+"who": "YOU",
+"line": "They searched me when they dumped me here. And he kept it.",
+"secs": 3.0,
+"at": [
+"StoryEnding:241"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "They searched me when they dumped me here. And he kept it."
+},
+{
+"key": "c0040019",
+"who": "YOU",
+"line": "Safe deposit... box four-one-seven. Meridian Trust. A bank.",
+"secs": 3.0,
+"at": [
+"StoryEnding:243"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Safe deposit... box four one seven. Meridian Trust. A bank."
+},
+{
+"key": "06b100e1",
+"who": "YOU",
+"line": "\"Only his hand opens four-one-seven.\"",
+"secs": 2.4,
+"at": [
+"StoryEnding:255"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Only his hand opens four one seven."
+},
+{
+"key": "9025ce2b",
+"who": "YOU",
+"line": "\"Keep him alive till nine. Get the book.\"",
+"secs": 2.6,
+"at": [
+"StoryEnding:257"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Keep him alive till nine. Get the book."
+},
+{
+"key": "0365a31e",
+"who": "YOU",
+"line": "\"Then finish him.\"",
+"secs": 1.8,
+"at": [
+"StoryEnding:259"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Then finish him."
+},
+{
+"key": "4d097e66",
+"who": "YOU",
+"line": "...\"V.\"",
+"secs": 1.6,
+"at": [
+"StoryEnding:262"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Vee."
+},
+{
+"key": "ff52127e",
+"who": "YOU",
+"line": "So that's why I'm still breathing.",
+"secs": 2.2,
+"at": [
+"StoryEnding:268"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "So that's why I'm still breathing."
+},
+{
+"key": "5af28f48",
+"who": "YOU",
+"line": "Only my hand opens it. They need me alive until nine.",
+"secs": 3.0,
+"at": [
+"StoryEnding:270"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Only my hand opens it. They need me alive until nine."
+},
+{
+"key": "05b6e3b8",
+"who": "YOU",
+"line": "A book... What did I write down that's worth all this?",
+"secs": 3.0,
+"at": [
+"StoryEnding:272"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "A book... What did I write down that's worth all this?"
+},
+{
+"key": "26460372",
+"who": "YOU",
+"line": "And who the hell is V?",
+"secs": 2.2,
+"at": [
+"StoryEnding:274"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And who the hell is Vee?"
+},
+{
+"key": "39b82c87",
+"who": "YOU",
+"line": "Whoever V is, he'll be waiting at that bank at nine.",
+"secs": 2.8,
+"at": [
+"StoryEnding:281"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Whoever Vee is, he'll be waiting at that bank at nine."
+},
+{
+"key": "35f0fe90",
+"who": "YOU",
+"line": "If my hand opens it... then I'll open it first.",
+"secs": 2.8,
+"at": [
+"StoryEnding:284",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "If my hand opens it... then I'll open it first."
+},
+{
+"key": "abe26dc7",
+"who": "YOU",
+"line": "Voss is at the bottom of the cliff. His son is in my kitchen.",
+"secs": 3.2,
+"at": [
+"StoryEpilogue:197"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Voss is at the bottom of the cliff. His son is in my kitchen."
+},
+{
+"key": "1dfe78c6",
+"who": "YOU",
+"line": "That's all the names you need.",
+"secs": 2.2,
+"at": [
+"StoryEpilogue:199"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "That's all the names you need."
+},
+{
+"key": "5862f837",
+"who": "YOU",
+"line": "...Always.",
+"secs": 2.0,
+"at": [
+"StoryEpilogue:271",
+"StoryFinale:697"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Always."
+},
+{
+"key": "135bf251",
+"who": "YOU",
+"line": "Forty-one names.",
+"secs": 2.0,
+"at": [
+"StoryEpilogue:532",
+"StoryBank:603"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Forty-one names."
+},
+{
+"key": "26f73fdd",
+"who": "YOU",
+"line": "Somebody should remember them. It'll be me.",
+"secs": 2.8,
+"at": [
+"StoryEpilogue:535"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Somebody should remember them. It'll be me."
+},
+{
+"key": "09f9290d",
+"who": "YOU",
+"line": "...Coming.",
+"secs": 1.8,
+"at": [
+"StoryEpilogue:566"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Coming."
+},
+{
+"key": "bfd8e261",
+"who": "YOU",
+"line": "...No.",
+"secs": 0.9,
+"at": [
+"StoryEscape:138"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "No."
+},
+{
+"key": "5f14cf91",
+"who": "YOU",
+"line": "...My hands remember.",
+"secs": 2.2,
+"at": [
+"StoryEscape:278"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "My hands remember."
+},
+{
+"key": "da27482a",
+"who": "YOU",
+"line": "Let her go.",
+"secs": 1.8,
+"at": [
+"StoryFinale:192"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Let her go."
+},
+{
+"key": "328ca067",
+"who": "YOU",
+"line": "Your boy killed Elena.",
+"secs": 2.2,
+"at": [
+"StoryFinale:206",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Your boy killed Elena."
+},
+{
+"key": "26ae1bf1",
+"who": "YOU",
+"line": "And I killed him.",
+"secs": 2.0,
+"at": [
+"StoryFinale:211"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "And I killed him."
+},
+{
+"key": "b962207e",
+"who": "YOU",
+"line": "Maya. The door. Close your eyes.",
+"secs": 2.4,
+"at": [
+"StoryFinale:249"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Maya. The door. Close your eyes."
+},
+{
+"key": "54f6104f",
+"who": "YOU",
+"line": "...I remember. All of it.",
+"secs": 2.4,
+"at": [
+"StoryFinale:269"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I remember. All of it."
+},
+{
+"key": "93715040",
+"who": "YOU",
+"line": "I promised, sweetheart.",
+"secs": 2.4,
+"at": [
+"StoryFinale:693"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I promised, sweetheart."
+},
+{
+"key": "5334ccef",
+"who": "YOU",
+"line": "...Forty-one names.",
+"secs": 2.2,
+"at": [
+"StoryFinale:738"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Forty-one names."
+},
+{
+"key": "4919a442",
+"who": "YOU",
+"line": "...Let's go home.",
+"secs": 2.2,
+"at": [
+"StoryFinale:746"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Let's go home."
+},
+{
+"key": "9f684603",
+"who": "YOU",
+"line": "...Good. I don't need to see you.",
+"secs": 2.6,
+"at": [
+"StoryFortress:443",
+"StoryKessel:710"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Good. I don't need to see you."
+},
+{
+"key": "78d4597c",
+"who": "YOU",
+"line": "I told you. I'm here.",
+"secs": 2.0,
+"at": [
+"StoryFortress:725"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I told you. I'm here."
+},
+{
+"key": "3d982a70",
+"who": "YOU",
+"line": "I see you too. I'm coming up. Over.",
+"secs": 2.6,
+"at": [
+"StoryFortress:730"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I see you too. I'm coming up. Over."
+},
+{
+"key": "b4fb963a",
+"who": "YOU",
+"line": "...I'm coming.",
+"secs": 2.0,
+"at": [
+"StoryFortress:740"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I'm coming."
+},
+{
+"key": "d16e16e5",
+"who": "YOU",
+"line": "What do you want from me?",
+"secs": 2.4,
+"at": [
+"StoryGunFight:131"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "What do you want from me?"
+},
+{
+"key": "2adac6ba",
+"who": "YOU",
+"line": "Tell me who I am. WHO SENT YOU?",
+"secs": 2.4,
+"at": [
+"StoryGunFight:137"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Tell me who I am. Who sent you?"
+},
+{
+"key": "36c286d8",
+"who": "YOU",
+"line": "What book? What old man?",
+"secs": 2.0,
+"at": [
+"StoryGunFight:143"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "What book? What old man?"
+},
+{
+"key": "ffa47c07",
+"who": "YOU",
+"line": "No... no... no...",
+"secs": 2.4,
+"at": [
+"StoryGunFight:238"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "No... no... no..."
+},
+{
+"key": "83bdc1f6",
+"who": "YOU",
+"line": "That wasn't... I didn't...",
+"secs": 1.8,
+"at": [
+"StoryGunFight:243"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "That wasn't... I didn't..."
+},
+{
+"key": "a0c9a68a",
+"who": "YOU",
+"line": "...Another black car.",
+"secs": 2.0,
+"at": [
+"StoryHome:311"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Another black car."
+},
+{
+"key": "1cf5d3e3",
+"who": "YOU",
+"line": "One, two, three... A child's game.",
+"secs": 2.6,
+"at": [
+"StoryHome:321"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "One, two, three... A child's game."
+},
+{
+"key": "090f0239",
+"who": "YOU",
+"line": "Elena.",
+"secs": 1.8,
+"at": [
+"StoryHome:352"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Elena."
+},
+{
+"key": "69da424c",
+"who": "YOU",
+"line": "...And a little girl.",
+"secs": 2.4,
+"at": [
+"StoryHome:354"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "And a little girl."
+},
+{
+"key": "7528bb55",
+"who": "YOU",
+"line": "\"Maya. Six today.\"",
+"secs": 2.4,
+"at": [
+"StoryHome:357"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Maya. Six today."
+},
+{
+"key": "20ac06da",
+"who": "YOU",
+"line": "I have a daughter.",
+"secs": 2.4,
+"at": [
+"StoryHome:378"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I have a daughter."
+},
+{
+"key": "107c17ce",
+"who": "YOU",
+"line": "\"Get them out.\" ...Them.",
+"secs": 2.8,
+"at": [
+"StoryHome:381"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Get them out. Them."
+},
+{
+"key": "ad12264a",
+"who": "YOU",
+"line": "...Bleach. Plastic on the floor. Someone's been cleaning.",
+"secs": 3.2,
+"at": [
+"StoryHome:399"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Bleach. Plastic on the floor. Someone's been cleaning."
+},
+{
+"key": "c31bcf76",
+"who": "YOU",
+"line": "No...  no, no, no.",
+"secs": 3.0,
+"at": [
+"StoryHome:433"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "No... no, no, no."
+},
+{
+"key": "75589662",
+"who": "YOU",
+"line": "...I'm home.",
+"secs": 2.6,
+"at": [
+"StoryHome:462",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "I'm home."
+},
+{
+"key": "c28a8a52",
+"who": "YOU",
+"line": "The back door's open.",
+"secs": 2.0,
+"at": [
+"StoryHome:471"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "The back door's open."
+},
+{
+"key": "967d2dcf",
+"who": "YOU",
+"line": "She got her out of the door first.",
+"secs": 2.6,
+"at": [
+"StoryHome:473"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "She got her out of the door first."
+},
+{
+"key": "a90e2af3",
+"who": "YOU",
+"line": "...Spotless.",
+"secs": 2.0,
+"at": [
+"StoryHome:482"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Spotless."
+},
+{
+"key": "ccff6c8b",
+"who": "YOU",
+"line": "All of you.",
+"secs": 2.0,
+"at": [
+"StoryHome:490"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "All of you."
+},
+{
+"key": "db585e3d",
+"who": "YOU",
+"line": "...Where are you, sweetheart?",
+"secs": 2.6,
+"at": [
+"StoryHome:518"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Where are you, sweetheart?"
+},
+{
+"key": "5c08a67a",
+"who": "YOU",
+"line": "...Small feet. She ran.",
+"secs": 2.6,
+"at": [
+"StoryHome:916"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Small feet. She ran."
+},
+{
+"key": "006e02d0",
+"who": "YOU",
+"line": "Where is my daughter?",
+"secs": 2.0,
+"at": [
+"StoryHomeV2"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Where is my daughter?"
+},
+{
+"key": "8bee1e0c",
+"who": "YOU",
+"line": "Why Elena?",
+"secs": 2.0,
+"at": [
+"StoryHomeV2"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Why Elena?"
+},
+{
+"key": "918eb17a",
+"who": "YOU",
+"line": "Who are you?",
+"secs": 2.0,
+"at": [
+"StoryHomeV2"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Who are you?"
+},
+{
+"key": "51f3de32",
+"who": "YOU",
+"line": "Why are you still here?",
+"secs": 2.0,
+"at": [
+"StoryHomeV2"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Why are you still here?"
+},
+{
+"key": "6ea020c6",
+"who": "YOU",
+"line": "Walkie-talkies. A pair... and one's gone.",
+"secs": 2.8,
+"at": [
+"StoryHomeV2:104"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Walkie-talkies. A pair... and one's gone."
+},
+{
+"key": "6aad147e",
+"who": "YOU",
+"line": "She took one with her.",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:106"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "She took one with her."
+},
+{
+"key": "337ca3c7",
+"who": "YOU",
+"line": "Then I'll keep the other.",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:179"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Then I'll keep the other."
+},
+{
+"key": "4b677334",
+"who": "YOU",
+"line": "Look at me.",
+"secs": 1.6,
+"at": [
+"StoryHomeV2:251"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Look at me."
+},
+{
+"key": "16681f96",
+"who": "YOU",
+"line": "\"Detective Harrow. Organised Crime.\"",
+"secs": 2.6,
+"at": [
+"StoryHomeV2:34"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Detective Harrow. Organised Crime."
+},
+{
+"key": "73c03b66",
+"who": "YOU",
+"line": "And a note... her hand.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:36"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And a note... her hand."
+},
+{
+"key": "a7882eb7",
+"who": "YOU",
+"line": "...Someone came asking about me. That's why.",
+"secs": 2.8,
+"at": [
+"StoryHomeV2:41"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Someone came asking about me. That's why."
+},
+{
+"key": "6afac828",
+"who": "YOU",
+"line": "...Silas.",
+"secs": 1.6,
+"at": [
+"StoryHomeV2:439"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Silas."
+},
+{
+"key": "30128753",
+"who": "YOU",
+"line": "Your son.",
+"secs": 1.8,
+"at": [
+"StoryHomeV2:441"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Your son."
+},
+{
+"key": "aa63f612",
+"who": "YOU",
+"line": "Another photo, behind it.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:54"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Another photo, behind it."
+},
+{
+"key": "68e15eb5",
+"who": "YOU",
+"line": "...Me. Twenty, maybe.",
+"secs": 2.2,
+"at": [
+"StoryHomeV2:56"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Me. Twenty, maybe."
+},
+{
+"key": "3e2e32db",
+"who": "YOU",
+"line": "And him. The coat.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:58"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And him. The coat."
+},
+{
+"key": "dd2da25a",
+"who": "YOU",
+"line": "\"To my best student. — V.\"",
+"secs": 2.6,
+"at": [
+"StoryHomeV2:60"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "To my best student. Vee."
+},
+{
+"key": "e198fd1c",
+"who": "YOU",
+"line": "I'm out, Voss.",
+"secs": 3.0,
+"at": [
+"StoryHomeV2:64",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "memory",
+"say": "I'm out, Voss."
+},
+{
+"key": "32884f7f",
+"who": "YOU",
+"line": "...Voss.",
+"secs": 1.8,
+"at": [
+"StoryHomeV2:65"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Voss."
+},
+{
+"key": "94fe7859",
+"who": "YOU",
+"line": "You raised me.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:67"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "You raised me."
+},
+{
+"key": "637ede67",
+"who": "YOU",
+"line": "And I walked out. Six years ago...",
+"secs": 2.6,
+"at": [
+"StoryHomeV2:69"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And I walked out. Six years ago..."
+},
+{
+"key": "fd2df0e0",
+"who": "YOU",
+"line": "...For her.",
+"secs": 2.0,
+"at": [
+"StoryHomeV2:71"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "For her."
+},
+{
+"key": "1534b0c9",
+"who": "YOU",
+"line": "And the boy behind you... who's he?",
+"secs": 2.6,
+"at": [
+"StoryHomeV2:73"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "And the boy behind you... who's he?"
+},
+{
+"key": "521772ca",
+"who": "YOU",
+"line": "...Where...?",
+"secs": 1.8,
+"at": [
+"StoryIntro:1797"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Where...?"
+},
+{
+"key": "965c5f52",
+"who": "YOU",
+"line": "Rope...",
+"secs": 1.4,
+"at": [
+"StoryIntro:1802"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Rope..."
+},
+{
+"key": "a6f15741",
+"who": "YOU",
+"line": "Wait... who are you?",
+"secs": 1.1,
+"at": [
+"StoryIntro:870"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Wait... who are you?"
+},
+{
+"key": "87c2a546",
+"who": "YOU",
+"line": "...Me. Twenty. And him.",
+"secs": 2.4,
+"at": [
+"StoryKessel:831"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Me. Twenty. And him."
+},
+{
+"key": "df293eee",
+"who": "YOU",
+"line": "If you're reading this, I'm dead. They'll come for E. Get them out.",
+"secs": 5.0,
+"at": [
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "If you're reading this, I'm dead. They'll come for E. Get them out."
+},
+{
+"key": "3315d1e7",
+"who": "YOU",
+"line": "I'm here, sweetheart. I'm driving to you.",
+"secs": 2.6,
+"at": [
+"StoryRoad:445"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I'm here, sweetheart. I'm driving to you."
+},
+{
+"key": "7345e8b2",
+"who": "YOU",
+"line": "Don't drink anything he gives you.",
+"secs": 2.2,
+"at": [
+"StoryRoad:449"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Don't drink anything he gives you."
+},
+{
+"key": "2a88d257",
+"who": "YOU",
+"line": "Soon, sweetheart.",
+"secs": 1.6,
+"at": [
+"StoryRoad:464"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Soon, sweetheart."
+},
+{
+"key": "2fd71319",
+"who": "YOU",
+"line": "Did you hear that? You heard it first. Then I did.",
+"secs": 3.2,
+"at": [
+"StoryRoad:466"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Did you hear that? You heard it first. Then I did."
+},
+{
+"key": "c9dd9b04",
+"who": "YOU",
+"line": "The storm's over you. The closer I get, the sooner it reaches me.",
+"secs": 3.8,
+"at": [
+"StoryRoad:467"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "The storm's over you. The closer I get, the sooner it reaches me."
+},
+{
+"key": "14c5fc14",
+"who": "YOU",
+"line": "When we hear it together, I'm there.",
+"secs": 2.8,
+"at": [
+"StoryRoad:468"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "When we hear it together, I'm there."
+},
+{
+"key": "a4f4781c",
+"who": "YOU",
+"line": "That's where I'm going. Right under it.",
+"secs": 2.6,
+"at": [
+"StoryRoad:480"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "That's where I'm going. Right under it."
+},
+{
+"key": "f712a3e0",
+"who": "YOU",
+"line": "I was.",
+"secs": 1.8,
+"at": [
+"StoryRoad:496"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I was."
+},
+{
+"key": "dde22516",
+"who": "YOU",
+"line": "Not any more.",
+"secs": 1.8,
+"at": [
+"StoryRoad:501"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Not any more."
+},
+{
+"key": "b82cfd96",
+"who": "YOU",
+"line": "I don't know, sweetheart.",
+"secs": 2.0,
+"at": [
+"StoryRoad:506"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I don't know, sweetheart."
+},
+{
+"key": "a307d299",
+"who": "YOU",
+"line": "I'll practise.",
+"secs": 1.8,
+"at": [
+"StoryRoad:530"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I'll practise."
+},
+{
+"key": "eade0b21",
+"who": "YOU",
+"line": "That's the battery. Turn it off now, and keep it hidden.",
+"secs": 3.0,
+"at": [
+"StoryRoad:542"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "That's the battery. Turn it off now, and keep it hidden."
+},
+{
+"key": "6b96399f",
+"who": "YOU",
+"line": "Turn it on only when you see me. Promise?",
+"secs": 2.6,
+"at": [
+"StoryRoad:543"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Turn it on only when you see me. Promise?"
+},
+{
+"key": "f59ab9a1",
+"who": "YOU",
+"line": "And if you can't talk, click it twice. Two clicks means you're okay.",
+"secs": 3.2,
+"at": [
+"StoryRoad:545"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "And if you can't talk, click it twice. Two clicks means you're okay."
+},
+{
+"key": "536890af",
+"who": "YOU",
+"line": "...Floodlights on every wall. Men on every wall.",
+"secs": 3.0,
+"at": [
+"StoryRoad:570"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Floodlights on every wall. Men on every wall."
+},
+{
+"key": "0824c7be",
+"who": "YOU",
+"line": "The book's out of the box. He doesn't need me alive any more.",
+"secs": 3.4,
+"at": [
+"StoryRoad:572"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "The book's out of the box. He doesn't need me alive any more."
+},
+{
+"key": "a9d22c4f",
+"who": "YOU",
+"line": "It was never a trade.",
+"secs": 2.4,
+"at": [
+"StoryRoad:574",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "It was never a trade."
+},
+{
+"key": "c75f54d8",
+"who": "YOU",
+"line": "Then I'll go through all of them.",
+"secs": 2.4,
+"at": [
+"StoryRoad:580"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Then I'll go through all of them."
+},
+{
+"key": "e4af767d",
+"who": "YOU",
+"line": "...Over and out.",
+"secs": 1.8,
+"at": [
+"StoryRoad:583"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Over and out."
+},
+{
+"key": "2a445c96",
+"who": "YOU",
+"line": "Take it.",
+"secs": 1.4,
+"at": [
+"StoryRoofRace:2017"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Take it."
+},
+{
+"key": "658bbb80",
+"who": "YOU",
+"line": "No. We're not.",
+"secs": 1.8,
+"at": [
+"StoryRoofRace:2033"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "No. We're not."
+},
+{
+"key": "b56fb350",
+"who": "YOU",
+"line": "I came home.",
+"secs": 2.2,
+"at": [
+"StoryRoofRace:2035",
+"StoryEpilogue:269",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I came home."
+},
+{
+"key": "7c733145",
+"who": "YOU",
+"line": "Not yours.",
+"secs": 1.8,
+"at": [
+"StoryRoofRace:635"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Not yours."
+},
+{
+"key": "000de172",
+"who": "YOU",
+"line": "...I remember.",
+"secs": 1.6,
+"at": [
+"StoryRoofRace:896"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "I remember."
+},
+{
+"key": "6aa8bf49",
+"who": "YOU",
+"line": "You want it?",
+"secs": 1.6,
+"at": [
+"StoryStreet:189"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "You want it?"
+},
+{
+"key": "c9a686f4",
+"who": "YOU",
+"line": "...Come and look.",
+"secs": 2.0,
+"at": [
+"StoryStreet:196"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Come and look."
+},
+{
+"key": "eabd49aa",
+"who": "YOU",
+"line": "They'll keep coming. Alder Lane is twenty minutes north.",
+"secs": 3.2,
+"at": [
+"StoryStreet:339"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "They'll keep coming. Alder Lane is twenty minutes north."
+},
+{
+"key": "dfeeeaff",
+"who": "YOU",
+"line": "Somebody's paying a lot of men to stop me getting home.",
+"secs": 3.0,
+"at": [
+"StoryStreet:341"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Somebody's paying a lot of men to stop me getting home."
+},
+{
+"key": "57db31e7",
+"who": "YOU",
+"line": "Who is V?",
+"secs": 1.6,
+"at": [
+"StoryStreet:870"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "Who is Vee?"
+},
+{
+"key": "ff3107fc",
+"who": "YOU",
+"line": "What's waiting at home?",
+"secs": 1.8,
+"at": [
+"StoryStreet:880"
+],
+"voice": "hero",
+"mood": "anger",
+"fx": "dry",
+"say": "What's waiting at home?"
+},
+{
+"key": "ed299bb7",
+"who": "YOU",
+"line": "...Elena.",
+"secs": 1.8,
+"at": [
+"StoryStreet:891",
+"StoryBank:581"
+],
+"voice": "hero",
+"mood": "strain",
+"fx": "dry",
+"say": "Elena."
+},
+{
+"key": "8ede7735",
+"who": "YOU",
+"line": "I see you too, sweetheart. Over.",
+"secs": 2.6,
+"at": [
+"StoryWalkout:277"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "I see you too, sweetheart. Over."
+},
+{
+"key": "636e482f",
+"who": "YOU",
+"line": "...Then burn it.",
+"secs": 1.9,
+"at": [
+"StoryWalkout:558"
+],
+"voice": "hero",
+"mood": "calm",
+"fx": "dry",
+"say": "Then burn it."
+},
+{
+"key": "9d447423",
+"who": "YOU",
+"line": "Over and out.",
+"secs": 1.5,
+"at": [
+"StoryWalkout:565",
+"StoryRecap"
+],
+"voice": "hero",
+"mood": "soft",
+"fx": "dry",
+"say": "Over and out."
+}
+]
