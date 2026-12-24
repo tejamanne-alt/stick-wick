@@ -89,6 +89,28 @@ namespace ProjectInk
             }
         }
 
+        /// <summary>Where she lies, and where he kneels: on her far side, facing us over her (tools/blender/v4_ep_wife.py's frame: he looks
+        /// across her, her head to his left).</summary>
+        static readonly Vector3 ElenaAt = new Vector3(HomePlan.ElenaX - 0.5f, 0f, 0.70f), WifeSpot = new Vector3(HomePlan.ElenaX - 0.15f, 0f, 1.20f);
+        static readonly Vector3 HerFace = new Vector3(HomePlan.ElenaX + 0.0f, 0.24f, 0.70f);
+
+        /// <summary>His clip and hers at frame f, on one clock.</summary>
+        void WifePose(float f)
+        {
+            if (hero.body.CurrentName != null && hero.body.CurrentName.StartsWith("wife_")) hero.body.Seek(f / 30f);
+            if (elenaBody != null && elenaBody.body.CurrentName != "elena_lie") elenaBody.body.Seek(f / 30f);
+        }
+
+        /// <summary>The pair from frame f0 to f1 in `secs`, a shot on them.</summary>
+        IEnumerator WifeRun(float f0, float f1, float secs, System.Func<float, CineCam.Shot> shot, System.Action<float> each = null) =>
+            Move(secs, shot, u => { WifePose(Mathf.Lerp(f0, f1, u)); each?.Invoke(u); });
+
+        void WifePlay(string his, string hers, float fade = 0.12f)
+        {
+            hero.body.Play(his, fade, true, 0f);
+            if (elenaBody != null) elenaBody.PuppetPlay(hers, fade, 0f);
+        }
+
         Vector3 HeroHead() => head != null ? HeadMid(hero.body).position : hero.transform.position + Vector3.up * 1.2f;
 
         // ================================================================ setting up
@@ -134,7 +156,7 @@ namespace ProjectInk
 
         void HomeProps()
         {
-            // Elena, where they left her: a pale figure on the kitchen floor, reaching for the back door
+            // Elena, where they left her: a pale figure on her back on the kitchen floor, one arm out towards the back door, her eyes open
             if (director != null)
             {
                 elenaBody = director.SpawnScripted(EnemyType.Brawler, SpawnKind.Background);
@@ -142,10 +164,10 @@ namespace ProjectInk
                 {
                     elenaBody.Puppet();
                     elenaBody.SetBaseColor(new Color(0.84f, 0.84f, 0.83f));
-                    elenaBody.PuppetPose(new Vector3(HomePlan.ElenaX - 0.6f, 0f, 0.7f));
-                    elenaBody.SetFacing(1);
-                    elenaBody.PuppetPlay("prone", 0f, 0f);                // still: prone breathes (its first frame, held)
-                    elenaBody.EyesShut = true;
+                    elenaBody.PuppetPose(ElenaAt);
+                    elenaBody.SetFacing(-1);                              // (on her back, her head goes the way her back is: to the door)
+                    elenaBody.PuppetPlay("elena_lie", 0f, 0f);
+                    elenaBody.Lids = 1f;                                  // dark on her pale face, still, till he closes them
                     elenaBody.transform.localScale = Vector3.one * 0.94f;
                 }
             }
@@ -370,34 +392,70 @@ namespace ProjectInk
                 // ------------------------------------------------ H8 the kitchen, past the doorway: there she is
                 Sound.Play(Sfx.Tinnitus, 0.7f);
                 Say("YOU", "...Bleach. Plastic on the floor. Someone's been cleaning.", 3.2f);
-                var her = new Vector3(HomePlan.ElenaX - 0.4f, 0.25f, 0.7f);
-                yield return Move(4.6f, u => CineCam.LateralReveal(new Vector3(24.7f, 1.2f, 1.0f), new Vector3(26.6f, 1.25f, -0.9f), her, u, 40f));
-                // ------------------------------------------------ H9 he goes to her and kneels: the crane comes down to him
-                // (some 6.6 m: at a hurried walk, 1.6 m/s, the walk played at that pace; it was 2.5 m/s at 0.7, skating)
-                var h0 = hero.transform.position;
-                var atHer = new Vector3(HomePlan.ElenaX - 0.55f, 0f, -0.05f);                                     // at her side, by her hand
-                float toHer = Mathf.Max(1.2f, Vector3.Distance(h0, atHer) / 1.6f);
-                hero.body.Play("walk", 0.2f, true, 1.5f);
-                yield return Move(toHer, u => CineCam.LateralReveal(new Vector3(26.6f, 1.25f, -0.9f), new Vector3(27.6f, 1.25f, -1.4f), her, u, 40f),
-                    u => hero.CinePose(Vector3.Lerp(h0, atHer, WalkPace(u))));
-                if (hero.body.Has("kneel_hand")) hero.body.Play("kneel_hand", 0.35f);
-                Sound.Play(Sfx.Cloth, 0.6f, hero.Chest);
-                var kneelAt = hero.transform.position + new Vector3(0.4f, 0.6f, 0.1f);
-                yield return Move(4.0f, u => CineCam.CraneDown(kneelAt, u, 3.6f, 0.9f, 2.8f, 38f));
+                var her = new Vector3(HomePlan.ElenaX - 0.3f, 0.25f, 0.7f);
+                yield return Move(4.0f, u => CineCam.LateralReveal(new Vector3(25.9f, 1.2f, -0.5f), new Vector3(27.0f, 1.25f, -1.0f), her, u, 40f));
+                // ------------------------------------------------ H9 he goes to her, round to her far side: seen over her, coming
+                {
+                    var way = new[] { hero.transform.position, new Vector3(29.8f, 0f, 0f), new Vector3(30.95f, 0f, 0.42f), new Vector3(31.4f, 0f, 1.12f), WifeSpot };
+                    float len = PathLength(way);
+                    hero.body.Play("walk", 0.2f, true, 1.55f);
+                    yield return Move(len / 1.7f, u => new CineCam.Shot(new Vector3(33.35f - 0.1f * u, 0.80f, -1.45f + 0.25f * u), Vector3.Lerp(new Vector3(30.6f, 0.75f, 0.35f), new Vector3(32.2f, 0.62f, 0.95f), Mathf.SmoothStep(0f, 1f, u)), 44f),
+                        u =>
+                        {
+                            var p = AlongPath(way, WalkPace(u), out var ahead);
+                            hero.CinePose(p);
+                            if (u < 0.94f) hero.LookAtXZ(p + ahead);
+                            if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.38f; Sound.Play(Sfx.Footstep, 0.45f, p, 1f); }
+                        });
+                }
+                hero.body.Play("wife_find", 0.45f, true, 0f);
+                {
+                    // he turns to her as he stops
+                    var from0 = hero.transform.rotation * Vector3.right;
+                    System.Action<float> turn = u => { hero.CinePose(WifeSpot); hero.LookAtXZ(WifeSpot + Vector3.Slerp(from0, Vector3.back, Mathf.SmoothStep(0f, 1f, u * 5f))); };
+                    // his knees go; he sinks back on his heels (from the front, over her)
+                    bool k1 = false, k2 = false;
+                    yield return WifeRun(0f, 100f, 3.7f, u => new CineCam.Shot(new Vector3(32.35f, 1.0f - 0.18f * u, -1.95f + 0.4f * u), new Vector3(32.38f, 0.62f - 0.14f * u, 0.95f), 40f), u =>
+                    {
+                        turn(u);
+                        if (!k1 && u > 0.41f) { k1 = true; Sound.Play(Sfx.BodyFall, 0.5f, WifeSpot, 1.2f); Sound.Play(Sfx.Cloth, 0.6f, hero.Chest); }
+                        if (!k2 && u > 0.51f) { k2 = true; Sound.Play(Sfx.BodyFall, 0.4f, WifeSpot, 1.35f); }
+                    });
+                }
+                // his hands over her, shaking, not touching; then her cheek, her hand (from beyond her head)
+                Sound.Play(Sfx.Breath, 0.7f, hero.Chest, 0.9f);
+                yield return WifeRun(100f, 205f, 3.7f, u => new CineCam.Shot(new Vector3(33.55f - 0.12f * u, 0.95f, -0.62f + 0.1f * u), new Vector3(32.46f, 0.50f, 0.92f), 41f));
                 Say("YOU", "No...  no, no, no.", 3.0f);
                 Sound.Play(Sfx.Heartbeat, 0.8f);
-                yield return Move(3.4f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.6f, -0.1f, 1f), u, 2.6f, 1.2f, 34f));
+                yield return WifeRun(205f, 300f, 3.3f, u => new CineCam.Shot(new Vector3(32.25f, 0.56f, -0.75f + 0.2f * u), HeroHead() + Vector3.down * 0.07f, 36f));
+                hero.body.Play("wife_stay", 0.1f);
                 // he closes her eyes: the music goes, the house goes quiet
                 Sound.MusicStop(1.5f);
                 Sound.Tension(false);
                 {
-                    var herFace = new Vector3(HomePlan.ElenaX - 0.2f, 0.28f, 0.7f);
-                    StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(new CineCam.Shot(herFace + new Vector3(-1.2f, 0.95f, -0.2f), herFace + new Vector3(0f, 0.05f, -0.15f), 40f)      /* from beyond her: from the front he knelt across the lens */)));
-                    yield return HoldTo("CLOSE HER EYES", 2.8f, null, herFace);
+                    System.Func<CineCam.Shot> over = () => new CineCam.Shot(new Vector3(33.12f, 1.02f, 0.02f), HerFace + new Vector3(-0.06f, 0.05f, 0.10f), 36f);
+                    StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(over())));
+                    bool on = false;
+                    float shut = 1f;
+                    System.Action<float> palm = f =>
+                    {
+                        WifePose(f);
+                        shut = Mathf.Min(shut, 1f - Mathf.SmoothStep(0f, 1f, (f - 24f) / 16f));       // under his hand (v4_ep_wife.LIDS); they don't open again
+                        if (elenaBody != null) elenaBody.Lids = shut;
+                    };
+                    yield return HoldTo("CLOSE HER EYES", 2.8f, p =>
+                    {
+                        if (!on && p > 0.01f) { on = true; hero.body.Play("wife_eyes", 0.2f, true, 0f); }
+                        if (on) palm(p * 45f);
+                    }, HerFace);
+                    if (!on) hero.body.Play("wife_eyes", 0.2f, true, 0f);
+                    yield return Move(0.8f, u => over(), u => palm(Mathf.Lerp(45f, 60f, u)));
                 }
-                yield return RealWait(0.6f);
+                // her hand in both his, up to his forehead
+                WifePlay("wife_home", "elena_home");
+                yield return WifeRun(0f, 96f, 3.6f, u => new CineCam.Shot(new Vector3(32.42f, 0.86f - 0.1f * u, -1.35f + 0.2f * u), new Vector3(32.38f, 0.44f, 0.95f), 37f));
                 Say("YOU", "...I'm home.", 2.6f);
-                yield return Hold(3.2f, () => Cine(CineCam.CraneDown(kneelAt, 1f, 3.6f, 0.9f, 2.8f, 38f)));
+                yield return WifeRun(96f, 210f, 3.8f, u => new CineCam.Shot(new Vector3(32.42f, 0.76f, -1.15f + 0.15f * u), new Vector3(32.38f, 0.44f, 0.95f), 37f));
                 // ------------------------------------------------ H10 how it happened: read off the room, not remembered
                 // (he can't remember a night he wasn't there for; Maya tells it in chapter 4). From her, his eyes go
                 // to the back door, a few steps away, still open on the dark garden.
@@ -412,21 +470,27 @@ namespace ProjectInk
                 // ------------------------------------------------ H11 back, on him: the voice upstairs, the floor drops away (a dolly zoom)
                 Sound.Play(Sfx.Creak, 0.8f, new Vector3(20f, 4f, 2f));
                 Say("VOICE, UPSTAIRS", "Bag the rest. Silas wants this place spotless before the police come back.", 3.6f);
-                yield return Move(3.6f, u => CineCam.DollyZoom(HeroHead() + Vector3.down * 0.15f, u, 1.5f, 4.2f, 1.2f));
+                // his head comes up to it, her hand still in his
+                WifePlay("wife_rise", "elena_rise", 0.05f);
+                var heard = HeroHead() + new Vector3(0f, 0.08f, -0.05f);
+                yield return WifeRun(0f, 84f, 3.6f, u => CineCam.DollyZoom(heard, u, 1.3f, 2.7f, 1.0f));
                 Say("YOU", "...Spotless.", 2.0f);
-                yield return Hold(2.2f, () => Cine(CineCam.DollyZoom(HeroHead() + Vector3.down * 0.15f, 1f, 1.5f, 4.2f, 1.2f)));
-                // he lets her hand go, and stands: the camera rises with him
-                hero.body.Play("idle", 0.4f);
+                // he lays it back on her
+                yield return WifeRun(84f, 128f, 2.4f, u => CineCam.DollyZoom(heard, 1f, 1.3f, 2.7f, 1.0f));
+                // and stands: the camera rises with him
                 Sound.Play(Sfx.Riser, 0.7f);
                 var standAt = hero.transform.position + Vector3.up * 0.9f;
-                yield return Move(3.2f, u => CineCam.PedestalUp(standAt, u, 2.6f, 0.35f, 1.9f, 36f), u => hRage = u);
+                yield return WifeRun(128f, 210f, 3.2f, u => CineCam.PedestalUp(standAt + Vector3.up * 0.12f, u, 2.7f, 0.4f, 1.35f, 38f), u => hRage = u);
+                if (elenaBody != null) elenaBody.PuppetPlay("elena_lie", 0.05f, 0f);
                 Say("YOU", "All of you.", 2.0f);
-                yield return Hold(1.6f, () => Cine(CineCam.PedestalUp(standAt, 1f, 2.6f, 0.35f, 1.9f, 36f)));
+                yield return Hold(1.6f, () => Cine(CineCam.PedestalUp(standAt + Vector3.up * 0.12f, 1f, 2.7f, 0.4f, 1.35f, 38f)));
                 dripAt = -1f;
             }
             // ---------------------------------------------------- H12 the house fight (rage)
+            if (elenaBody != null) elenaBody.Lids = 0f;                    // he has closed them
             if (from <= 3)
             {
+                if (from <= 2) { hero.body.Play("idle", 0f); hero.CinePose(new Vector3(31.6f, 0f, 0f)); hero.SetFacing(-1); }      // (on the cut: this side of her, to the house)
                 hRage = 1f;
                 HeroController.RageScale = 1.25f;
                 Enemy.RageFear = true;

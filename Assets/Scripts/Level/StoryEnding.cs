@@ -6,7 +6,7 @@ namespace ProjectInk
 {
     /// <summary>THE ENDING of chapter 1 (docs/story/chapter1_fight.md, section 5): directed, no input.
     /// The Foreman goes down in slow motion under the torn skylight and does not get up. The hero
-    /// kneels over him, and from here it is side on: two black shapes against a curtain of lit
+    /// kneels before him, and from here it is side on (StoryGunFight): two black shapes against a curtain of lit
     /// rain. He asks; the Foreman laughs ("Five million reasons, friend"). A pistol comes up out of
     /// the dark into his face. They struggle, and the barrel turns, inch by inch: a white frame and
     /// silence. The hero backs away, staring at his hands: no, no, no. Then the dead man's phone
@@ -21,8 +21,6 @@ namespace ProjectInk
         const float EndingKneelZ = 0.38f;
 
         public static bool BossReached;
-        float headYaw;
-        bool headYawOn;
         Transform gun;
         string cardLine;
         float cardAt = -1f;
@@ -113,262 +111,42 @@ namespace ProjectInk
             Sound.Play(Sfx.BodySplash, 1f, new Vector3(landX, 0f, 0f));
             if (cam != null) cam.Shake(0.3f, 0.35f);
             if (InkFx.Instance != null) InkFx.Instance.Splash(new Vector3(landX, 0.2f, 0f), Vector3.up, 18, new Color(0.5f, 0.56f, 0.7f));
-            if (boss != null) boss.PuppetPlay("lie_up", 0.4f);
+            if (boss != null) boss.PuppetPlay("lie", 0.3f);
             Sound.Ambience(1.6f, 0.2f, 22000f);                           // the rain, loud in the silence
             yield return RealWait(1.0f);
 
-            // ---------------------------------------------------------------- 2 he walks over and kneels
-            // (facing the way he walks: he used to walk backwards to the body when he came from its far
-            // side; and from there he goes round behind it, not through it)
-            float hx0 = hero.transform.position.x, hz0 = hero.transform.position.z, kneelX = landX - 1.05f;
-            // he kneels a little behind the body in depth: the Foreman lies with his head towards him (its centre
-            // about landX - 0.78, 0.3 across), and kneeling in line put his front knee inside it. From the camera
-            // side he's now kneeling just beyond the head, over him, every close-up still on the two of them.
-            // (EndingKneelZ)
-            bool round = hx0 > landX - 0.8f;
+            // ---------------------------------------------------------------- 2 he walks over and kneels before him
+            // (at his knees, facing him: from here on it is side on, and the two of them are two profiles with light between.
+            // Facing the way he walks, and round behind the body when it's between him and his place, never through it)
+            float hx0 = hero.transform.position.x, hz0 = hero.transform.position.z, kneelX = landX + GunHeroX;
+            bool round = hx0 < kneelX - 0.3f;
             hero.SetFacing(kneelX >= hx0 ? 1 : -1);
             endingWalkYaw = hero.Facing > 0 ? 0f : 180f;
-            if (hero.body.Has("walk")) hero.body.Play("walk", 0.25f, true, 0.8f);
+            float far = Mathf.Abs(kneelX - hx0) + (round ? 0.8f : 0f), walkSecs = Mathf.Clamp(far / 1.25f, 1.6f, 3.4f);
+            if (hero.body.Has("walk")) hero.body.Play("walk", 0.25f, true, 1.1f);
             float t1 = 0f;
-            while (t1 < 2.4f)
+            bool sat = false;
+            while (t1 < walkSecs)
             {
                 t1 += StoryDt;
-                float k = Mathf.SmoothStep(0f, 1f, t1 / 2.2f);
+                float k = Mathf.SmoothStep(0f, 1f, t1 / walkSecs);
                 var was = hero.transform.position;
-                hero.CinePose(new Vector3(Mathf.Lerp(hx0, kneelX, k), 0f, Mathf.Lerp(hz0, EndingKneelZ, k) + (round ? 0.75f * Mathf.Sin(Mathf.PI * k) : 0f)));
+                hero.CinePose(new Vector3(Mathf.Lerp(hx0, kneelX, k), 0f, Mathf.Lerp(hz0, GunHeroZ, k) + (round ? 0.85f * Mathf.Sin(Mathf.PI * k) : 0f)));
                 TurnAsHeWalks(hero.transform.position - was, StoryDt);
-                if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.55f; Sound.Play(Sfx.Footstep, 0.7f, hero.transform.position, 0.8f); }
-                EndShot(new Vector3(landX - 4.6f, 0.32f, -3.1f), new Vector3(landX - 0.8f, 0.6f, 0f), 40f);
+                if (!sat && k > 0.35f) { sat = true; if (boss != null) boss.PuppetPlay("gun_talk_b", 1.1f); Sound.Play(Sfx.EnemyEffort, 0.5f, null, 0.8f); }   // he gets himself up on one arm
+                if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.5f; Sound.Play(Sfx.Footstep, 0.7f, hero.transform.position, 0.8f); }
+                EndShot(new Vector3(landX + 3.2f, 0.42f, -3.3f), new Vector3(landX + 0.1f, 0.62f, 0f), 38f);
                 yield return null;
             }
-            hero.SetFacing(1);                                            // to the body (a turn, if he came round it)
-            if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.35f);
+            hero.SetFacing(-1);                                           // to him
+            hero.CinePose(new Vector3(kneelX, 0f, GunHeroZ));
+            hero.body.Play("gun_talk_h", 0.5f);
             Sound.Play(Sfx.Cloth, 0.9f);
             Sound.Play(Sfx.Breath, 0.8f);
+            yield return Hold(1.0f, () => EndShot(new Vector3(landX + 3.2f, 0.42f, -3.3f), new Vector3(landX + 0.1f, 0.62f, 0f), 38f));
 
-            // ---------------------------------------------------------------- 3 from here on, side on: two black shapes against the light
-            BuildBacklight(mx);
-            if (boss != null) boss.SetBaseColor(new Color(0.02f, 0.02f, 0.025f));       // the light takes his colour away
-            yield return Hold(1.4f, wide);
-
-            Say("YOU", "What do you want from me?", 2.4f);
-            Sound.Play(Sfx.Heartbeat, 0.6f);
-            yield return Hold(2.4f, wide);
-            if (boss != null) Sound.Play(Sfx.BruteLaugh, 0.55f, boss.Chest, 0.8f);
-            Say("THE FOREMAN", "You... really don't remember.", 2.4f);
-            yield return Hold(2.4f, close);
-            Say("YOU", "Tell me who I am. WHO SENT YOU?", 2.4f);
-            Sound.Play(Sfx.Tinnitus, 0.25f);
-            yield return Hold(2.4f, close);
-            Say("THE FOREMAN", "The old man wants the book. Nine o'clock, you open a box for him.", 3.4f);
-            Sound.Play(Sfx.Heartbeat, 0.8f);
-            yield return Hold(3.4f, close);
-            Say("YOU", "What book? What old man?", 2.0f);
-            yield return Hold(2.0f, wide);
-            Say("THE FOREMAN", "...You really are empty.", 2.2f);
-            yield return Hold(2.4f, close);
-
-            // ---------------------------------------------------------------- 4a the draw: his hand, going under the jacket (only we see it)
-            heartBpm = 62f; nextBeat = Time.unscaledTime;
-            if (boss != null) boss.PuppetPlay("lie_gun", 0.9f, 0.35f);
-            Sound.Play(Sfx.GunDraw, 1f);
-            BuildGun();
-            float td = 0f;
-            while (td < 1.4f)
-            {
-                td += StoryDt;
-                var hand = HandOf(boss, landX);
-                PoseGun(hand, Vector3.Slerp(new Vector3(0.3f, -1f, 0f), Vector3.right, Mathf.SmoothStep(0f, 1f, td / 1.4f)));
-                Heart(); Rain();
-                EndShot(hand + new Vector3(-0.1f, 0.14f, -1.25f), hand, 26f);
-                yield return null;
-            }
-
-            // ---------------------------------------------------------------- 4b his face: he has not seen it
-            Sound.Play(Sfx.Breath, 0.5f, null, 0.95f);
-            yield return Hold(1.1f, () =>
-            {
-                var hand = HandOf(boss, landX);
-                PoseGun(hand, Vector3.right + Vector3.up * 0.2f);
-                Heart(); Rain();
-                EndShot(HeadC() + new Vector3(0.3f, 0.02f, -1.2f), HeadC(), 28f);
-            });
-
-            // ---------------------------------------------------------------- 4c the gun comes up into his face
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.45f, 2.6f, 0.2f, 0.3f);
-            heartBpm = 95f;
-            float tg = 0f;
-            while (tg < 1.5f)
-            {
-                tg += StoryDt;
-                var hand = HandOf(boss, landX);
-                PoseGun(hand, Vector3.Slerp(Vector3.right + Vector3.up * 0.2f, HeadC() - hand, Mathf.SmoothStep(0f, 1f, tg / 1.1f)));
-                Heart();
-                wide();
-                yield return null;
-            }
-
-            // ---------------------------------------------------------------- 4d the hammer: the gun in profile against the light
-            Sound.Play(Sfx.GunCock, 1f);
-            Say("THE FOREMAN", "He needs your hand breathing till nine. Not the rest of you.", 2.6f);
-            heartBpm = 120f;
-            yield return Hold(1.6f, () =>
-            {
-                var hand = HandOf(boss, landX);
-                PoseGun(hand, HeadC() - hand);
-                Heart(); Rain();
-                var gp = gun != null ? gun.position : hand;
-                EndShot(gp + new Vector3(-0.05f, 0.08f, -1.2f), gp + (HeadC() - gp) * 0.35f, 27f);
-            });
-
-            // ---------------------------------------------------------------- 4e his eyes: the world closes in to the barrel
-            Sound.Ambience(0.3f, 0.04f, 900f);
-            heartBpm = 150f;
-            yield return Hold(0.9f, () =>
-            {
-                var hand = HandOf(boss, landX);
-                PoseGun(hand, HeadC() - hand);
-                Heart(); Rain();
-                EndShot(HeadC() + new Vector3(0.35f, -0.02f, -1.05f), HeadC(), 27f);
-            });
-
-            // ---------------------------------------------------------------- 5a instinct: he grabs the wrist
-            if (hero.body.Has("kneel_grip")) hero.body.Play("kneel_grip", 0.04f, true, 1.6f);
-            Sound.Play(Sfx.PunchLight, 1f);
-            Sound.Play(Sfx.Cloth, 1f, null, 1.2f);
-            Sound.Play(Sfx.HeroEffort, 1f);
-            Sound.Play(Sfx.Struggle, 1f);
-            heartBpm = 175f;
-            float tgrab = 0f;
-            while (tgrab < 0.35f)
-            {
-                tgrab += StoryDt;
-                float k = Mathf.SmoothStep(0f, 1f, tgrab / 0.35f);
-                var hand = HandOf(boss, landX);
-                PoseGun(Vector3.Lerp(hand, Vector3.Lerp(hand, HeroHand(), 0.45f), k), HeadC() - hand);
-                Heart(); Rain();
-                EndShot(Vector3.Lerp(HeadC() + new Vector3(0.35f, -0.02f, -1.05f), new Vector3(mx, 0.32f, -2.4f), k), Vector3.Lerp(HeadC(), new Vector3(mx, 0.55f, 0f), k), Mathf.Lerp(27f, 30f, k));
-                yield return null;
-            }
-
-            // ---------------------------------------------------------------- 5b the struggle: fast cuts, the barrel shaking between their faces
-            float ts = 0f;
-            int lastCut = -1;
-            float gruntAt = 0.3f;
-            while (ts < 2.6f)
-            {
-                ts += StoryDt;
-                var hand = HandOf(boss, landX);
-                var at = Vector3.Lerp(hand, HeroHand(), 0.45f) + new Vector3(Random.Range(-0.03f, 0.03f), Random.Range(-0.025f, 0.025f), 0f) * (1f + ts);
-                var toHero = HeadC() - at;
-                var toBoss = (boss != null ? boss.Chest : new Vector3(landX, 0.4f, 0f)) - at;
-                PoseGun(at, Vector3.Slerp(toHero, toBoss, TurnCurve(ts)) + Random.insideUnitSphere * 0.1f);
-                var shake = new Vector3(Random.Range(-0.035f, 0.035f), Random.Range(-0.025f, 0.025f), 0f);
-                int cut = Mathf.FloorToInt(ts / 0.55f) % 4;
-                if (cut != lastCut) { lastCut = cut; Sound.Play(Sfx.Cloth, 0.7f, null, Random.Range(0.9f, 1.2f)); }
-                var gp = gun != null ? gun.position : at;
-                switch (cut)
-                {
-                    case 0: EndShot(new Vector3(mx, 0.32f, -2.4f) + shake, new Vector3(mx, 0.55f, 0f) + shake * 0.5f, 30f); break;   // the two of them
-                    case 1: EndShot(gp + new Vector3(0.05f, 0.12f, -1.15f) + shake * 0.6f, gp, 26f); break;                          // the gun between them
-                    case 2: EndShot(BossHead(boss, landX) + new Vector3(-0.35f, 0.12f, -1.5f) + shake, BossHead(boss, landX), 27f); break; // his teeth bared
-                    default: EndShot(HeadC() + new Vector3(0.35f, -0.05f, -1.15f) + shake, HeadC(), 28f); break;                     // his
-                }
-                if (ts > gruntAt) { gruntAt += Random.Range(0.45f, 0.75f); Sound.Play(Random.value < 0.5f ? Sfx.HeroEffort : Sfx.EnemyEffort, 0.8f, null, Random.Range(0.85f, 1f)); }
-                if (ts > 1.3f && ts - StoryDt <= 1.3f) Sound.Play(Sfx.Struggle, 0.9f);
-                backGlow = 1f + Mathf.Sin(ts * 23f) * 0.08f;
-                Heart(); Rain();
-                yield return null;
-            }
-
-            // ---------------------------------------------------------------- 5c the turn: the barrel on his chest; the heart stops; no sound
-            heartBpm = 0f;
-            Sound.Ambience(0.05f, 0.0f, 400f);
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.12f, 1.4f, 0.05f, 0.3f);
-            Sound.Play(Sfx.Breath, 0.35f, null, 0.8f);
-            yield return Hold(1.0f, () =>
-            {
-                var hand = HandOf(boss, landX);
-                var at = Vector3.Lerp(hand, HeroHand(), 0.45f);
-                var toBoss = (boss != null ? boss.Chest : new Vector3(landX, 0.4f, 0f)) - at;
-                PoseGun(at, toBoss);
-                Rain();
-                var gp = gun != null ? gun.position : at;
-                EndShot(gp + new Vector3(0.0f, 0.05f, -0.75f), gp + toBoss * 0.4f, 26f);
-            });
-
-            // ---------------------------------------------------------------- 6 BANG
-            flashFrames = 3; flashWhite = 1f;
-            backGlow = 2.5f;
-            MuzzleFlash();
-            Sound.Play(Sfx.GunshotIndoor, 1f);
-            Sound.Play(Sfx.GunBody, 0.5f);
-            Buzz();
-            if (cam != null) cam.Shake(0.35f, 0.3f);
-            Sound.Ambience(0.15f, 0.03f, 500f);                            // the world goes away
-            Sound.Play(Sfx.Tinnitus, 1f);
-            Sound.PlayLater(Sfx.ShellCasing, 0.7f, 0.8f);                  // the brass, ringing on the concrete, through the ringing
-            if (InkFx.Instance != null && boss != null) InkFx.Instance.Splash(boss.Chest, new Vector3(1f, 0.4f, 0f), 30, boss.InkColor);
-            yield return Hold(0.3f, wide);
-
-            // ---------------------------------------------------------------- 7 he dies: slowly, in the smoke
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.2f, 2.4f, 0.02f, 0.6f);
-            if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.5f);
-            if (boss != null) boss.PuppetPlay("lie", 1.6f);
-            float tdie = 0f;
-            bool dropped = false, breathed = false, stirred = false;
-            while (tdie < 4.2f)
-            {
-                tdie += StoryDt;
-                if (!breathed && tdie > 0.6f)
-                {
-                    breathed = true;
-                    Sound.Play(Sfx.DeathBreath, 0.9f);
-                    if (boss != null) boss.EyesShut = true;                // his last breath: they close, and stay closed
-                }
-                if (!dropped && tdie > 1.3f)
-                {
-                    dropped = true;
-                    DropGun();
-                    Sound.Play(Sfx.GunDropWater, 0.9f);
-                }
-                else if (!dropped && gun != null)
-                {
-                    var hand = HandOf(boss, landX);
-                    PoseGun(hand, Vector3.Slerp(Vector3.right, new Vector3(0.4f, -1f, 0f), tdie / 1.3f));
-                }
-                // the ink spreading out from under him into the rain water
-                if (boss != null && InkFx.Instance != null && Random.value < 0.08f && tdie < 3f)
-                    InkFx.Instance.Stain(boss.transform.position + Vector3.right * Random.Range(-0.5f, 0.4f), boss.InkColor, 0.6f + tdie * 0.35f, false);
-                if (!stirred && tdie > 2.4f) { stirred = true; Sound.Ambience(0.7f, 0.12f, 2500f); }   // the rain comes back, slowly
-                backGlow = Mathf.MoveTowards(backGlow, 1f, StoryDt * 1.5f);
-                Rain();
-                EndShot(new Vector3(mx, 0.28f, -3.6f + tdie * 0.18f), new Vector3(mx, 0.55f, 0f), 34f - tdie * 1.2f);
-                yield return null;
-            }
-
-            // ---------------------------------------------------------------- 8 no... no... no...
-            Sound.Ambience(1.2f, 0.25f, 22000f);
-            if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.8f);
-            Sound.Play(Sfx.Cloth, 0.7f);
-            yield return Hold(0.9f, wide);
-            if (hero.body.Has("look_hands")) hero.body.Play("look_hands", 0.3f, true, 0.7f);
-            headYawOn = true;
-            Say("YOU", "No... no... no...", 2.6f);
-            Sound.Play(Sfx.Breath, 0.9f, null, 0.9f);
-            float tn = 0f;
-            float stand = hero.transform.position.x;
-            while (tn < 4.2f)
-            {
-                tn += StoryDt;
-                headYaw = Mathf.Sin(tn * 3.2f) * 26f * Mathf.Clamp01(tn / 0.6f) * (1f - Mathf.Clamp01((tn - 3.6f) / 0.6f));
-                hero.CinePose(new Vector3(stand - 0.5f * Mathf.SmoothStep(0f, 1f, tn / 3f), 0f, EndingKneelZ));      // backing away
-                if (tn > 2.6f && tn - StoryDt <= 2.6f) Say("YOU", "That wasn't... I didn't...", 1.8f);
-                Rain();
-                EndShot(new Vector3(mx - 0.3f, 0.9f, -3.0f + 0.4f * tn / 4.2f), HeadC() + Vector3.down * 0.4f, 32f);
-                yield return null;
-            }
-            headYawOn = false;
+            // ---------------------------------------------------------------- 3 to 8: the gun (StoryGunFight)
+            yield return TheGun(boss, landX);
             }
 
             // ================================================================ THE KEY, ON THE DEAD MAN
@@ -392,19 +170,27 @@ namespace ProjectInk
             yield return Hold(2.8f, faceShot);
 
             // ---------------------------------------------------------------- 10 he kneels by the body and goes through his pockets
-            hero.SetFacing(1);
-            if (hero.body.Has("walk")) hero.body.Play("walk", 0.25f, true, 0.6f);
             {
-                float sx = hero.transform.position.x, tk = 0f;
-                while (tk < 1.4f)
+                // (from the far side of the body he goes round behind it to his head)
+                float sx = hero.transform.position.x, sz = hero.transform.position.z, tk = 0f;
+                bool over = sx > landX - 0.8f;
+                float secs = over ? 2.6f : 1.4f;
+                hero.SetFacing(over ? -1 : 1);
+                endingWalkYaw = hero.Facing > 0 ? 0f : 180f;
+                if (hero.body.Has("walk")) hero.body.Play("walk", 0.25f, true, over ? 1f : 0.6f);
+                while (tk < secs)
                 {
                     tk += StoryDt;
-                    hero.CinePose(new Vector3(Mathf.Lerp(sx, landX - 0.95f, Mathf.SmoothStep(0f, 1f, tk / 1.3f)), 0f, EndingKneelZ));   // (beside his head again, not in it)
+                    float k = Mathf.SmoothStep(0f, 1f, tk / (secs - 0.1f));
+                    var was = hero.transform.position;
+                    hero.CinePose(new Vector3(Mathf.Lerp(sx, landX - 0.95f, k), 0f, Mathf.Lerp(sz, EndingKneelZ, k) + (over ? 0.8f * Mathf.Sin(Mathf.PI * k) : 0f)));   // (beside his head, not in it)
+                    if (over) TurnAsHeWalks(hero.transform.position - was, StoryDt);
                     if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.6f; Sound.Play(Sfx.Footstep, 0.55f, hero.transform.position, 0.8f); }
                     EndShot(new Vector3(landX - 3.0f, 0.35f, -2.2f), new Vector3(landX - 0.6f, 0.6f, 0f), 36f);
                     yield return null;
                 }
             }
+            hero.SetFacing(1);
             if (hero.body.Has("kneel_hold")) hero.body.Play("kneel_hold", 0.35f);
             Sound.Play(Sfx.Cloth, 0.9f);
             yield return Hold(1.0f, overBody);
@@ -602,51 +388,7 @@ namespace ProjectInk
             return hd != null ? hd.position + hd.up * 0.27f : new Vector3(x - 0.5f, 0.3f, 0f);
         }
 
-        Enemy gunHandOwner;
-        Transform gunHand, gunFingers;
-
-        /// <summary>The middle of his right palm (between the hand bone and the knuckles), where a grip sits:
-        /// the pistol went on the wrist, its slide over the back of his hand.</summary>
-        Vector3 HandOf(Enemy boss, float x)
-        {
-            if (boss != gunHandOwner)
-            {
-                gunHandOwner = boss;
-                gunHand = boss != null && boss.body != null ? boss.body.Bone("hand.R") : null;
-                gunFingers = boss != null && boss.body != null ? boss.body.Bone("fingers.R") : null;
-            }
-            if (gunHand == null) return new Vector3(x, 0.4f, 0f);
-            return gunFingers != null ? Vector3.Lerp(gunHand.position, gunFingers.position, 0.5f) : gunHand.position;
-        }
-
-        Vector3 HeroHand()
-        {
-            var h = hero.body != null ? hero.body.Bone("hand.R") : null;
-            return h != null ? h.position : hero.transform.position + new Vector3(0.6f, 0.6f, 0f);
-        }
-
-        // ---------------------------------------------------------------- the pistol (posed in the world, never trusted to a bone's axes)
-
-        void BuildGun()
-        {
-            if (gun != null) return;
-            gun = new GameObject("ForemanPistol").transform;
-            gun.localScale = Vector3.one * 1.6f;
-            FighterFactory.Model(gun, FightStyle.Gun, hero.weaponMaterial);
-        }
-
-        /// <summary>The pistol at `at`, its barrel (the model's +z) along `aim`, grip down.</summary>
-        void PoseGun(Vector3 at, Vector3 aim)
-        {
-            if (gun == null) return;
-            aim.z = 0f;
-            if (aim.sqrMagnitude < 1e-4f) aim = Vector3.right;
-            aim.Normalize();
-            var up = new Vector3(-aim.y, aim.x, 0f);              // square to the barrel, in the picture plane ...
-            if (up.y < 0f) up = -up;                              // ... on the upper side: the grip hangs below
-            gun.position = at;
-            gun.rotation = Quaternion.LookRotation(aim, up);
-        }
+        // ---------------------------------------------------------------- the pistol (StoryGunFight poses it)
 
         void DropGun()
         {
@@ -668,17 +410,6 @@ namespace ProjectInk
             nextBeat = Time.unscaledTime + 60f / heartBpm;
         }
 
-        /// <summary>How far the barrel has turned from the hero (0) to the Foreman (1) in the struggle:
-        /// a little away, back at him, then over, inch by inch.</summary>
-        static float TurnCurve(float t)
-        {
-            float[] kt = { 0f, 0.6f, 1.0f, 1.6f, 2.1f, 2.6f };
-            float[] kv = { 0f, 0.18f, 0.04f, 0.45f, 0.8f, 1f };
-            for (int i = 1; i < kt.Length; i++)
-                if (t <= kt[i]) return Mathf.Lerp(kv[i - 1], kv[i], Mathf.SmoothStep(0f, 1f, (t - kt[i - 1]) / (kt[i] - kt[i - 1])));
-            return 1f;
-        }
-
         Transform flashQuad;
         float flashOff;
         readonly System.Collections.Generic.List<(Transform tr, Vector3 v, float born)> smoke = new System.Collections.Generic.List<(Transform, Vector3, float)>();
@@ -689,7 +420,7 @@ namespace ProjectInk
         void MuzzleFlash()
         {
             if (gun == null) return;
-            var tip = gun.position + gun.forward * 0.38f;
+            var tip = gun.TransformPoint(VossPistol.Muzzle + Vector3.forward * 0.03f);
             var tex = Radial(64, false);
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());

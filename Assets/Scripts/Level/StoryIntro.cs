@@ -552,8 +552,6 @@ namespace ProjectInk
         void LateUpdate()
         {
             if (head == null || hero == null) return;
-            // the ending: his head turning side to side (no... no...)
-            if (headYawOn) head.rotation = Quaternion.AngleAxis(headYaw, Vector3.up) * head.rotation;
             if (!headPitchOn) return;
             if (phase != Phase.Cinematic || t < S5 || t >= S6) { headPitchOn = false; return; }
             var fwd = hero.transform.rotation * Vector3.right;

@@ -182,9 +182,18 @@ namespace ProjectInk
         /// never brought to 0 health (a boss is held at 1 for his finale), so <see cref="Alive"/> still says he lives.</summary>
         public bool EyesShut { get; set; }
 
+        /// <summary>The lids held by the scene: 1 open and still (no blinking: the dead don't), down to 0 closed. Below 0: his own.</summary>
+        public float Lids { get; set; } = -1f;
+
         void UpdateEyes()
         {
             if (eyes == null || eyes.Length == 0) return;
+            if (Lids >= 0f && !EyesShut)
+            {
+                foreach (var e in eyes)
+                    if (e != null) e.localScale = new Vector3(e.localScale.x, Mathf.Lerp(0.012f, eyeOpenY, Lids), e.localScale.z);
+                return;
+            }
             float t = Time.time;
             if (t > nextBlink) { blinkUntil = t + 0.11f; nextBlink = t + Random.Range(2.2f, 5.5f); }
             bool closed = !Alive || EyesShut || t < blinkUntil;

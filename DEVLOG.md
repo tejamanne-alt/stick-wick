@@ -4089,3 +4089,10 @@ are not drawn there. Not run in Unity here.
 - Chapter 1's walk to the shutter: it could already run, but nothing said so and the scene stopped him dead. It eases, and the prompt tells.
 - The side camera (`SideDolly`) on chapter 1's walk and chapter 4's two: he was at the picture's bottom edge, and in chapter 1 lost in the dark. Chapter 6's fight camera frames its walks well and stays.
 - Checked: compile check; chapters 1 to 4 and 6 played running in the off-engine simulator. Not run in Unity.
+
+## The kitchen, and the Foreman's gun
+
+- **Chapter 1's shutter shot:** began inside the front wall, behind a crate, and came out through the wall as it vanished. One move now, outside it all the way, into the player's own camera.
+- **Elena** (`v4_ep_wife.py`, `StoryHome` H8 to H11): she was face down with him kneeling out of reach. She lies on her back, one arm out to the door, dark eyes open. He comes round to her far side, so both are seen; his knees go; his hands shake over her; her cheek, her hand. PRESS AND HOLD draws his palm down over her eyes and her lids go with it (`Fighter.Lids`). He bows over her hand, lays it back at the voice upstairs, and stands. The crane shot no longer starts inside the ceiling.
+- **The gun** (`v4_ep_gun.py`, `StoryGunFight.cs`): the two heads made one black shape and a box for a pistol moved by itself. They are face to face now with the light between them, and Voss's pistol model, black, in that gap. Both bodies and the gun run on one clock: hands on it throughout, it goes up, back at his face, over, and round. Same backlight and silhouettes.
+- Eleven new clips; SceneVersion 68. Checked in the off-engine simulator; not run in Unity.

@@ -595,8 +595,12 @@ CLIPS.update(v4_fin_voss.CLIPS)
 # chapter 7, home: the book put away in the drawer under her photo (its arm IK and finishing from the escape's and
 # the finishers' kits)
 import v4_ep_home  # noqa: E402
+import v4_ep_wife  # noqa: E402
+import v4_ep_gun  # noqa: E402
 
 CLIPS.update(v4_ep_home.CLIPS)
+CLIPS.update(v4_ep_wife.CLIPS)
+CLIPS.update(v4_ep_gun.CLIPS)
 
 # chapter 6, the storm roof: the race for the gun, the shot, the lip, the blade lock (the escape's floor and limb IK, the
 # finishers' measuring kit)
