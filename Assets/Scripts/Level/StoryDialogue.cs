@@ -91,7 +91,7 @@ namespace ProjectInk
         {
             var s = Instance;
             if (s == null || Skipping || !Voice.Breath || Time.unscaledTime < s.subDue - 0.3f || over > 3f) return false;
-            over += Time.unscaledDeltaTime;
+            over += StoryDt;                                 // (0 while paused or stopped for a lesson: the line waits then too)
             return true;
         }
 

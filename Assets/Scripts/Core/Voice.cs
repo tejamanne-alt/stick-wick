@@ -71,6 +71,8 @@ namespace ProjectInk
 
         void Awake()
         {
+            // a new scene (RESTART, MAIN MENU, a retry): whoever was speaking belonged to the old one
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => Cut();
             for (int i = 0; i < 2; i++)
             {
                 var g = new GameObject("Speech" + i);

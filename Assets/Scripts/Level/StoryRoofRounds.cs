@@ -45,7 +45,7 @@ namespace ProjectInk
         void VossReads()
         {
             MayaFlinch(0.6f);
-            if (Time.unscaledTime - readSaidAt < 7f) return;
+            if (Voice.Speaking || Time.unscaledTime - readSaidAt < 7f) return;      // (never over his own line: the next time, then)
             readSaidAt = Time.unscaledTime;
             Say("VOSS", readsSaid++ == 0 ? "You showed me that one already." : "Again? I know that cut. I taught it.", 1.9f, HeadOf(voss));
             nextTaunt = Mathf.Max(nextTaunt, Time.unscaledTime + 6f);
@@ -57,6 +57,7 @@ namespace ProjectInk
             if (voss == null || vossStage != 1) return;
             if (darkOn) { StartCoroutine(DarkTaps()); return; }
             if (!voss.KatanaBoss || kataStarted) return;
+            if (Voice.Speaking) { lastCallLied = false; return; }          // in the middle of a line: he cuts without calling it (the red line still tells)
             string cut = voss.KatanaCutName;
             string truth = cut == "yoko" ? "Side." : cut == "gyaku" ? "Low." : cut == "tsuki" ? "Straight." : "High.";
             calledCuts++;
@@ -491,8 +492,8 @@ namespace ProjectInk
                 Strike(1f, 0.2f);
                 voss.HeldDamage(Mathf.Min(voss.maxHealth * 0.05f, Mathf.Max(0f, voss.Health - voss.maxHealth * EdgeTo)));
                 if (director != null) director.AddStyle(300, "SHE SAW IT FIRST");
+                Say("MAYA", "Get him, Papa!", 0.9f, mh);
                 yield return Cut(0.8f, two, 0.012f, u => voss.PuppetPose(vAt + X * side * (1.6f * (1f - (1f - u) * (1f - u)))));
-                Say("MAYA", "Get him, Papa!", 1.5f, mh);
             }
             else
             {

@@ -400,7 +400,7 @@
 "line": "One...",
 "secs": 0.75,
 "at": [
-"StoryRoofRace:928"
+"StoryRoofRace:929"
 ],
 "voice": "maya",
 "mood": "calm",
@@ -413,7 +413,7 @@
 "line": "two...",
 "secs": 0.75,
 "at": [
-"StoryRoofRace:929"
+"StoryRoofRace:930"
 ],
 "voice": "maya",
 "mood": "calm",
@@ -426,7 +426,7 @@
 "line": "PAPA! LOOK OUT!",
 "secs": 1.5,
 "at": [
-"StoryRoofRounds:464"
+"StoryRoofRounds:465"
 ],
 "voice": "maya",
 "mood": "shout",
@@ -437,7 +437,7 @@
 "key": "4de4aee2",
 "who": "MAYA",
 "line": "Get him, Papa!",
-"secs": 1.5,
+"secs": 0.9,
 "at": [
 "StoryRoofRounds:495"
 ],
@@ -2028,7 +2028,7 @@
 "line": "Too early. You always were.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:1106"
+"StoryRoofRace:1107"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2041,7 +2041,7 @@
 "line": "Slow.",
 "secs": 1.0,
 "at": [
-"StoryRoofRace:1447"
+"StoryRoofRace:1448"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2054,7 +2054,7 @@
 "line": "Give it to me. You won't. You never could.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:1531"
+"StoryRoofRace:1532"
 ],
 "voice": "voss",
 "mood": "anger",
@@ -2067,7 +2067,7 @@
 "line": "Go on. I taught you that too.",
 "secs": 2.8,
 "at": [
-"StoryRoofRace:1686"
+"StoryRoofRace:1688"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2080,7 +2080,7 @@
 "line": "We're the same, you and me. You know we are.",
 "secs": 3.2,
 "at": [
-"StoryRoofRace:2004"
+"StoryRoofRace:2006"
 ],
 "voice": "voss",
 "mood": "broken",
@@ -2093,7 +2093,7 @@
 "line": "Give me your hand, son.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:2007",
+"StoryRoofRace:2009",
 "StoryRecap"
 ],
 "voice": "voss",
@@ -2107,7 +2107,7 @@
 "line": "...Good boy.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:2024"
+"StoryRoofRace:2026"
 ],
 "voice": "voss",
 "mood": "broken",
@@ -2133,7 +2133,7 @@
 "line": "...Better.",
 "secs": 1.4,
 "at": [
-"StoryRoofRace:528"
+"StoryRoofRace:529"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2146,7 +2146,7 @@
 "line": "...What are you doing?",
 "secs": 2.2,
 "at": [
-"StoryRoofRace:625"
+"StoryRoofRace:626"
 ],
 "voice": "voss",
 "mood": "broken",
@@ -2159,7 +2159,7 @@
 "line": "Enough of the old ways.",
 "secs": 1.6,
 "at": [
-"StoryRoofRace:689"
+"StoryRoofRace:690"
 ],
 "voice": "voss",
 "mood": "anger",
@@ -2172,7 +2172,7 @@
 "line": "Like the yard at Kessel. First hand on it.",
 "secs": 2.4,
 "at": [
-"StoryRoofRace:894"
+"StoryRoofRace:895"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2185,7 +2185,7 @@
 "line": "Again.",
 "secs": 1.2,
 "at": [
-"StoryRoofRace:935"
+"StoryRoofRace:936"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2302,7 +2302,7 @@
 "line": "Then die with empty hands.",
 "secs": 1.7,
 "at": [
-"StoryRoofRounds:114"
+"StoryRoofRounds:115"
 ],
 "voice": "voss",
 "mood": "anger",
@@ -2315,7 +2315,7 @@
 "line": "The lamps are gone. Can you still find me?",
 "secs": 2.8,
 "at": [
-"StoryRoofRounds:260"
+"StoryRoofRounds:261"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2328,7 +2328,7 @@
 "line": "Over here.",
 "secs": 1.2,
 "at": [
-"StoryRoofRounds:350"
+"StoryRoofRounds:351"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2341,7 +2341,7 @@
 "line": "No blades. No light. Nowhere left behind me.",
 "secs": 2.8,
 "at": [
-"StoryRoofRounds:394"
+"StoryRoofRounds:395"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2354,7 +2354,7 @@
 "line": "One step, son. That's all it ever was.",
 "secs": 2.4,
 "at": [
-"StoryRoofRounds:547"
+"StoryRoofRounds:548"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2367,7 +2367,7 @@
 "line": "...There he is.",
 "secs": 1.6,
 "at": [
-"StoryRoofRounds:590"
+"StoryRoofRounds:591"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -2380,7 +2380,7 @@
 "line": "...Good. Watch the blade. Never the man.",
 "secs": 2.4,
 "at": [
-"StoryRoofRounds:76"
+"StoryRoofRounds:77"
 ],
 "voice": "voss",
 "mood": "calm",
@@ -5336,7 +5336,7 @@
 "line": "Take it.",
 "secs": 1.4,
 "at": [
-"StoryRoofRace:2018"
+"StoryRoofRace:2020"
 ],
 "voice": "hero",
 "mood": "calm",
@@ -5349,7 +5349,7 @@
 "line": "No. We're not.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:2034"
+"StoryRoofRace:2036"
 ],
 "voice": "hero",
 "mood": "anger",
@@ -5362,7 +5362,7 @@
 "line": "I came home.",
 "secs": 2.2,
 "at": [
-"StoryRoofRace:2036",
+"StoryRoofRace:2038",
 "StoryEpilogue:269",
 "StoryRecap"
 ],
@@ -5377,7 +5377,7 @@
 "line": "Not yours.",
 "secs": 1.8,
 "at": [
-"StoryRoofRace:635"
+"StoryRoofRace:636"
 ],
 "voice": "hero",
 "mood": "calm",
@@ -5390,7 +5390,7 @@
 "line": "...I remember.",
 "secs": 1.6,
 "at": [
-"StoryRoofRace:897"
+"StoryRoofRace:898"
 ],
 "voice": "hero",
 "mood": "calm",

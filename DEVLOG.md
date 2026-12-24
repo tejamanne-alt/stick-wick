@@ -4165,4 +4165,5 @@ are not drawn there. Not run in Unity here.
 - `Core/Voice.cs`: one speaker at a time, the score and the weather step back, pause / lessons / SKIP respected. Scenes hold their shot till a line is done (`LineHolds`); the ones cut to a clock were given room.
 - VOICES ON / OFF on the pause screen (saved): the spoken lines alone.
 - THE WHOLE STORY's quotes are spoken too.
+- After a review: a line stops with its scene (RESTART, MAIN MENU), a pause no longer uses up a held line, the score comes back at its own level after a SKIP, the blade-lock and the gun struggle don't wait for Voss's sentence, and he doesn't call a cut over his own line.
 - Checked: every finished file read back by a transcriber against the script; every checkpoint played in the viewer with the real lengths, listing any line cut short. Not heard in Unity.

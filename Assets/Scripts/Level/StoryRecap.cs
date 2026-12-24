@@ -428,6 +428,8 @@ namespace ProjectInk
             seg = Mathf.Clamp(seg, 0, rcStart.Length - 2);
             rcT = rcStart[seg] + 0.001f;
             Sound.MusicSeek(rcT, 0.8f);
+            Voice.Hush();
+            rcSaid = 0;                                                  // (a jump to the start of the same card says its lines again)
             RcTrack();
         }
 
@@ -451,8 +453,7 @@ namespace ProjectInk
                 }
             }
             if (s == rcSeg) return;
-            Voice.Hush();
-            rcSaid = 0;
+            rcSaid = 0;                                                  // (a line still being said when the card turns by itself ends over the dissolve; a jump stops it: RcJump)
             rcPrevSeg = rcSeg;
             rcSeg = s;
             rcSwitchAt = Time.unscaledTime;

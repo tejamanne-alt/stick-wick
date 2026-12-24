@@ -135,7 +135,7 @@ namespace ProjectInk
                     // frozen where he stands: he does not want this (he used to drift back 0.5 m here with
                     // his feet planted in a standing clip: a slide, not a step)
                     hero.SetFacing(1);
-                    if (AtE(0.1f)) { Say("YOU", "...No.", 0.9f); Sound.Play(Sfx.Breath, 0.8f); }
+                    if (AtE(0.4f)) { Say("YOU", "...No.", 0.9f); Sound.Play(Sfx.Breath, 0.8f); }
                 }
                 else
                 {
@@ -148,7 +148,7 @@ namespace ProjectInk
                         // their stride at their pace (the run clip covers 4 m/s; they come at 1.9-2.5): no skating
                         foreach (var m0 in men) if (m0 != null) m0.PuppetPlay("run", 0.15f, 0.6f);
                     }
-                    if (AtE(1.0f)) Say("THUG", "Get him!", 1.1f);
+                    if (AtE(1.35f)) Say("THUG", "Get him!", 1.1f);
                     float v = Mathf.Lerp(1.5f, 5.2f, Ease(0.8f, 1.2f, e));
                     runX -= v * dt;
                     if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.27f; Sound.Play(Sfx.Footstep, 0.9f, hp, 1.05f); }

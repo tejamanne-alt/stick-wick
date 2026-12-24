@@ -63,14 +63,14 @@ namespace ProjectInk
                 for (int i = 0; i < MusN; i++) s.CatchUp(s.mus[i], s.musWant[i], aheadSeconds);
                 if (s.pendSrc >= 0) s.pendTime += aheadSeconds;                 // (a start still waiting: it starts that much later in its clip)
             }
-            if (s.drone != null) s.drone.volume = s.droneWant * Master;
+            if (s.drone != null) s.drone.volume = s.droneWant * Master * s.ducked;
         }
 
         void CatchUp(AudioSource a, float want, float ahead)
         {
             if (a == null) return;
             if (want <= 0f) { a.volume = 0f; if (a.isPlaying) a.Stop(); return; }
-            a.volume = want * Master;
+            a.volume = want * Master * ducked;                        // (as Update left it: it takes the duck back out)
             if (!a.isPlaying || a.clip == null) return;
             float t = a.time + ahead;
             if (a.loop) a.time = Mathf.Repeat(t, a.clip.length);

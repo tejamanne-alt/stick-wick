@@ -497,6 +497,7 @@ namespace ProjectInk
                 yield return null;
             }
             ScEnd();
+            subDue = float.MaxValue;                       // (the blow doesn't wait for him to finish his line, LineHolds: he talks on over it)
             if (won)
             {
                 // his blade is driven up and wide; a shove: off balance, open
@@ -525,7 +526,7 @@ namespace ProjectInk
                 voss.PuppetPlay(Pick(voss.body, "kesa", "k_windup_high"), 0.05f);
                 Sound.Play(Sfx.SwordSwing, 1f, voss.Chest);
                 yield return Cut(0.45f, wide, 0.01f);
-                Say("VOSS", "...Better.", 1.4f, HeadOf(voss));
+                if (!Voice.Breath) Say("VOSS", "...Better.", 1.4f, HeadOf(voss));
             }
             CineOff();
             barsPx = 0f;
@@ -1550,6 +1551,7 @@ namespace ProjectInk
                 Cine(s);
             }));
             yield return MashTo("TEAR THE GUN FREE", 15, null, 0.13f, 0.12f, 6f);
+            subDue = float.MaxValue;                       // (the elbow doesn't wait for his line)
             // free: an elbow, and he's down; back onto one knee with it
             hrig.R.Off(9f); hrig.L.Off(12f); vrig.R.Off(12f); vrig.L.Off(12f);
             hero.body.Play(Pick(hero.body, "elbow", "palm_strike"), 0.04f);
