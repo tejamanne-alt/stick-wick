@@ -292,6 +292,7 @@ namespace ProjectInk
                     break;
                 case State.Windup:
                     velocity.x = 0f;
+                    if (windupNew) { windupNew = false; OnWindup?.Invoke(); }
                     Tint(TelegraphColor, 0.05f);
                     if (Gunner) AimLaser();
                     if (KatanaFeintNow()) break;
@@ -810,9 +811,11 @@ namespace ProjectInk
 
         // ------------------------------------------------------------------ attacking
 
+        bool windupNew;
         void BeginWindup()
         {
             state = State.Windup;
+            windupNew = true;
             stateTime = 0f;
             velocity.x = 0f;
             if (KatanaBoss && KatanaWindup()) return;              // Voss's cane blade (EnemyKatana)

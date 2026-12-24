@@ -369,7 +369,7 @@ namespace ProjectInk
             hero.SetFacing(1);
             // no END IT here (THE STUDENT is fight mode's): his last third is the gun going down (StoryRoofRace.cs). A blow
             // that would end him before it starts it at once
-            Enemy.StoryFinale = (e, hit) => { if (!gunIsDown) StartCoroutine(GunGoesDown()); };
+            Enemy.StoryFinale = (e, hit) => { if (!gunIsDown && !edgeBusy) { darkOn = edgeOn = false; StartCoroutine(GunGoesDown()); } };
             // the cane's blade comes out: the stance he taught him
             voss.KatanaBoss = true;
             voss.ShowCaneBlade(true);
@@ -379,6 +379,8 @@ namespace ProjectInk
             guardSaid = pendingGuard = false;
             tauntHeroHp = -1f;
             nextTaunt = Time.unscaledTime + 8f;
+            RoundsReset();
+            if (RoofRound >= 2) { yield return DuelFromRound(); yield break; }
             voss.PuppetPlay(Pick(voss.body, "katana_guard", "idle"), 0.2f);
             Sound.Play(Sfx.SwordSwing, 0.8f, voss.Chest, 1.3f);
             Sound.Music("duel", 0.7f, true, 1.2f);
@@ -402,11 +404,7 @@ namespace ProjectInk
             // the duel's shot: the two of them, centred and big, at every phone's width (16:9 to 21:9); the child in the
             // doorway when she fits. Open air at both ends of the terrace (the broken end is the drop, the storm): the
             // building's-walls limit held the frame back from the fight there and left the men tiny at its edge
-            if (cam != null)
-            {
-                cam.SetBounds(FortressPlan.RoofX0 - 4f, FortressPlan.EdgeX + 8f);
-                cam.DuelFraming(voss.transform, 7f, 11f, maya != null ? maya.transform : null);
-            }
+            RoofFraming();
             FortressCheckpoint = 7;
             CineOff();
             barsPx = 0f;
@@ -415,15 +413,50 @@ namespace ProjectInk
             hero.CineRelease();
             hero.runSpeed = runSpeed;
             vossStage = 1;
+            voss.WindupMul = 1.35f;                                            // (long enough to hear the word, and look)
             ShowStreetBanner("I  ·  THE TEACHER");
             Sound.Music("duel", 0.7f, true, 1.0f);
             Sound.Tension(true);
         }
 
+        void RoofFraming()
+        {
+            if (cam == null) return;
+            cam.SetBounds(FortressPlan.RoofX0 - 4f, FortressPlan.EdgeX + 8f);
+            cam.DuelFraming(voss.transform, 7f, 11f, maya != null ? maya.transform : null);
+        }
+
+        /// <summary>Beaten in round two or three: the fight goes on from there.</summary>
+        IEnumerator DuelFromRound()
+        {
+            kataStarted = bindDone = true;
+            Sound.Music("duel", 0.7f, true, 1.2f);
+            Sound.Tension(true);
+            SetArena(138f, FortressPlan.RoofX1);
+            RoofFraming();
+            FortressCheckpoint = 7;
+            vossStage = 1;
+            if (RoofRound == 2)
+            {
+                if (hero.Style != FightStyle.Sword) hero.GiveWeapon(FightStyle.Sword, 999);
+                voss.HeldDamage(Mathf.Max(0f, voss.Health - voss.maxHealth * KataAt));
+                hero.CinePose(Roof(153.6f)); voss.PuppetPose(Roof(155.4f));
+                voss.PuppetPlay(Pick(voss.body, "katana_guard", "idle"), 0.1f);
+                yield return StormRound();
+                yield break;
+            }
+            kataDone = true;
+            voss.KatanaBoss = false;
+            voss.ShowCaneBlade(false);
+            if (hero.Style != FightStyle.Fists) hero.CineArm(FightStyle.Fists);
+            voss.HeldDamage(Mathf.Max(0f, voss.Health - voss.maxHealth * StormTo));
+            yield return EdgeRound(true);
+        }
+
         bool kataStarted, kataDone;
 
         /// <summary>The climax of the teacher: the Kata of Three, the lines the hero learned in his gallery. Mirror all
-        /// three. Then he throws the katana aside ("Not yours.") and takes the cane's blade from Voss bare-handed.</summary>
+        /// three. The end of round one.</summary>
         IEnumerator VossKata()
         {
             voss.Puppet();
@@ -464,30 +497,8 @@ namespace ProjectInk
                 Say("VOSS", "...Well taught.", 2.0f, HeadOf(voss));
                 yield return RealWait(2.0f);
             }
-            // he throws it away: slow motion, the blade spinning off into the rain (StoryRoofRace.cs)
-            yield return NotYours();
-            // bare hands: inside his blade, the wrist, the twist; the cane's blade rings off the stones
-            var vp = voss.transform.position;
-            int hs = hero.transform.position.x <= vp.x ? -1 : 1;           // on the side he's on (not always the left: through him)
-            hero.CinePose(new Vector3(vp.x + hs * 0.62f, vp.y, 0f));
-            hero.FaceTowards(vp.x);
-            voss.FaceTowards(hero.transform.position.x);
-            hero.body.Play(hero.body.Has("clinch_enter") ? "clinch_enter" : "idle", 0.05f);
-            voss.PuppetPlay(voss.body.Has("clinch_enter_v") ? "clinch_enter_v" : "hit_front", 0.05f);
-            yield return Cut(0.8f, u => Static(vp + new Vector3(hs * 0.3f, 1.2f, -2.4f), vp + Vector3.up * 1.0f, 34f), 0.02f);
-            voss.ShowCaneBlade(false);
-            voss.KatanaBoss = false;
-            Sound.Play(Sfx.SwordClash, 1f, vp, 0.7f);
-            Sound.Play(Sfx.Bone, 0.8f, vp);
-            if (cam != null) cam.Shake(0.12f, 0.2f);
-            voss.HeldDamage(voss.maxHealth * 0.12f);
-            yield return Cut(1.2f, u => Static(vp + new Vector3(0.8f, 0.4f, -2.0f), vp + Vector3.up * 0.4f, 36f), 0.02f);
-            CineOff();
-            barsPx = 0f;
-            voss.PuppetRelease();
-            voss.Passive = false;
-            hero.CineRelease();
-            kataDone = true;
+            // round two: he throws it away, and takes the cane's blade out of his hand (StoryRoofRounds.cs)
+            yield return StormRound();
         }
 
         // ================================================================ her, in the doorway
@@ -599,13 +610,14 @@ namespace ProjectInk
             if (vossStage != 1 || voss == null) return;     // (2: the gun goes down, a scene of its own)
             float hp = voss.HealthFraction;
             bool free = !hero.CinematicLock && !EndItOn && scAsk == ScAsk.None && voss.Alive;
+            if (UpdateRounds(free, hp)) return;
             // I: once, mid-duel, the blades lock (he has to be within a blade's reach of him)
             if (!bindDone && !kataStarted && hp <= BindAt && free && hero.Style == FightStyle.Sword
                 && Mathf.Abs(hero.transform.position.x - voss.transform.position.x) < 3.2f && hero.Grounded)
             { bindDone = true; StartCoroutine(BladeLock()); return; }
             if (hp <= KataAt && !kataStarted && !bindOn) { kataStarted = true; StartCoroutine(VossKata()); return; }
-            // II: at a third of his health he draws the pistol, and it goes down
-            if (kataDone && hp <= GunAt && !gunIsDown && free) { StartCoroutine(GunGoesDown()); return; }
+            // (round three ends at the edge: there he draws the pistol)
+            if (kataDone && !darkOn && !edgeOn && hp <= GunAt && !gunIsDown && free) { StartCoroutine(GunGoesDown()); return; }
             RoofTaunts();
         }
 
@@ -783,11 +795,12 @@ namespace ProjectInk
                 float bw = Mathf.Min(560f, w - 80f), x = (w - bw) * 0.5f, y = 96f;           // below the pause and ? buttons (top centre)
                 Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));
                 Fill(new Rect(x, y, bw * voss.HealthFraction, 10), new Color(0.85f, 0.85f, 0.85f));
-                foreach (float mk in new[] { KataAt, GunAt }) Fill(new Rect(x + bw * mk - 1, y - 3, 2, 16), new Color(0.8f, 0.06f, 0.07f));
+                foreach (float mk in new[] { KataAt, StormTo, GunAt }) Fill(new Rect(x + bw * mk - 1, y - 3, 2, 16), new Color(0.8f, 0.06f, 0.07f));
                 cap.alignment = TextAnchor.MiddleCenter;
                 cap.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
-                GUI.Label(new Rect(x, y - 30, bw, 26), Spaced("VOSS") + "     I  ·  THE TEACHER", cap);
+                GUI.Label(new Rect(x, y - 30, bw, 26), Spaced("VOSS") + "     " + RoundName, cap);
                 cap.alignment = TextAnchor.MiddleLeft;
+                RoundsGUI(w, x, y, bw);
             }
             RoofRaceGUI(w, h);
             if (false && theEndAt > 0f && phase != Phase.End)

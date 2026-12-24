@@ -73,7 +73,7 @@ namespace ProjectInk
         }
 
         /// <summary>A forked bolt between two points in the sky, shown with the next strike.</summary>
-        public void Bolt(Vector3 top, Vector3 bottom, float width)
+        public void Bolt(Vector3 top, Vector3 bottom, float width, float secs = 0.5f)
         {
             var mat = InkFx.Instance != null ? InkFx.Instance.lineMaterial : null;
             if (mat == null) return;
@@ -101,7 +101,7 @@ namespace ProjectInk
                 var dir = (bottom - top) * Random.Range(0.25f, 0.45f) + new Vector3(Random.Range(-1f, 1f), 0f, 0f) * (bottom - top).magnitude * 0.3f;
                 Set(bolt[i], Jagged(main[from], main[from] + dir, 7, dir.magnitude * 0.08f), width * 0.5f);
             }
-            boltUntil = Time.unscaledTime + 0.5f;
+            boltUntil = Time.unscaledTime + secs;
         }
 
         static Vector3[] Jagged(Vector3 a, Vector3 b, int n, float jitter)

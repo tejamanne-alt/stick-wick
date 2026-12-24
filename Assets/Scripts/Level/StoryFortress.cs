@@ -98,6 +98,8 @@ namespace ProjectInk
             HeroController.Did += OnFortHit;
             int from = FortressFrom;
             FortressFrom = 0;
+            // TEST: the duel's second and third rounds (12, 13)
+            if (from == 12 || from == 13) { RoofRound = from - 10; from = 8; } else if (from != 0) RoofRound = 1;
             if (from == 0 && FortressCheckpoint >= 0) from = FortressCheckpoint >= 20 ? FortressCheckpoint : FortressCheckpoint >= 7 ? 8 : 20;
             StartCoroutine(Fortress(from));
         }

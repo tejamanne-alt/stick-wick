@@ -2746,6 +2746,17 @@ namespace ProjectInk
         /// <summary>A cutscene that must not be broken into (fight mode's boss finish): nothing hurts him.</summary>
         public bool CineGuard;
 
+        /// <summary>Hurt in a cutscene's hands (its own clips play; nothing else of a hit).</summary>
+        public void HeldHurt(float damage)
+        {
+            if (damage <= 0f || !Alive) return;
+            Health = Mathf.Max(1f, Health - damage);
+            lastHurtAt = Time.time;
+            Tint(new Color(0.8f, 0.1f, 0.1f), 0.12f);
+            Sound.Play(Sfx.HeroHurt, 1f, Chest);
+            if (WaveDirector.Instance != null) WaveDirector.Instance.OnHeroDamaged(damage);
+        }
+
         public override void TakeHit(HitInfo hit)
         {
             if (Invulnerable || CineGuard) return;

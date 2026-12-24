@@ -4046,3 +4046,22 @@ piers; none on the broken corner. The hug after the ribbon was seen from outside
 sky behind them. Started from a late checkpoint there was no book for him to pick up: there is.
 
 Compile check OK. Played and looked at outside Unity; the shader itself has only been seen through its copy there. Not run in Unity here.
+
+## 2026-12-24: Voss one-on-one: three rounds, and a harder gun game
+
+It was ordinary fighting between big moments the player only watched. Now three rounds, each played its own way (StoryRoofRounds.cs);
+beaten, a round starts again, not the fight (`RoofRound`; test checkpoints for each).
+- **I, the teacher:** the same cut twice running and he meets it and answers ("You showed me that one already."). He names his cuts aloud,
+  truly three times, then he lies; the red line never does. The blade-lock and the Kata of Three stay.
+- **II, the storm:** SWIPE to throw the katana away; TAP as the ring closes on his wrist; SWIPE to twist the blade out (all three were a
+  cutscene). Then the lamps go: a veil (`RoofVeil`, about half dark), his eyes over it, two taps of the cane and a ripple before each blow, a
+  strike every three seconds or so. He walks round behind the hero in it.
+- **III, the edge:** a clean blow drives him back along the roof, his drive the hero; a small track shows how far. Once Maya calls the cane:
+  SWIPE DOWN, and an uppercut. At the lip he turns the hero onto it: TAP to stay on, SWIPE to turn him.
+- **The gun:** the dark comes down, perhaps a silent flicker as bait, then the strike right overhead: the screen white, GO, the roof lit as day for a
+  second, a thick bolt down the middle. The run is longer and a little slower, with a block of the parapet down in each lane (SWIPE UP; late, he
+  trips). The ring is tighter. When he has it so does Voss: TAP to tear it free. The race is run at x 156.8; the shot's own marks haven't moved.
+- **Mended on the way:** the hero's eyes in the stand-off were a black picture; the wide shot of it showed the wall under the roof.
+
+Compile check OK. Played outside Unity from round one to the fall, well and badly, no errors. The bolt, the white flash, the prompts and the track
+are not drawn there. Not run in Unity here.

@@ -331,7 +331,13 @@ namespace ProjectInk
         }
 
         /// <summary>The wind-up's length: a full one to start, a short beat between strikes of a string.</summary>
-        float WindupTime => chained ? 0.2f : windupSeconds;
+        float WindupTime => chained ? 0.2f : windupSeconds * WindupMul;
+        /// <summary>The story draws his wind-ups out (Voss's rounds: a cut he names, a blow in the dark).</summary>
+        public float WindupMul = 1f;
+        /// <summary>He has begun an attack; he has read a cut and met it (Voss's rounds).</summary>
+        public System.Action OnWindup, OnReadsCut;
+        /// <summary>Between blows: the story may walk him somewhere.</summary>
+        public bool CanCircle => Alive && Grounded && (state == State.Wait || state == State.Approach);
 
         /// <summary>A feint: halfway through the wind-up he pulls it and steps back.</summary>
         bool FeintNow()

@@ -15,8 +15,10 @@ namespace ProjectInk
     ///   THE STANDOFF: both up on one knee, the gun between them, the heartbeat and the rain; Maya counts the thunder
     ///       in the doorway; the thunder is GO (a tap before it: a false start).
     ///   THE RACE: TAP FAST, a stride a tap; Voss runs at his own pace, held close to him.
+    ///       (Longer than it was, with a block of the parapet down in each lane: SWIPE UP to clear it.)
     ///   THE DIVE: both dive, time almost stopped, a ring closing on the gun: TAP as it closes. Lost: Voss has it,
     ///       fires, SWIPE to roll; the tackle; the gun skids away; a second, shorter race (it can't be lost twice).
+    ///   THE TUSSLE: his hand closes on it and so does Voss's: TAP to tear it free.
     ///   THE SHOT: on one knee, aiming; Voss stops at the broken edge, empty hands. HOLD to aim, RELEASE to fire: his
     ///       shoulder; he spins back onto the cracked stones at the lip, they give, he catches the edge one-handed.
     ///   THE FALL: him hanging by one hand, the shot arm dead; the hero flat on the stones at the lip reaching down;
@@ -90,10 +92,12 @@ namespace ProjectInk
 
         // ================================================================ the staging
 
-        const float GunX = 160.4f, GunZ = 2.0f;          // where the gun stops: a lane 2 m in from the front edge
+        const float GunX = 160.4f, GunZ = 2.0f;          // where THE SHOT is fired from (its marks and the lip's); the lane 2 m in from the front edge
+        const float RaceX = 156.8f;                        // where the gun stops first: room for a longer run either side of it
         const float ThrownHalf = 3.6f;                     // how far each man is thrown from it
-        const float StandoffHalf = 5.1f;                   // each man's knee from the gun: the rise, 1.9 m of running, the dive
-        const float RematchGunDX = 0.3f, RematchHalf = 4.6f;   // the second race: the gun a little further on, shorter
+        const float StandoffHalf = 6.6f;                   // each man's knee from the gun: the rise, a run, a fallen stone to clear, the dive
+        const float RaceStone = 2.75f, HopFrom = 0.62f, HopLen = 1.3f, HopAsk = 1.4f;     // the stone, from his knee; the hop over it
+        const float RematchGunDX = 0.3f, RematchHalf = 4.9f;   // the second race: the gun a little further on, shorter
         /// <summary>The loser's dive is short: he lands on his knees this far (root to root) in front of the winner, up the
         /// barrel (and never through the winner's roll: tools/blender v4_fin_warden's gap, 0.30 m at the closest).</summary>
         const float DiveSep = 1.35f;
@@ -102,10 +106,10 @@ namespace ProjectInk
         const float LipX = 163.0f, LipZ = -3.2f;
         const float ShotMaxAngle = 20f;                   // Voss's facing at the shot off the edge's normal, at most
         const float BindAt = 0.88f, KataAt = 0.75f, GunAt = 0.35f;     // Voss's health: the blade-lock, the kata, the gun
-        const float RaceScale = 0.45f, DiveScale = 0.15f;
-        const float HeroKick = 1.1f, HeroDrag = 3f, HeroVMax = 6.2f, HeroVMin = 1.3f;   // the race, game m/s
-        const float VossPace = 4.3f, Rubber = 0.22f;
-        const float RingOpen = 0.62f, RingGrace = 0.14f, RingDeaf = 0.3f;
+        const float RaceScale = 0.36f, DiveScale = 0.15f;
+        const float HeroKick = 1.0f, HeroDrag = 3f, HeroVMax = 6.0f, HeroVMin = 1.3f;   // the race, game m/s
+        const float VossPace = 4.5f, Rubber = 0.22f;
+        const float RingOpen = 0.68f, RingGrace = 0.14f, RingDeaf = 0.3f;
         const float BindTap = 0.085f, BindPush = 0.2f, BindPushGrow = 0.035f, BindTime = 5.5f;
         const float AimSecs = 1.5f, AimReady = 0.8f;
         const float RaceRunRate = 4.8f;                      // the run clip covers 4.8 m/s at speed 1, scale 1
@@ -426,6 +430,7 @@ namespace ProjectInk
         /// <summary>A clean parry on the roof: the white of a strike, the thunder a beat after.</summary>
         void RoofParry()
         {
+            RoundsParry();
             if (fZone < 6 || vossStage != 1 || voss == null || Time.unscaledTime - lastParryFlash < 4.5f) return;
             bool perfect = TimeController.Instance != null && TimeController.Instance.InSlowMo;     // a perfect one slows the world
             if (!perfect && Random.value > 0.5f) return;
@@ -561,13 +566,19 @@ namespace ProjectInk
                 hero.CinePose(new Vector3(vp.x, hp.y, hp.z)); voss.PuppetPose(new Vector3(hp.x, vp.y, vp.z));
                 hero.SetFacingNow(1); voss.SetFacingNow(-1);
             }
+            // (his blade out of the picture: he's stepped back)
+            voss.PuppetPose(new Vector3(hero.transform.position.x + hero.Facing * Mathf.Max(3.2f, Mathf.Abs(voss.transform.position.x - hero.transform.position.x)), hero.transform.position.y, 0f));
             string dc = big ? RoofClips.DiscardBig : "katana_discard";
             float rel = Fr(big ? RoofClips.DiscardRelease : RoofClips.DiscardReleaseOld);
-            if (hero.body.Has(dc)) hero.body.Play(dc, 0.08f);
             Sound.Music("duel", 0.25f, true, 0.6f);
-            // (a) on him, low, three-quarters: he looks at the blade in his hands... and it goes (on the clip's own frame)
+            // (a) on him, low, three-quarters: he looks at the blade in his hands... and it goes (on the clip's own frame), when
+            // the player says so
             int f = hero.Facing;
             System.Func<CineCam.Shot> onHim = () => Static(HeroHead() + new Vector3(f * 1.5f, -0.45f, -2.1f), hero.Chest + Vector3.up * 0.25f, 34f);
+            hero.body.Play(Pick(hero.body, "katana_guard", "idle"), 0.15f);
+            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => { var sh = onHim(); sh.pos += Sway(0.01f, 0.55f, 13f); Cine(sh); }));
+            yield return SwipeTo("THROW YOUR KATANA AWAY", 0, 0f, null, M("SWIPE", "ANY ARROW"));
+            if (hero.body.Has(dc)) hero.body.Play(dc, 0.08f);
             for (float t = 0f; t < rel + 1.5f && hero.body.Has(dc) && hero.body.CurrentName == dc && hero.body.Time < rel; )
             {
                 if (SkipNow) break;
@@ -630,7 +641,7 @@ namespace ProjectInk
             TimeBack();
             Sound.Music("duel", 0.7f, true, 1.2f);
             Say("YOU", "Not yours.", 1.8f);
-            yield return Cut(1.8f, u => CineCam.DollyIn(HeroHead(), new Vector3(0.4f, 0.1f, 1f), u, 1.6f, 1.0f, 28f), 0.01f);
+            yield return Cut(1.8f, u => FaceOf(hero, Mathf.Lerp(1.7f, 1.35f, CineCam.Ease(u)), 32f), 0.01f);
         }
 
         IEnumerator FlyBlade(Transform t, Vector3 v, Vector3 axis)
@@ -667,8 +678,12 @@ namespace ProjectInk
             HideCane();
             barsPx = 92f;
             rrDuck = true;
-            ShowStreetBanner("II  ·  THE GUN");
-            gunAt = Stone(Roof(GunX, GunZ));
+            ShowStreetBanner("THE GUN");
+            darkOn = edgeOn = false;
+            if (veil != null) veil.Set(0f, null, null);
+            darkK = 0f;
+            voss.WindupMul = 1f;
+            gunAt = Stone(Roof(RaceX, GunZ));
             float vs = VS;
             // (a) he steps off and draws: over the hero's shoulder, the muzzle coming up at him
             var h0 = gunAt - X * 1.6f;
@@ -740,7 +755,7 @@ namespace ProjectInk
             var w0 = vossGun != null ? vossGun.position : wrist();
             ShowGun(false);
             FloorGunAt(w0, 0f);
-            yield return Cut(0.45f, u => Static(w0 + new Vector3(0.55f, -0.12f, -0.9f), w0 + Vector3.down * 0.05f, 34f), 0.01f,
+            yield return Cut(0.45f, u => Static(w0 + new Vector3(0.1f, 0.42f, -1.5f), w0 + Vector3.down * 0.12f, 36f), 0.01f,
                 u => { if (floorGun != null) { floorGun.position = w0 + new Vector3(0.1f * u, 0.25f * u, 0f); floorGun.Rotate(Vector3.right, 600f * Time.deltaTime, Space.World); } });
             w0 = floorGun.position;
             // (e) one blow each, at once: both thrown back across the wet stones; the gun spins up out of it and down
@@ -840,6 +855,7 @@ namespace ProjectInk
                 yield return Race(true, rrFalse);
                 yield return Dive(rrHeroFirst, true);
             }
+            yield return Tussle();
             yield return TheShot();
             vossStage = 5;
         }
@@ -862,6 +878,8 @@ namespace ProjectInk
             }
         }
 
+        static Vector3 EyesOf(Fighter f) => f.eyes != null && f.eyes.Length > 1 && f.eyes[0] != null && f.eyes[1] != null ? (f.eyes[0].position + f.eyes[1].position) * 0.5f : f.Chest + Vector3.up * 0.4f;
+
         /// <summary>Both on one knee, the gun between them, the heartbeat; the close-ups; Maya counts; the thunder.</summary>
         IEnumerator Standoff(bool rematch)
         {
@@ -872,8 +890,8 @@ namespace ProjectInk
             rrNextBeat = Time.unscaledTime + 0.3f;
             float half = Mathf.Abs(voss.transform.position.x - hero.transform.position.x) * 0.5f;
             float dW = FitDist(half + 0.75f, 0.95f, 38f);
-            // (high enough that the low battlements at the front edge, x < 161, never cut their knees: 1 m up at 8 m out)
-            System.Func<float, CineCam.Shot> wide = u => Static(gunAt + new Vector3(0f, 1.0f, -dW * Mathf.Lerp(1.06f, 1f, u)), gunAt + Vector3.up * 0.55f, 38f);
+            // (from out over the front edge, up high enough that the picture ends at it: lower, it showed the wall under the roof)
+            System.Func<float, CineCam.Shot> wide = u => Static(gunAt + new Vector3(0f, 0.31f * dW, -dW * Mathf.Lerp(1.05f, 0.98f, u)), gunAt + Vector3.up * 0.6f, 38f);
             ScBegin(ScAsk.Own, null, M("WAIT FOR THE THUNDER  ·  THEN TAP FAST", "WAIT FOR THE THUNDER  ·  THEN TAP  E  FAST"));
             rrUi = 1;
             yield return null;
@@ -883,13 +901,9 @@ namespace ProjectInk
                 Say("VOSS", "Like the yard at Kessel. First hand on it.", 2.4f, HeadOf(voss));
                 yield return Watch(2.2f, wide, 0.004f);
                 // S2 his eyes
-                if (!rrFalse) { Say("YOU", "...I remember.", 1.6f); yield return Watch(1.4f, u => Static(HeroHead() + new Vector3(0.46f, -0.03f, -0.2f), HeroHead() + Vector3.down * 0.02f, 20f), 0.002f); }
-                // S3 Voss's fingers, on the stone by his knee
-                if (!rrFalse)
-                {
-                    var hand = voss.body.Bone("hand.R");
-                    yield return Watch(0.85f, u => { var p = hand != null ? hand.position : voss.Chest; return Static(p + new Vector3(-0.32f, 0.12f, -0.3f), p, 24f); }, 0.002f);
-                }
+                if (!rrFalse) { Say("YOU", "...I remember.", 1.6f); yield return Watch(1.4f, u => { var e = EyesOf(hero); return Static(e + new Vector3(0.62f, 0.02f, -0.34f), e + Vector3.back * 0.03f, 30f); }, 0.002f); }
+                // S3 and Voss's
+                if (!rrFalse) yield return Watch(1.0f, u => FaceOf(voss, Mathf.Lerp(1.7f, 1.55f, u), 30f, true), 0.002f);
                 // S4 the gun on the wet stone, a raindrop onto it
                 if (!rrFalse)
                 {
@@ -928,26 +942,122 @@ namespace ProjectInk
                 Say("VOSS", "Again.", 1.2f, HeadOf(voss));
                 yield return Watch(1.3f, wide, 0.004f);
             }
-            // S6 the two again, still; and the thunder
-            if (!rrFalse) yield return Watch(Random.Range(0.6f, 1.1f), wide, 0.003f);
-            rrHeart = 0f;
-            nextStrike = Time.unscaledTime + 6f;
+            // S6 the two again, still, the dark coming down on them; perhaps a flicker far off, without a sound (not the one); and
+            // the thunder
             if (!rrFalse)
             {
-                Strike(1f, 0f);
-                Sound.Play(Sfx.Thunder, 1f);
-                Sound.Play(Sfx.CineHit, 0.6f);
-                if (cam != null) cam.Shake(0.18f, 0.4f);
+                if (veil == null) veil = RoofVeil.Make();
+                bool bait = !rematch && Random.value < 0.6f, baited = false;
+                float deep = 0f;
+                yield return Watch(Random.Range(1.3f, 2.1f) + (bait ? 0.7f : 0f), wide, 0.003f, u =>
+                {
+                    deep = Mathf.SmoothStep(0f, 1f, u * 1.6f);
+                    veil.Set(deep, voss, hero);
+                    if (bait && !baited && u > 0.45f) { baited = true; Lightning(0.3f, 0f, 99f); }
+                });
+                veil.Set(rrFalse ? deep * 0.5f : 0f, voss, hero);
             }
+            rrHeart = 0f;
+            nextStrike = Time.unscaledTime + 9f;
+            if (!rrFalse) TheThunder();
             else
             {
                 rrFalseAt = Time.unscaledTime;
                 Sound.Play(Sfx.Splash, 0.8f, hero.transform.position);
                 Sound.PlayLater(Sfx.Thunder, 0.5f, 0.6f);
+                if (veil != null) veil.Set(0f, null, null);
             }
+            if (!rematch) StartCoroutine(StonesFall());
             ScEnd();
             rrUi = 0;
         }
+
+        float rrGoAt = -9f;
+
+        /// <summary>GO. The strike hits the tower's rod right over them: the whole screen white, the roof in daylight for a second, the
+        /// bolt down the middle of the picture, the crack and the thunder on top of each other.</summary>
+        void TheThunder()
+        {
+            rrGoAt = Time.unscaledTime;
+            Strike(1f, 0f);
+            flashFrames = 3;
+            flashWhite = 1f;
+            blueUntil = Time.unscaledTime + 0.9f;
+            StartCoroutine(HoldTheLight(1.15f));
+            if (LightningSwap.Instance != null)
+                LightningSwap.Instance.Bolt(new Vector3(gunAt.x - 4f, 52f, 34f), new Vector3(gunAt.x + 1.2f, FortressPlan.RoofY + 1.5f, 13f), 1.5f, 1.15f);
+            Sound.Play(Sfx.Thunder, 1f);
+            Sound.Play(Sfx.Thunder, 1f, null, 1.5f);                             // (the crack of one overhead, on top)
+            Sound.Play(Sfx.CineHit, 1f);
+            Haptics.Vibrate();
+            if (cam != null) cam.Shake(0.34f, 0.6f);
+            MayaFlinch(2f);
+        }
+
+        IEnumerator HoldTheLight(float secs)
+        {
+            LightningSwap.Held = true;
+            for (float t = 0f; t < secs; t += StoryDt) yield return null;
+            LightningSwap.Held = false;
+        }
+
+        // ---------------------------------------------------------------- the stones the strike brings down
+
+        readonly List<Transform> raceStones = new List<Transform>();
+
+        /// <summary>The strike splits the parapet: a block down in each man's lane.</summary>
+        IEnumerator StonesFall()
+        {
+            foreach (var o in raceStones) if (o != null) Destroy(o.gameObject);
+            raceStones.Clear();
+            var mat = Flat(new Color(0.21f, 0.21f, 0.23f));
+            var top = Flat(new Color(0.3f, 0.3f, 0.32f));
+            var at = new[] { Roof(gunAt.x - StandoffHalf + RaceStone, GunZ), Roof(gunAt.x + StandoffHalf - RaceStone, GunZ) };
+            foreach (var p in at)
+            {
+                var root = new GameObject("FallenStone").transform;
+                for (int i = 0; i < 6; i++)
+                {
+                    var c = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Destroy(c.GetComponent<Collider>());
+                    c.transform.SetParent(root, false);
+                    bool big = i < 2;
+                    c.transform.localScale = big ? new Vector3(0.4f, i == 0 ? 0.34f : 0.22f, 0.8f) : Vector3.one * Random.Range(0.06f, 0.15f);
+                    c.transform.localPosition = i == 0 ? new Vector3(0f, 0.17f, 0f) : i == 1 ? new Vector3(0.05f, 0.4f, -0.08f) : new Vector3(Random.Range(-0.45f, 0.45f), 0.05f, Random.Range(-0.6f, 0.6f));
+                    c.transform.localRotation = Quaternion.Euler(big ? Random.Range(-4f, 4f) : Random.Range(0f, 90f), Random.Range(-14f, 14f), Random.Range(-6f, 6f));
+                    c.GetComponent<Renderer>().sharedMaterial = i == 1 ? top : mat;
+                }
+                root.position = p + Vector3.up * 5f;
+                raceStones.Add(root);
+            }
+            for (float t = 0f; t < 0.34f; t += StoryDt)
+            {
+                float u = Mathf.Clamp01(t / 0.34f);
+                for (int i = 0; i < raceStones.Count; i++) if (raceStones[i] != null) { raceStones[i].position = at[i] + Vector3.up * (5f * (1f - u * u)); }
+                yield return null;
+            }
+            for (int i = 0; i < raceStones.Count; i++)
+            {
+                if (raceStones[i] == null) continue;
+                raceStones[i].position = at[i];
+                WaterUp(at[i], 16);
+                Sound.Play(Sfx.PunchHeavy, 0.9f, at[i], 0.7f);
+            }
+            Sound.Play(Sfx.Crawl, 0.9f, gunAt);
+            if (cam != null) cam.Shake(0.14f, 0.2f);
+        }
+
+        /// <summary>A swipe up (or the up key) this frame, through the taps.</summary>
+        bool UpNow()
+        {
+            bool down = PointerDown();
+            var pos = PointerPos();
+            if (down && !upDown) upAt = pos;
+            upDown = down;
+            return down && pos.y - upAt.y > Screen.height * 0.06f || KeyTapped(SKey.W, SKey.UpArrow);
+        }
+        bool upDown;
+        Vector2 upAt;
 
         // ================================================================ THE RACE
 
@@ -1002,13 +1112,18 @@ namespace ProjectInk
                 hero.body.Play(Pick(hero.body, "whiff_stumble", "slip", "stumble_back"), 0.05f);
                 Say("VOSS", "Too early. You always were.", 1.8f, HeadOf(voss));
             }
-            float camD = -1f;
+            // the stone in each lane: slow for it, SWIPE UP, over; too late and he catches his foot on it
+            bool stones = !rematch, asking = false, tripped = false;
+            int hop = 0;                                                         // 0 before it, 1 in the air, 2 over it
+            float hopT = 0f, hopP = 0f, vHopP = -1f;
+            float camD = -1f, onHero = 0f;
             float t = 0f;
             rrHeroFirst = false;
             while (true)
             {
                 float dt = Time.deltaTime;
                 t += dt;
+                bool up = UpNow();
                 if (TapNow() && !(falseStart && t < hWait))
                 {
                     hv = Mathf.Min(HeroVMax, hv + HeroKick);
@@ -1033,10 +1148,54 @@ namespace ProjectInk
                 }
                 if (hPh == 2)
                 {
-                    float sp = Mathf.Max(hv, HeroVMin);
-                    hp = Mathf.Min(hp + sp * dt, hTot);
-                    hero.CinePose(Roof(hx0 + hp, hZ(hp)));
-                    LockRunPhase(hero.body, hTot - hp, sp, sp / RaceRunRate);
+                    float sp = Mathf.Max(hv, HeroVMin), lift = 0f;
+                    if (stones && hop == 0)
+                    {
+                        if (!asking && hp > RaceStone - HopAsk)
+                        {
+                            asking = true;
+                            SlowTo(0.17f, 0.08f);
+                            Sound.Play(Sfx.SlowmoIn, 0.6f);
+                            scTitle = "JUMP THE STONE";
+                            scHow = M("SWIPE UP", "W  /  UP");
+                            scAt = Time.unscaledTime;
+                        }
+                        bool late = hp > RaceStone - 0.42f;
+                        if (asking && (up || late))
+                        {
+                            hop = 1; hopT = 0f; hopP = hp; tripped = !up;
+                            scTitle = "TAP FAST"; scHow = M("ALTERNATE YOUR THUMBS", "TAP  E  FAST");
+                            SlowTo(RaceScale, 0.15f);
+                            hero.body.Play(tripped ? Pick(hero.body, "whiff_stumble", "trip") : Pick(hero.body, "jump_run", "vault"), 0.05f);
+                            Sound.Play(tripped ? Sfx.HeroHurt : Sfx.Whoosh, 0.8f, hero.transform.position);
+                            if (tripped) { Sound.Play(Sfx.PunchLight, 0.8f, hero.transform.position); if (cam != null) cam.Shake(0.1f, 0.15f); }
+                            else Haptics.Vibrate();
+                        }
+                    }
+                    if (hop == 1)
+                    {
+                        // over it in one stride at his speed; caught on it, a stumble across and most of his speed gone
+                        // (however early he goes, he comes down past it)
+                        float len = tripped ? 0.95f : Mathf.Max(HopLen, RaceStone + HopLen - HopFrom - hopP), secs = tripped ? 0.62f : len / Mathf.Max(3.8f, sp);
+                        hopT += dt;
+                        float u = Mathf.Clamp01(hopT / secs);
+                        hp = Mathf.Min(hopP + len * u, hTot);
+                        lift = (tripped ? 0.3f : 0.72f) * 4f * u * (1f - u);
+                        hero.CinePose(Roof(hx0 + hp, hZ(hp)) + Vector3.up * lift);
+                        if (u >= 1f)
+                        {
+                            hop = 2;
+                            if (tripped) hv = HeroVMin;
+                            hero.body.Play("run", 0.08f, true, 1f);
+                            Sound.Play(Sfx.Splash, 0.6f, hero.transform.position); WaterUp(hero.transform.position, 8);
+                        }
+                    }
+                    else
+                    {
+                        hp = Mathf.Min(hp + sp * dt, hTot);
+                        hero.CinePose(Roof(hx0 + hp, hZ(hp)));
+                        LockRunPhase(hero.body, hTot - hp, sp, sp / RaceRunRate);
+                    }
                     hStep += sp * dt;
                     if (hStep > 1.15f) { hStep = 0f; Sound.Play(Sfx.Splash, 0.3f, hero.transform.position, Random.Range(0.9f, 1.2f)); WaterUp(hero.transform.position, 4); }
                 }
@@ -1061,19 +1220,30 @@ namespace ProjectInk
                 if (vPh == 2)
                 {
                     vp = Mathf.Min(vp + vv * dt, vTot);
-                    voss.PuppetPose(Roof(vx0 - vp, vZ(vp)));
-                    LockRunPhase(voss.body, vTot - vp, vv, vv / (RaceRunRate * vs));
+                    float vl = 0f;
+                    if (stones && vHopP < 0f && vp > RaceStone - HopFrom) { vHopP = vp; if (voss.body.Has("jump_run")) voss.body.Play("jump_run", 0.05f); }
+                    if (stones && vHopP >= 0f && vp - vHopP < HopLen) { float u = (vp - vHopP) / HopLen; vl = 0.62f * 4f * u * (1f - u); }
+                    else
+                    {
+                        if (stones && vHopP >= 0f && voss.body.CurrentName == "jump_run") { voss.body.Play("run", 0.08f, true, 1f); WaterUp(voss.transform.position, 8); }
+                        LockRunPhase(voss.body, vTot - vp, vv, vv / (RaceRunRate * vs));
+                    }
+                    voss.PuppetPose(Roof(vx0 - vp, vZ(vp)) + Vector3.up * vl);
                     vStep += vv * dt;
                     if (vStep > 1.2f) { vStep = 0f; Sound.Play(Sfx.Splash, 0.25f, voss.transform.position, Random.Range(0.85f, 1.1f)); WaterUp(voss.transform.position, 4); }
                 }
                 // the low camera between them, tracking, coming in as they close
                 float hx = hero.transform.position.x, vx = voss.transform.position.x;
-                float want = Mathf.Clamp(FitDist((vx - hx) * 0.5f + 0.8f, 1.0f, 44f), 3.4f, 8f);
+                float want = Mathf.Clamp(FitDist((vx - hx) * 0.5f + 0.8f, 1.0f, 44f), 3.4f, 9.5f);
+                if (stones && asking && hop == 0) want = 4.2f;
                 camD = camD < 0f ? want : Mathf.Lerp(camD, want, 1f - Mathf.Exp(-6f * StoryDt));
-                var c = Static(new Vector3((hx + vx) * 0.5f, FortressPlan.RoofY + 0.85f, GunZ - camD), new Vector3((hx + vx) * 0.5f, FortressPlan.RoofY + 0.88f, GunZ), 44f);
+                // (as he comes to the stone, on him and it)
+                onHero = Mathf.MoveTowards(onHero, stones && asking && hop == 0 ? 1f : 0f, StoryDt * 5f);
+                float cxr = Mathf.Lerp((hx + vx) * 0.5f, hx + 0.8f, Mathf.SmoothStep(0f, 1f, onHero));
+                var c = Static(new Vector3(cxr, FortressPlan.RoofY + 0.85f, GunZ - camD), new Vector3(cxr, FortressPlan.RoofY + 0.88f, GunZ), 44f);
                 c.pos += Sway(0.02f, 0.9f, 13f);
                 Cine(c);
-                bool hIn = hPh == 2 && hp >= hTot - 0.001f, vIn = vPh == 2 && vp >= vTot - 0.001f;
+                bool hIn = hPh == 2 && hop != 1 && hp >= hTot - 0.001f, vIn = vPh == 2 && vp >= vTot - 0.001f;
                 if (hIn || vIn) { rrHeroFirst = hIn && (!vIn || rrHeroFrac >= rrVossFrac); break; }
                 yield return null;
             }
@@ -1207,7 +1377,7 @@ namespace ProjectInk
                 Sound.PlayLater(Sfx.Splat, 0.25f, 0.7f, slap);
             }
             SlowTo(0.1f, 0.15f);
-            yield return Cut(1.2f, u => Static(gunAt + (lead == voss ? new Vector3(1.0f, 0.42f, -1.4f) : new Vector3(0.04f, 0.10f, -0.78f)), gunAt + (lead == voss ? new Vector3(-0.35f, 0.2f, 0f) : Vector3.up * 0.06f), lead == voss ? 42f : 30f), 0.002f);
+            yield return Cut(1.2f, u => Static(gunAt + new Vector3(lead == voss ? 1.0f : -1.0f, 0.42f, -1.4f), gunAt + new Vector3(lead == voss ? -0.35f : 0.35f, 0.2f, 0f), 42f), 0.002f);
             // (c) up out of it: the winner up onto one knee, aiming (the grab's own end; from his knees after the skid, the
             // gun up off the stone), the loser on his knees up the barrel; time comes back. Both in, head to foot
             SlowTo(1f, 1.4f);
@@ -1306,9 +1476,9 @@ namespace ProjectInk
             Sound.Play(Sfx.BodyFall, 1f, voss.Chest);
             var g0 = vossGun != null ? vossGun.position : voss.Chest;
             ShowGun(false);
-            var g2 = Stone(Roof(GunX + RematchGunDX, GunZ));
+            var g2 = Stone(Roof(RaceX + RematchGunDX, GunZ));
             FloorGunAt(g0, 0f);
-            float dT = FitDist(2.4f, 1.0f, 40f);
+            float dT = FitDist(Mathf.Max(2.4f, Mathf.Abs(g0.x - g2.x) * 0.5f + 0.9f), 1.0f, 40f);
             var gm = (g0 + g2) * 0.5f;
             bool down = false;
             yield return Cut(2.0f, u => Static(new Vector3(gm.x, FortressPlan.RoofY + 0.8f, GunZ - dT), new Vector3(gm.x, FortressPlan.RoofY + 0.55f, GunZ), 40f), 0.01f, u =>
@@ -1327,6 +1497,8 @@ namespace ProjectInk
             if (floorGun != null) floorGun.position = g2;
             floorGunSpin = 380f;
             gunAt = g2;
+            foreach (var st in raceStones) if (st != null) Destroy(st.gameObject);           // (kicked aside in the tackle: nothing in the short race's way)
+            raceStones.Clear();
             // they come apart and up on one knee either side of it (off shot: on the pistol turning in the rain)
             SlowTo(1f, 0.8f);
             hero.CinePose(Roof(gunAt.x - RematchHalf, GunZ)); hero.SetFacingNow(1);
@@ -1336,6 +1508,71 @@ namespace ProjectInk
             yield return Cut(1.1f, u => Static(gunAt + new Vector3(-0.15f, 0.09f, -0.75f), gunAt + new Vector3(0f, 0.03f, 0f), 30f), 0.003f);
             TimeBack();
             rrDuck = false;
+        }
+
+        // ================================================================ both hands on it
+
+        /// <summary>He has it, and Voss has hold of it too: up between them, four hands on it. TAP: tear it free. Too slow and it goes
+        /// off past his ear.</summary>
+        IEnumerator Tussle()
+        {
+            rrDuck = true;
+            int d = voss.transform.position.x >= hero.transform.position.x ? 1 : -1;
+            var c = Roof(hero.transform.position.x + d * 0.31f, GunZ);
+            hero.CinePose(c - X * d * 0.31f); hero.SetFacingNow(d);
+            voss.PuppetPose(c + X * d * 0.31f); voss.SetFacingNow(-d);
+            hero.body.Play(Pick(hero.body, "clinch_strain", "clinch", "idle"), 0.08f);
+            voss.PuppetPlay(Pick(voss.body, "clinch_strain_v", "clinch_v", "idle"), 0.08f);
+            Sound.Play(Sfx.Struggle, 1f, hero.Chest);
+            Sound.Play(Sfx.PunchHeavy, 0.7f, hero.Chest);
+            var hrig = PuppetRig.On(hero.body); var vrig = PuppetRig.On(voss.body);
+            float w = 0f, lean = 0f;
+            System.Func<Vector3> grip = () => c + new Vector3(-d * lean, 1.42f + 0.05f * Mathf.Sin(Time.unscaledTime * 9f) + 0.16f * w, -0.16f);
+            hrig.R.To(grip, () => Vector3.down + Vector3.back * 0.5f, 9f);
+            hrig.L.To(() => grip() + new Vector3(-d * 0.05f, -0.07f, 0.05f), () => Vector3.down + Vector3.forward * 0.4f, 9f);
+            vrig.R.To(() => grip() + new Vector3(d * 0.06f, 0.05f, -0.02f), () => Vector3.down + Vector3.back * 0.5f, 9f);
+            vrig.L.To(() => grip() + new Vector3(d * 0.07f, -0.05f, 0.05f), () => Vector3.down + Vector3.forward * 0.4f, 9f);
+            float dC = FitDist(0.95f, 0.72f, 38f);
+            System.Func<CineCam.Shot> shot = () => Glow(Static(c + new Vector3(0f, 1.12f, -dC), c + Vector3.up * 1.18f, 38f), 5f, 14f, 9f, c + Vector3.up * 1.2f);
+            Say("VOSS", "Give it to me. You won't. You never could.", 2.4f, HeadOf(voss));
+            bool shotOff = false;
+            float began = Time.unscaledTime;
+            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () =>
+            {
+                w = Mathf.Lerp(w, scProgress, 1f - Mathf.Exp(-7f * StoryDt));
+                lean = Mathf.Lerp(-0.12f, 0.16f, w);
+                if (!shotOff && Time.unscaledTime - began > 5.5f)
+                {
+                    shotOff = true;
+                    var mz = HeroMuzzle;
+                    if (InkFx.Instance != null) { InkFx.Instance.Shot(mz, mz + new Vector3(-d * 6f, 5f, 3f)); InkFx.Instance.ImpactFlash(0.05f); }
+                    Sound.Play(Sfx.GunshotIndoor, 1f, mz);
+                    MayaFlinch(1.4f);
+                    if (cam != null) cam.Shake(0.2f, 0.25f);
+                    hero.HeldHurt(Mathf.Min(8f, Mathf.Max(0f, hero.Health - 1f)));
+                }
+                var s = shot();
+                s.pos += Sway(0.014f, 0.8f, 13f);
+                Cine(s);
+            }));
+            yield return MashTo("TEAR THE GUN FREE", 15, null, 0.13f, 0.12f, 6f);
+            // free: an elbow, and he's down; back onto one knee with it
+            hrig.R.Off(9f); hrig.L.Off(12f); vrig.R.Off(12f); vrig.L.Off(12f);
+            hero.body.Play(Pick(hero.body, "elbow", "palm_strike"), 0.04f);
+            voss.PuppetPlay(Pick(voss.body, "hit_chin", "hit_front"), 0.05f);
+            Sound.Play(Sfx.PunchHeavy, 1f, voss.Chest);
+            Sound.Play(Sfx.Bone, 0.8f, voss.Chest);
+            if (cam != null) cam.Shake(0.16f, 0.2f);
+            if (TimeController.Instance != null) TimeController.Instance.HitStop(5);
+            var v0 = voss.transform.position;
+            yield return Cut(0.4f, u => shot(), 0.012f, u => voss.PuppetPose(v0 + X * d * 0.9f * u));
+            voss.PuppetPlay(Pick(voss.body, RoofClips.Kneel, "kneel_hand", "kneel_hold"), 0.25f);
+            hero.body.Play(Pick(hero.body, RoofClips.KneelAim, "gun_aim"), 0.25f);
+            v0 = voss.transform.position;
+            float dK = FitDist(1.5f, 0.95f, 38f);
+            yield return Cut(0.8f, u => Static(c + new Vector3(d * 0.45f, 0.75f, -dK), c + new Vector3(d * 0.45f, 0.7f, 0f), 38f), 0.008f, u => voss.PuppetPose(v0 + X * d * 0.45f * Mathf.Clamp01(u * 3f)));
+            foreach (var o in raceStones) if (o != null) Destroy(o.gameObject);
+            raceStones.Clear();
         }
 
         // ================================================================ THE SHOT
@@ -1400,6 +1637,10 @@ namespace ProjectInk
             rrDuck = true;
             Sound.MusicStop(1.2f);
             rrHeart = 0.6f;
+            // (the race is run further back along the roof; the shot's marks are by the lip: both moved along on the cut)
+            var along = X * (GunX + 0.63f - hero.transform.position.x);
+            hero.CinePose(hero.transform.position + along);
+            voss.PuppetPose(voss.transform.position + along);
             rrH = hero.transform.position;
             rrLipX = LipX;
             var S = ShotSpot(rrH, out var face, out var L);
@@ -1874,6 +2115,18 @@ namespace ProjectInk
         {
             float now = Time.unscaledTime;
             var red = new Color(0.8f, 0.06f, 0.07f);
+            // GO: the strike itself, white over everything, dying away
+            float go = now - rrGoAt;
+            if (go < 0.75f)
+            {
+                float a = Mathf.Pow(1f - Mathf.Clamp01(go / 0.6f), 1.6f);
+                Fill(new Rect(0, 0, w, h), new Color(0.96f, 0.98f, 1f, a));
+                int bs = big.fontSize;
+                big.fontSize = 88;
+                big.normal.textColor = new Color(red.r, red.g, red.b, 1f - Mathf.Clamp01((go - 0.45f) / 0.3f));
+                GUI.Label(new Rect(0, h * 0.4f, w, 110), Spaced("GO"), big);
+                big.fontSize = bs;
+            }
             // the false start
             if (now - rrFalseAt < 1.3f)
             {
@@ -1903,7 +2156,7 @@ namespace ProjectInk
             // the ring closing on the gun
             if ((rrUi == 3 && rrRingU >= 0f) || now - rrRingDoneAt < 0.35f)
             {
-                if (WorldToGui(gunAt + Vector3.up * 0.05f, out var c))
+                if (WorldToGui(rrRingAt != null ? rrRingAt() : gunAt + Vector3.up * 0.05f, out var c))
                 {
                     if (rrUi == 3 && rrRingU >= 0f)
                     {

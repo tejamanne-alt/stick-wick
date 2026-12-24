@@ -104,7 +104,7 @@ namespace ProjectInk
         /// <summary>Every wind-up frame: the feint pulls up short.</summary>
         bool KatanaFeintNow()
         {
-            if (!KatanaBrain || !kFeint || stateTime < windupSeconds * 0.8f) return false;
+            if (!KatanaBrain || !kFeint || stateTime < windupSeconds * WindupMul * 0.8f) return false;
             kFeint = false;
             if (redLine != null) redLine.Hide();
             ReleaseToken();
@@ -160,13 +160,14 @@ namespace ProjectInk
             readCut = cut;
             readAt = Time.time;
             bool ready = state == State.Wait || state == State.Recover || state == State.Approach;
-            if (readCount >= 3 && ready && !Dazed)
+            if (readCount >= (OnReadsCut != null ? 2 : 3) && ready && !Dazed)            // (on the last roof, the man who taught it needs to see it once)
             {
                 readCount = 0;
                 string clip = cut == "gyaku" || cut == "kiriage" ? "k_parry_low" : cut.StartsWith("tsuki") ? "k_parry_rise" : "k_parry_high";
                 body.Play(clip, 0.03f);
                 state = State.Recover; stateTime = 0f; recoverFor = 0.3f;
                 counterNext = true;
+                OnReadsCut?.Invoke();
                 return true;
             }
             return false;
