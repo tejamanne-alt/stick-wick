@@ -70,7 +70,9 @@ namespace ProjectInk
         public void HeldDamage(float dmg)
         {
             bool wasAlive = Alive;
-            Health = Mathf.Max(MinHealth, Health - dmg);
+            // (a boss with an ending waiting keeps his last breath: a throw finished Silas without it, and the chapter stopped there)
+            float floor = Boss && !finaleTriggered && (StoryFinale != null || BossDirector.Instance != null) ? 1f : MinHealth;
+            Health = Mathf.Max(floor, Health - dmg);
             Tint(Color.white, 0.07f);
             bool brute = Type == EnemyType.Brute;
             if (wasAlive) Sound.Play(Alive ? (brute ? Sfx.BruteHurt : Sfx.EnemyHurt) : (brute ? Sfx.BruteDeath : Sfx.EnemyDeath), 1f, Chest);

@@ -264,7 +264,8 @@ namespace ProjectInk
                 yield return RealWait(2.8f);
                 // he can't answer her: the player decides how. He stops walking to answer (the question never
                 // sits over the next fight, and nobody comes at him while he's choosing).
-                while (!NobodyFighting() || !hero.Free) yield return null;   // never mid-fight, never mid-stride through a move
+                while (pZone == 1 && (!NobodyFighting() || !hero.Free)) yield return null;   // never mid-fight, never mid-stride through a move
+                if (pZone != 1) { Say("YOU", "Later. I'll tell you later.", 2.2f); yield break; }      // he has run on into the next fight: no question over it
                 hero.CineLock();
                 HoldWalkie(true);                               // out of his coat, in his hand while he decides
                 yield return ChooseFrom("\"Not yet, sweetheart.\"", "(say nothing)");

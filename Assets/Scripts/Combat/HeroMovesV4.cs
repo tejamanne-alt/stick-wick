@@ -45,6 +45,8 @@ namespace ProjectInk
         float stepGoal = float.NaN, stepLastX, stepStuck, walkLastX, walkBlocked;
         /// <summary>Pushing a way he can't go (the story's walks finish on it rather than wait for ever).</summary>
         public bool WalkBlocked => walkBlocked > 0.5f;
+        /// <summary>The way he was pushing.</summary>
+        public int WalkBlockDir { get; private set; }
         /// <summary>A new walk begins: what he was pushing against before (the edge of the fight just won) doesn't count.</summary>
         public void NewWalk() { walkBlocked = 0f; walkLastX = float.NegativeInfinity; }
         string traverse;                     // the clip of a traversal in progress (vault, pick_up, push, run_stop, run_turn)
@@ -341,6 +343,7 @@ namespace ProjectInk
                 velocity.x = Mathf.MoveTowards(velocity.x, dir * want, accel * dt);
                 // held against something (the edge of where he may go, a wall, a man): he stands, still pushing
                 // that way, and walks on the moment the way is clear (never a walk cycle on the spot)
+                if (dir != WalkBlockDir) { WalkBlockDir = dir; walkBlocked = 0f; }
                 float movedX = Mathf.Abs(transform.position.x - walkLastX);
                 walkLastX = transform.position.x;
                 walkBlocked = movedX < 0.002f && holdTime > 0.15f ? walkBlocked + dt : 0f;

@@ -390,11 +390,14 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- the pistol (StoryGunFight poses it)
 
+        ShieldFall droppedGun;
+
         void DropGun()
         {
             if (gun == null) return;
-            var f = gun.gameObject.AddComponent<ShieldFall>();
-            f.velocity = new Vector3(0.6f, 1.2f, 0f);
+            // off his near side, onto the floor between him and us (straight down it lay inside his thighs)
+            droppedGun = gun.gameObject.AddComponent<ShieldFall>();
+            droppedGun.velocity = new Vector3(0.4f, 1.2f, -1.35f);
             gun = null;
         }
 

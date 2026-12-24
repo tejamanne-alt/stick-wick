@@ -36,7 +36,14 @@ namespace ProjectInk
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            Step(Mathf.Min(Time.deltaTime, 0.05f));
+        }
+
+        /// <summary>Down and still at once (the scene has skipped past its fall).</summary>
+        public void Settle() { for (int i = 0; i < 300 && !rest; i++) Step(0.02f); }
+
+        void Step(float dt)
+        {
             if (dt <= 0f) return;
             if (!ready) Begin();
             if (rest)
@@ -323,14 +330,16 @@ namespace ProjectInk
                 if (Blocked(at + Vector3.up * 0.05f, new Vector3(Mathf.Sign(step), 0f, 0f), 0.1f + Mathf.Abs(step))) { velocity.x *= -0.3f; step = 0f; }
                 at.x += step;
             }
+            at.z += velocity.z * dt;
             float floor = Floor(at);
             if (sliding)
             {
                 velocity.x = Mathf.MoveTowards(velocity.x, 0f, 6f * dt);
+                velocity.z = Mathf.MoveTowards(velocity.z, 0f, 6f * dt);
                 if (at.y - hN - floor > 0.2f) { velocity.y = 0f; StartHop(); return; }
                 at.y = Mathf.MoveTowards(at.y, floor + hN, 2f * dt);
                 Place(at, hopTo);
-                if (velocity.x == 0f && Mathf.Abs(at.y - floor - hN) < 0.001f) { rest = true; recheckAt = Time.time + 0.5f; }
+                if (velocity.x == 0f && velocity.z == 0f && Mathf.Abs(at.y - floor - hN) < 0.001f) { rest = true; recheckAt = Time.time + 0.5f; }
                 return;
             }
             hopU = Mathf.Min(1f, hopU + dt / hopT);
@@ -351,6 +360,7 @@ namespace ProjectInk
                     impacts++;
                     Clang(impacts == 1 ? 0.8f : 0.3f, impacts == 1 ? 1.1f : 1.3f);
                     velocity.x *= 0.5f;
+                    velocity.z *= 0.4f;
                     velocity.y = hit * 0.28f;
                     if (velocity.y > 0.5f && impacts < 3) { transform.rotation = q; StartHop(); }
                     else { velocity.y = 0f; sliding = true; }

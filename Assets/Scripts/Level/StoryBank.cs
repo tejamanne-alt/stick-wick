@@ -953,7 +953,7 @@ namespace ProjectInk
             float from = hero.transform.position.x;
             while (dir > 0 ? hero.transform.position.x < toX - 0.15f : hero.transform.position.x > toX + 0.15f)
             {
-                if (hero.WalkBlocked) break;               // held short of the mark (something in the way): the scene goes on
+                if (hero.WalkBlocked && hero.WalkBlockDir == dir) break;               // held short of the mark (something in the way): the scene goes on
                 float moved = Mathf.Abs(hero.transform.position.x - from);
                 walkAlpha = Mathf.MoveTowards(walkAlpha, moved < 1.2f ? 1f : 0f, StoryDt * 2f);
                 if (Time.unscaledTime > footAt && hero.Velocity.sqrMagnitude > 0.2f) { footAt = Time.unscaledTime + Mathf.Clamp(0.5f / hero.Velocity.magnitude, 0.27f, 0.6f); Sound.Play(Sfx.Footstep, 0.4f, hero.transform.position, 1.0f); }   // (half a metre a step)
@@ -1080,8 +1080,9 @@ namespace ProjectInk
             if (walkTitle != null && walkAlpha > 0.01f)
             {
                 prompt.normal.textColor = new Color(1f, 1f, 1f, 0.9f * walkAlpha);
-                GUI.Label(new Rect(0, h * 0.72f, w, 40), Spaced(walkTitle), prompt);
-                if (walkRun) GUI.Label(new Rect(0, h * 0.72f + 34f, w, 40), Spaced("TAP, THEN HOLD, TO RUN"), prompt);
+                float py = walkRun ? Mathf.Min(h * 0.72f, h - subBottom - 94f) : h * 0.72f;      // (clear of a line of dialogue)
+                GUI.Label(new Rect(0, py, w, 40), Spaced(walkTitle), prompt);
+                if (walkRun) GUI.Label(new Rect(0, py + 34f, w, 40), Spaced("TAP, THEN HOLD, TO RUN"), prompt);
             }
             if (tapTitle != null)
             {

@@ -125,6 +125,8 @@ namespace ProjectInk
             System.Action two = () => { Rain(); at(new Vector3(mx, 0.56f, -3.4f), new Vector3(mx, 0.6f, 0f), 30f); };
             System.Action near = () => { Rain(); at(new Vector3(mx + 0.03f, 0.70f, -2.5f) + Breathe(0.004f), new Vector3(mx + 0.03f, 0.74f, 0f), 27f); };
             yield return Hold(1.4f, two);
+            // skipped to here: both already down and settled, not still blending into it
+            if (Skipping) { hero.body.Play("gun_talk_h", 0f); if (boss != null) boss.PuppetPlay("gun_talk_b", 0f); }
 
             Say("YOU", "What do you want from me?", 2.4f);
             Sound.Play(Sfx.Heartbeat, 0.6f);
@@ -232,6 +234,7 @@ namespace ProjectInk
 
             // ---------------------------------------------------------------- 8 no... no... no...
             Sound.Ambience(1.2f, 0.25f, 22000f);
+            if (Skipping && droppedGun != null) droppedGun.Settle();
             Say("YOU", "No... no... no...", 2.4f);
             Sound.Play(Sfx.Breath, 0.9f, null, 0.9f);
             bool said = false;

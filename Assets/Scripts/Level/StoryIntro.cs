@@ -781,11 +781,16 @@ namespace ProjectInk
             if (hero.transform.position.x > ShutterX - 5f) { phase = Phase.Breach; b = prevB = 0f; }
         }
 
+        Vector3 breachFrom, breachLook;
+        float breachFov = 38f;
+
         void UpdateBreach()
         {
             var tc = TimeController.Instance;
             if (AtB(0.0001f))
             {
+                var bc = Camera.main;
+                if (bc != null) { breachFrom = bc.transform.position; breachLook = breachFrom + bc.transform.forward * 5f; breachFov = bc.fieldOfView; }
                 Retry = true;
                 hero.CineLock();
                 hero.ScriptedMark = float.NaN;
@@ -869,7 +874,9 @@ namespace ProjectInk
                 float wIn = Ease(0f, 0.6f, b), wOut = 1f - Ease(ReleaseAt, ReleaseAt + 0.6f, b);
                 var hp = hero.transform.position;
                 // low, over his shoulder, the doorway beyond him
-                cam.Scripted(new Vector3(hp.x - 1.7f, 0.7f, -1.9f) + Sway(0.03f, 0.6f, 8f), new Vector3(ShutterX, 1.6f, BackZ + 0.6f), Mathf.Min(wIn, wOut), 46f);
+                // (on from the walk's own camera, at full weight: from the fight's it jumped far out and back)
+                cam.Scripted(Vector3.Lerp(breachFrom, new Vector3(hp.x - 1.7f, 0.7f, -1.9f) + Sway(0.03f, 0.6f, 8f), wIn),
+                    Vector3.Lerp(breachLook, new Vector3(ShutterX, 1.6f, BackZ + 0.6f), wIn), wOut, Mathf.Lerp(breachFov, 46f, wIn));
             }
             barsPx = b < ReleaseAt ? Mathf.Lerp(0f, 70f, Ease(0f, 0.5f, b)) : Mathf.Lerp(70f, 0f, Ease(ReleaseAt, ReleaseAt + 0.6f, b));
             if (AtB(ReleaseAt) && CanEscape) { BeginEscape(); return; }       // he runs (see StoryEscape)

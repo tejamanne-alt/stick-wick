@@ -4110,3 +4110,11 @@ are not drawn there. Not run in Unity here.
 - **The street:** the Hotel Arcadia's upper windows were built with width and height swapped and hung across the side street, so he ran through them. Fixed in the set script (also the houses across the road, and a tower in the side street), StreetC and StreetCity re-baked. He runs on up the street until the picture goes.
 - **Cut-away front walls** go at their real inner face, and decide after the camera has moved: no wall-filled frame on a glide out (Maya's room) and no one-frame flash on a cut. The chapter 1 shot on the floor after the trip stays outside.
 - Checked in the off-engine simulator, all chapters. Not run in Unity.
+
+## After a review of all of it
+
+- SKIP into the gun scene: both men are already settled, and the pistol already down. The pistol lands on the floor beside the Foreman, not inside his thighs.
+- The shutter scene starts from the walk's own camera (it jumped far out and back).
+- A guided walk ends on "blocked" only when he pushes the way it goes: a second of holding the wrong side used to finish it where it began.
+- A throw or clinch blow can't take a boss's last breath before his ending (Silas could die in one, and the chapter stopped there).
+- Maya's question is dropped if he has already run on into the next fight. Door-men keep their iron while climbing. The run hint stays clear of a line of dialogue.

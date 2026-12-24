@@ -1544,7 +1544,7 @@ namespace ProjectInk
         void WatchShield()
         {
             if (shield == null) return;
-            if (Alive && state != State.Down && state != State.GetUp && state != State.Carried && state != State.Dead && !Held && !OnLedge) return;
+            if (Alive && state != State.Down && state != State.GetUp && state != State.Carried && state != State.Dead && !Held) return;
             LetShieldGo(new Vector3(Mathf.Clamp(velocity.x, -1f, 1f) * 0.8f, 0.4f, 0f));
         }
 
