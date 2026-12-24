@@ -560,6 +560,21 @@ namespace ProjectInk
 
         static Material Ink(Color c) => new Material(Shader.Find("Unlit/Color")) { color = c };
 
+        /// <summary>The looks are drawn with the front at -z; where the front really is in this body's trunk bones (the V4 body's is another
+        /// way: Silas wore his apron on his hip, the masks sat on an ear). Read off its face.</summary>
+        static Quaternion dressTurn = Quaternion.identity;
+
+        static Quaternion FrontOf(ClipPlayer body)
+        {
+            var head = body.Bone("head");
+            if (head == null) return Quaternion.identity;
+            Transform mid = head.Find("HeadMid"), mouth = head.Find("Mouth");
+            if (mid == null || mouth == null) return Quaternion.identity;
+            var f = mouth.localPosition - mid.localPosition;
+            f.y = 0f;
+            return f.sqrMagnitude < 1e-6f ? Quaternion.identity : Quaternion.FromToRotation(Vector3.back, f.normalized);
+        }
+
         static Transform Bit(Transform parent, PrimitiveType p, Vector3 at, Vector3 s, Material m, Vector3? euler = null)
         {
             if (parent == null) return null;
@@ -567,8 +582,9 @@ namespace ProjectInk
             Object.Destroy(g.GetComponent<Collider>());
             g.name = "Look";
             g.transform.SetParent(parent, false);
-            g.transform.localPosition = at;
-            g.transform.localRotation = Quaternion.Euler(euler ?? Vector3.zero);
+            var turn = parent.name == "head" || parent.name == "chest" || parent.name == "spine" || parent.name == "hips" ? dressTurn : Quaternion.identity;
+            g.transform.localPosition = turn * at;
+            g.transform.localRotation = turn * Quaternion.Euler(euler ?? Vector3.zero);
             g.transform.localScale = s;
             var r = g.GetComponent<Renderer>();
             r.sharedMaterial = m;
@@ -582,6 +598,7 @@ namespace ProjectInk
         static void Dress(ClipPlayer body, Look look)
         {
             if (body == null) return;
+            dressTurn = FrontOf(body);
             var head = body.Bone("head");
             var chest = body.Bone("chest");
             var spine = body.Bone("spine");
@@ -632,8 +649,8 @@ namespace ProjectInk
                 case Look.Foreman:      // a hard hat, a hi-vis vest with its two pale bands
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0f), new Vector3(0.3f, 0.2f, 0.3f), white);
                     Bit(head, PrimitiveType.Cylinder, new Vector3(0f, 0.15f, 0f), new Vector3(0.36f, 0.008f, 0.36f), white);
-                    Bit(chest, PrimitiveType.Cube, new Vector3(0f, 0.02f, -0.1f), new Vector3(0.26f, 0.03f, 0.02f), white);
-                    Bit(spine, PrimitiveType.Cube, new Vector3(0f, 0.04f, -0.11f), new Vector3(0.26f, 0.03f, 0.02f), white);
+                    Bit(chest, PrimitiveType.Cube, new Vector3(0f, 0.02f, -0.118f), new Vector3(0.2f, 0.03f, 0.02f), white);
+                    Bit(spine, PrimitiveType.Cube, new Vector3(0f, 0.04f, -0.122f), new Vector3(0.2f, 0.03f, 0.02f), white);
                     break;
                 case Look.Clerk:        // glasses, a waistcoat
                     Bit(head, PrimitiveType.Cube, new Vector3(0f, 0.15f, -0.13f), new Vector3(0.18f, 0.012f, 0.01f), black);
@@ -646,8 +663,8 @@ namespace ProjectInk
                     break;
                 case Look.Cleaner:      // Silas: slicked hair, a long apron, gloves, a scalpel
                     Bit(head, PrimitiveType.Sphere, new Vector3(0f, 0.19f, 0.03f), new Vector3(0.28f, 0.12f, 0.29f), black);
-                    Bit(chest, PrimitiveType.Cube, new Vector3(0f, -0.1f, -0.11f), new Vector3(0.24f, 0.22f, 0.012f), white);
-                    Bit(hips, PrimitiveType.Cube, new Vector3(0f, -0.18f, -0.11f), new Vector3(0.26f, 0.42f, 0.012f), white);
+                    Bit(chest, PrimitiveType.Cube, new Vector3(0f, -0.06f, -0.13f), new Vector3(0.17f, 0.24f, 0.012f), white);
+                    ApronSkirt.On(body, Bit(hips, PrimitiveType.Cube, new Vector3(0f, -0.14f, -0.125f), new Vector3(0.24f, 0.34f, 0.012f), white));
                     Bit(handR, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.07f, black);
                     Bit(handL, PrimitiveType.Sphere, Vector3.zero, Vector3.one * 0.07f, black);
                     break;
