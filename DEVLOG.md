@@ -4137,3 +4137,9 @@ are not drawn there. Not run in Unity here.
 ## Maya in the van
 - The figure at the van's window was flat black discs on a lit panel, the van being solid. The van now has a real load space (`build_park_set.py`: back open, lined and lit, the left door's window an opening) and Maya herself stands in it: the same white figure with dark eyes as everywhere, a hand on the glass, her walkie at her mouth, riding with the van up the hill road.
 - Only Van and VanDoorL changed in the set (compared mesh by mesh); `--bake=Van,VanDoorL,VanDoorR` bakes just those. SceneVersion 69.
+
+## The first thing to fall on him
+- `FallLesson`: once ever, in the story only. The crane's load, a stone or a chandelier stops just over his head, the screen dims and a finger shows the swipe to the open side (`HudGUI.FallLessonGUI`). It waits for the player's own swipe; a wrong gesture only shakes the words. Then time runs, the thing hangs back a moment (`FallingThings.Rate`) and lands where he was. REPLAY TRAINING brings it back; it isn't on the training list.
+- Any move that carries him (a roll, a retreat) ends without the body jumping ahead and sliding back: `ClipPlayer.HandOver`.
+- Rolling on a stair: the body follows the steps, and he comes up on the one he's reached (he came out under it and fell through).
+- Checked in the viewer with all three falling things and 19 checkpoints, not in Unity.

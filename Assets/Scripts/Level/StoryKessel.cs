@@ -491,7 +491,7 @@ namespace ProjectInk
             s.transform.localScale = new Vector3(0.6f, 0.45f, 0.5f);
             s.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.32f, 0.31f, 0.3f) };
             float y = at.y + 6.5f;
-            while (y > at.y + 0.3f) { y -= Time.deltaTime * 20f; s.transform.position = new Vector3(at.x, y, 0f); yield return null; }
+            while (y > at.y + 0.3f) { y -= FallingThings.Dt * 20f; s.transform.position = new Vector3(at.x, y, 0f); yield return null; }
             Sound.Play(Sfx.PunchHeavy, 1f, at);
             if (cam != null) cam.Shake(0.08f, 0.12f);
             if (Mathf.Abs(hero.transform.position.x - at.x) < 0.9f && Mathf.Abs(hero.transform.position.y - at.y) < 0.8f)

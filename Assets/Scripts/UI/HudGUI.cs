@@ -1006,6 +1006,7 @@ namespace ProjectInk
 
             ChalkMarks(w, h);
             PickFinger(w, h);
+            FallLessonGUI(w, h);
             if (training) TrainingCard(tut, w, h);
             if (StoryIntro.Instance == null) RampageButton(w, h, repaint);      // no rampage in the story
 
@@ -1326,6 +1327,65 @@ namespace ProjectInk
                 }
             }
             GUI.color = old;
+        }
+
+        /// <summary>Something over his head, the world stopped (FallLesson): the screen dims, a finger swipes from him to the side
+        /// that's clear, again and again, till the player's own swipe does it.</summary>
+        void FallLessonGUI(float w, float h)
+        {
+            var fl = FallLesson.On;
+            var cam = Camera.main;
+            if (fl == null || cam == null || hero == null) return;
+            float t = Time.unscaledTime - fl.Since, fade = Mathf.Clamp01(t / 0.25f);
+            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.42f * fade));
+            var sp = cam.WorldToScreenPoint(hero.Chest);
+            int dir = fl.Dir;
+            float len = w * 0.26f, T = h * 0.085f;
+            var a = new Vector2(Mathf.Clamp(sp.x / scale, w * 0.1f, w * 0.9f), Mathf.Clamp((Screen.height - sp.y) / scale, h * 0.42f, h * 0.76f));
+            a.x = dir > 0 ? Mathf.Min(a.x + T, w * 0.92f - len) : Mathf.Max(a.x - T, w * 0.08f + len);
+            var b = a + new Vector2(dir * len, 0f);
+            // the track, its edges, the arrow at its end
+            float x0 = Mathf.Min(a.x, b.x), y0 = a.y - T * 0.5f;
+            Fill(new Rect(x0, y0, len, T), new Color(1f, 1f, 1f, 0.13f * fade));
+            Fill(new Rect(x0, y0, len, 2f), new Color(1f, 1f, 1f, 0.45f * fade));
+            Fill(new Rect(x0, y0 + T - 2f, len, 2f), new Color(1f, 1f, 1f, 0.45f * fade));
+            if (chevron == null) chevron = ChevronTexture(64);
+            var m0 = GUI.matrix;
+            var old = GUI.color;
+            void Arrow(float x, float size, Color c)
+            {
+                GUIUtility.RotateAroundPivot(dir > 0 ? 0f : 180f, new Vector2(x, a.y) * scale);
+                GUI.color = c;
+                GUI.DrawTexture(new Rect(x - size * 0.5f, a.y - size * 0.5f, size, size), chevron);
+                GUI.matrix = m0;
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float u = Mathf.Repeat(t * 0.9f + i * 0.25f, 1f);
+                Arrow(a.x + dir * len * u, T * 0.45f, new Color(1f, 1f, 1f, 0.5f * fade * Mathf.Sin(u * Mathf.PI)));
+            }
+            Arrow(b.x + dir * T * 0.45f, T * 1.15f, new Color(0.92f, 0.12f, 0.1f, 0.95f * fade));
+            // the finger: down on him, across, off
+            float cyc = Mathf.Repeat(t, 1.3f) / 1.3f, k = Mathf.Clamp01((cyc - 0.15f) / 0.45f);
+            k = 1f - (1f - k) * (1f - k);
+            float vis = fade * (cyc < 0.15f ? cyc / 0.15f : cyc > 0.78f ? Mathf.Clamp01(1f - (cyc - 0.78f) / 0.18f) : 1f);
+            for (int i = 9; i >= 0; i--)
+            {
+                float r = T * (0.42f - 0.026f * i);
+                var q = Vector2.Lerp(a, b, Mathf.Max(0f, k - i * 0.045f));
+                GUI.color = new Color(1f, 1f, 1f, i == 0 ? vis : vis * 0.3f * (1f - i / 10f));
+                GUI.DrawTexture(new Rect(q.x - r, q.y - r, r * 2f, r * 2f), finger);
+            }
+            GUI.color = old;
+            // the words; they shake if it was something else
+            float wrong = Time.unscaledTime - fl.WrongAt, shake = wrong < 0.4f ? Mathf.Sin(wrong * 60f) * 10f * (1f - wrong / 0.4f) : 0f;
+            var big = new GUIStyle(gTitle) { fontSize = 58, alignment = TextAnchor.MiddleCenter };
+            big.normal.textColor = new Color(1f, 1f, 1f, fade);
+            var line = new GUIStyle(gLine) { fontSize = 27, alignment = TextAnchor.MiddleCenter };
+            line.normal.textColor = new Color(1f, 1f, 1f, fade * (0.7f + 0.3f * Mathf.Sin(t * 5f)));
+            float ty = Mathf.Min(h * 0.8f, a.y + T * 0.9f);
+            Label(new Rect(shake, ty, w, 62f), Spaced("LOOK OUT ABOVE"), big);
+            Label(new Rect(shake, ty + 60f, w, 36f), Application.isMobilePlatform ? (dir > 0 ? "SWIPE RIGHT TO ROLL CLEAR" : "SWIPE LEFT TO ROLL CLEAR") : (dir > 0 ? "SWIPE RIGHT, OR  E,  TO ROLL CLEAR" : "SWIPE LEFT, OR  Q,  TO ROLL CLEAR"), line);
         }
 
         /// <summary>The first of each thing he can take: a finger comes in and taps it, a ring opening from the touch, its name

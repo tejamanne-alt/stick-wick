@@ -217,6 +217,7 @@ namespace ProjectInk
             slot[s] = p;
             slotEntry[s] = entry;
             slotRate[s] = rate;
+            shiftOf[s] = 0f;
             weight[s] = 0f;
 
             // everything else fades out from where it is now
@@ -230,6 +231,14 @@ namespace ProjectInk
             ApplyWeights();
             return entry;
         }
+
+        readonly float[] shiftOf = new float[Slots];
+        Vector3 shiftNow;
+
+        /// <summary>The root has just been moved on by what the clip playing now carried the body (its end shift), and the next is
+        /// about to be blended in: while the old one fades, the body is held back by its share of that, so it stays where it is.
+        /// (A plain blend threw it ahead by the whole shift and slid it back.)</summary>
+        public void HandOver(float shift) { if (current >= 0) shiftOf[current] = shift; }
 
         /// <summary>Jump the clip that's playing to `t` seconds into it (e.g. to start it a few frames in, where the clip
         /// before it left the body).</summary>
@@ -274,6 +283,10 @@ namespace ProjectInk
             if (Mathf.Abs(turnOffset) > 0.01f)
                 turnOffset = Mathf.MoveTowards(turnOffset, 0f, turnSpeed * UnityEngine.Time.deltaTime);
             transform.localRotation = calibration * Quaternion.Euler(0f, turnOffset, 0f);
+            float back = 0f;
+            for (int i = 0; i < Slots; i++) if (i != current && slotEntry[i] != null) back += shiftOf[i] * weight[i];
+            var at = back != 0f ? Quaternion.Euler(0f, turnOffset, 0f) * new Vector3(-back, 0f, 0f) : Vector3.zero;
+            if (at != shiftNow) { transform.localPosition += at - shiftNow; shiftNow = at; }
         }
 
         void ApplyWeights()

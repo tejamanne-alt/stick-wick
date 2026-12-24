@@ -394,8 +394,8 @@ namespace ProjectInk
                     continue;
                 }
                 if (l.wait > 0f) { l.wait -= dt; continue; }
-                l.vy -= 22f * dt;
-                l.y += l.vy * dt;
+                l.vy -= 22f * FallingThings.Dt;
+                l.y += l.vy * FallingThings.Dt;
                 if (l.y <= 0f)
                 {
                     l.y = 0f;

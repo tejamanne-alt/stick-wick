@@ -27,6 +27,7 @@ namespace ProjectInk
         /// <summary>Every frame, before his state's own update sees the command. True: he's just gone into it.</summary>
         bool TryRoll()
         {
+            if (traverse != FallRoll) RollLift(0f);
             if (rolling && traverse != FallRoll) RollOver();                      // cut short (hit, held, a scene)
             if (!rolling && rollZ != 0f) RollLane(Mathf.MoveTowards(rollZ, 0f, 3f * Time.deltaTime));
             var gi = GestureInput.Instance;

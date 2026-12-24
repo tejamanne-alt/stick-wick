@@ -63,6 +63,7 @@ namespace ProjectInk
         {
             foreach (var id in new[] { "ledge", "grab", "crate", "dive", "dodge", "throw", "lock" }) PlayerPrefs.DeleteKey(Key(id));
             foreach (var n in Names) PlayerPrefs.DeleteKey("collect_" + n);
+            FallLesson.Forget();
             PlayerPrefs.Save();
         }
 

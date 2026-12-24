@@ -684,7 +684,15 @@ namespace ProjectInk
             if (e != null && Mathf.Abs(e.endShift) > 0.001f)
             {
                 var p = transform.position;
+                float x0 = p.x;
                 p.x = Mathf.Clamp(p.x + Facing * e.endShift, arenaMinX, arenaMaxX);
+                body.HandOver((p.x - x0) * Facing);
+                if (Grounded)
+                {
+                    // up or down the stair by as much as the floor there is (under it, he fell through)
+                    float y = GroundY(p, 1.6f);
+                    if (Mathf.Abs(y - p.y) < 1.6f) p.y = y;
+                }
                 transform.position = p;
             }
             if (traverse == "vault" || traverse == "run_stop") Sound.Play(Sfx.Land, 0.7f, transform.position);
@@ -695,7 +703,7 @@ namespace ProjectInk
             EnterIdle();
             farMove = move;
             FarTraverseEnd(ended);
-            if (ended == FallRoll) RollEnd();
+            if (ended == FallRoll) { RollLift(0f); RollEnd(); }
         }
     }
 }

@@ -592,8 +592,8 @@ namespace ProjectInk
             float v = 0f;
             while (c != null && c.position.y > floorY + 0.15f)
             {
-                v += 22f * Time.deltaTime;
-                c.position += Vector3.down * v * Time.deltaTime;
+                v += 22f * FallingThings.Dt;
+                c.position += Vector3.down * v * FallingThings.Dt;
                 yield return null;
             }
             if (c == null) yield break;

@@ -16,6 +16,13 @@ namespace ProjectInk
             all.Add(new Thing { x = x, y = floorY, radius = radius, landsAt = Time.time + inSeconds });
         }
 
+        /// <summary>How fast they come down (1: as they do; the first time, held over him and then slow while he gets out: FallLesson).</summary>
+        public static float Rate = 1f;
+        /// <summary>What falls moves by this, not by Time.deltaTime.</summary>
+        public static float Dt => Time.deltaTime * Rate;
+        /// <summary>Held back a frame: they land later by as much.</summary>
+        public static void Delay(float by) { for (int i = 0; i < all.Count; i++) { var t = all[i]; t.landsAt += by; all[i] = t; } }
+
         public static void Clear() => all.Clear();
 
         /// <summary>The next thing to land on whoever stands here.</summary>
@@ -85,13 +92,21 @@ namespace ProjectInk
         {
             var gi = GestureInput.Instance;
             if (gi == null || !Contact || !FallingThings.Over(transform.position, out var thing)) return false;
-            FallHint();
+            float x = transform.position.x;
+            float Need(int d) => Mathf.Max(1.7f, (thing.x - x) * d + thing.radius + 0.4f);       // clear of it, from where he stands
+            if (FallLesson.On != null) return false;                                             // (the world is stopped: it's being shown)
+            if (FallLesson.Wanted)
+            {
+                // the first time: stopped, and shown, on the side with a way out (away from it, if both have)
+                bool r = RoomToRoll(1, Need(1)) >= Need(1) - 0.05f, l = RoomToRoll(-1, Need(-1)) >= Need(-1) - 0.05f;
+                int way = r && l ? (Mathf.Abs(thing.x - x) < 0.05f ? Facing : thing.x < x ? 1 : -1) : r ? 1 : l ? -1 : 0;
+                if (CanFallRoll() && SwipeSide(gi.Peek()) == 0 && FallLesson.Begin(this, thing.landsAt - Time.time, way)) return false;
+            }
+            else FallHint();
             int dir = SwipeSide(gi.Peek());
             if (dir == 0 || !CanFallRoll()) return false;
             gi.Next();
 
-            float x = transform.position.x;
-            float Need(int d) => Mathf.Max(1.7f, (thing.x - x) * d + thing.radius + 0.4f);       // clear of it, from where he stands
             float room = RoomToRoll(dir, Need(dir));
             // a wall or an edge that way, no way clear: out by the other side
             if (room < Need(dir) - 0.3f && RoomToRoll(-dir, Need(-dir)) >= Need(-dir) - 0.05f) { dir = -dir; room = RoomToRoll(dir, Need(dir)); }
@@ -122,6 +137,9 @@ namespace ProjectInk
             return true;
         }
 
+        /// <summary>Would this gesture roll him out from under it?</summary>
+        public bool IsFallSwipe(Command c) => SwipeSide(c) != 0;
+
         /// <summary>The roll's extra travel, spread over it (the clip carries the rest, and hands it over as it ends).</summary>
         void UpdateFallRoll()
         {
@@ -132,6 +150,22 @@ namespace ProjectInk
             p.x += Facing * rollExtra * (u - rollDone);
             transform.position = p;
             rollDone = u;
+            // the clip carries the body on ahead of where he stands till it ends: on a stair the floor under it is higher or
+            // lower by then, and the body goes with it (it rolled into the steps)
+            var hips = body.Bone("hips");
+            if (hips == null) return;
+            float dy = GroundY(new Vector3(hips.position.x, p.y, p.z), 1.4f) - GroundY(p);
+            if (Mathf.Abs(dy) > 1.5f) dy = 0f;
+            RollLift(Mathf.MoveTowards(rollLift, dy, 5f * Time.deltaTime));
+        }
+
+        float rollLift;
+        /// <summary>The body lifted off its root by this much (0: as ever).</summary>
+        void RollLift(float y)
+        {
+            if (y == rollLift) return;
+            body.transform.position += Vector3.up * (y - rollLift);
+            rollLift = y;
         }
 
         void FallHint()
