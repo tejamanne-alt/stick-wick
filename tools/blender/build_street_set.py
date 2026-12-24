@@ -623,7 +623,7 @@ def hotel(g, M):
         f.box((c, 0.3, 1.9), (w, 0.2, 2.6), M["reveal"])
         f.box((c, 0.08, 1.9), (w - 0.06, 0.03, 2.6), M["glass_shop"])
         f.box((c, 0.06, 1.2), (w - 0.2, 0.01, 0.9), M["blind"])
-    for (c, w0, w1, wd, arch) in ups:
+    for (c, wd, w0, w1, arch) in ups:            # (the wall's order: centre, width, sill, head. Read any other way they hang across the side street)
         K.window(f, c, w0, w1, wd, M, M["frame_pale"], M["glass_ext"], M["trim"], head="arch" if arch else "pediment", cols=2, rows=3, blind=rnd.choice((None, 0.5)))
     for z in (4.1, 6.9):
         K.string_course(f, x0, x1, z, M["trim"], h=0.16)
@@ -820,7 +820,7 @@ def build_backdrop(coll, M):
         ups = [(u0 + 1.6 + c * 3.0, 1.1, 5.0 + r * 2.6, 6.5 + r * 2.6, False) for r in range(int((h - 4.5) / 2.6)) for c in range(3)]
         K.wall(ff, u0, u1, 0.0, 4.2, 1.0, wm, [((u0 + u1) / 2, 7.0, 0.6, 3.0, False)], v=0.5)
         K.wall(ff, u0, u1, 4.2, h, 1.0, wm, ups, v=0.5)
-        for (c, w0, w1, wd, _a) in ups:
+        for (c, wd, w0, w1, _a) in ups:
             K.window(ff, c, w0, w1, wd, M, M["frame_pale"], M["glass_ext"], M["trim"], cols=2, rows=2, blind=rnd.choice((None, 0.5)), keystone=False)
         ff.box(((u0 + u1) / 2, 0.15, 1.8), (7.0, 0.03, 2.4), M["glass_shop"])
         ff.box(((u0 + u1) / 2, -0.1, 3.4), (9.0, 0.2, 0.5), M["sf_paint"])
@@ -835,6 +835,8 @@ def build_backdrop(coll, M):
         h = rnd.uniform(22.0, 60.0)
         yy = rnd.uniform(40.0, 70.0)
         w_, d_ = rnd.uniform(7, 12), rnd.uniform(7, 12)
+        if x + w_ / 2 > 102.0 and x - w_ / 2 < 114.0:
+            yy = max(yy, 57.0 + d_ / 2)                                                              # none stands in the side street (it runs to y 55)
         f.box((x, yy, h / 2), (w_, d_, h), M["city"])
         for r in range(int(h / 3.0)):
             f.box((x, yy - d_ / 2 - 0.02, 1.5 + r * 3.0), (w_ * 0.9, 0.05, 1.2), M["glass_ext"])
