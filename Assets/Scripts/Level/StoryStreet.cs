@@ -900,15 +900,18 @@ namespace ProjectInk
                 ? new[] { new Vector3(h0.x + 0.3f, 0f, 0.95f), new Vector3(sideX, 0f, 0.95f), new Vector3(sideX, 0f, 16f) }
                 : new[] { new Vector3(sideX, 0f, 0.5f), new Vector3(sideX, 0f, 16f) };
             hero.body.Play("run", 0.15f, true, 1.25f);
-            yield return StrollPath(hero, hero.CinePose, run, 5.0f, StreetGround, true, () =>
+            System.Action upStreet = () =>
             {
                 var p = hero.transform.position;
-                if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.28f; Sound.Play(Sfx.Footstep, 0.6f, p, 1.1f); }
+                if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.28f; Sound.Play(Sfx.Footstep, Mathf.Lerp(0.6f, 0.1f, p.z / 40f), p, 1.1f); }
                 // along the pavement with him, then held at the corner as he goes up the side street, away from us
                 float up = Mathf.Clamp01((p.z - 1f) / 3f);
-                EndShot(new Vector3(Mathf.Lerp(p.x - 1.5f, 106.5f, up), 1.6f, -8f), new Vector3(Mathf.Lerp(p.x, sideX, up), 1.2f, Mathf.Max(0f, p.z * 0.6f)), 38f);
-            });
-            yield return Hold(1.0f, () => EndShot(new Vector3(106.5f, 1.6f, -8f), new Vector3(108f, 1.2f, 8f), 38f));
+                EndShot(new Vector3(Mathf.Lerp(p.x - 1.5f, 106.5f, up), 1.6f, -8f), new Vector3(Mathf.Lerp(p.x, sideX, up), 1.2f, Mathf.Clamp(p.z * 0.6f, 0f, 8f)), 38f);
+            };
+            yield return StrollPath(hero, hero.CinePose, run, 5.0f, StreetGround, true, upStreet);
+            // and he keeps running, smaller and smaller up the middle of it, until the picture has gone (the street runs to z 55)
+            StartCoroutine(StrollPath(hero, hero.CinePose, new[] { new Vector3(sideX, 0f, 54f) }, 5.0f, StreetGround, false, upStreet));
+            yield return RealWait(1.0f);
             cardAt = Time.unscaledTime;
             cardLine = "We got there first.";
             cardTitle = "THE RING";

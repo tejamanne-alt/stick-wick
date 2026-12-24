@@ -660,11 +660,12 @@ namespace ProjectInk
             var knife = floorKatana != null ? katanaHilt + new Vector3(-0.3f, 0f, 0f) : floorKnife != null ? floorKnife.position : head + Vector3.left;
             if (d < D_Glint)
             {
-                // on the floor with him, creeping in on his head in the water
+                // on the floor with him, creeping in on his head in the water (all of it outside the front wall's face, z -1.15,
+                // so the wall doesn't come back in the middle of the move: the lens closes in the rest of the way)
                 float k = Ease(0f, D_Glint, d);
-                pos = Vector3.Lerp(new Vector3(tripX - 2.7f, 0.24f, -1.3f), head + new Vector3(-0.95f, -0.02f, -0.75f), k) + Sway(0.01f, 0.5f, 13f);
+                pos = Vector3.Lerp(new Vector3(tripX - 2.7f, 0.24f, -1.3f), new Vector3(head.x - 1.5f, head.y + 0.02f, -1.22f), k) + Sway(0.01f, 0.5f, 13f);
                 look = Vector3.Lerp(new Vector3(tripX - 0.9f, 0.35f, 0.05f), head + new Vector3(0f, -0.05f, 0f), k);
-                fov = 40f;
+                fov = Mathf.Lerp(40f, 26f, k);
                 cam.ScriptRoll = 6f;
             }
             else if (d < D_Crawl)
