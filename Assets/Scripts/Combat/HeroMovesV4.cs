@@ -319,19 +319,22 @@ namespace ProjectInk
                 float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : HoldWalkSpeed;
                 // a directed story walk: its own pace (a walk, or a run if it's that fast)
                 if (ScriptedPace > 0f && !(runHeld && ScriptedRunOK)) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(HoldWalkSpeed, ScriptedPace);
-                if (ScriptedPace > 0f && runHeld && ScriptedRunOK && !float.IsNaN(ScriptedMark))
+                float easing = float.MaxValue;
+                float toMark = (ScriptedMark - transform.position.x) * dir;                // (NaN without one: no test on it holds)
+                if (runHeld && toMark > -1f && (ScriptedPace <= 0f || ScriptedRunOK))
                 {
-                    float left = Mathf.Max(0f, (ScriptedMark - transform.position.x) * dir - 0.35f), walk = Mathf.Min(HoldWalkSpeed, ScriptedPace);
-                    want = Mathf.Min(want, Mathf.Sqrt(walk * walk + 2f * 5f * left));
+                    float walk = ScriptedPace > 0f ? Mathf.Min(HoldWalkSpeed, ScriptedPace) : HoldWalkSpeed;
+                    easing = Mathf.Sqrt(walk * walk + 2f * 5f * Mathf.Max(0f, toMark - 0.35f));
+                    want = Mathf.Min(want, easing);
                 }
                 if (KatanaMode)
                 {
                     if (sheathed && !GestureInput.IaiHolding) { sheathed = false; body.Play("katana_guard", 0.15f); }   // walking off: the blade comes out
                     // armed: the weapon's own walk; tap, then hold: its own run (the pipe heavy, the katana light)
-                    bool armedRun = runHeld && body.Has(RodMode ? "rod_run" : "katana_run") && (ScriptedPace <= 0f || ScriptedRunOK);
+                    bool armedRun = (runHeld || ScriptedPace >= 2.8f) && body.Has(RodMode ? "rod_run" : "katana_run") && (ScriptedPace <= 0f || ScriptedRunOK);
                     float runK = Mathf.Clamp01(holdTime / RunBuild);
                     want = sheathed ? 0f
-                         : armedRun ? (RodMode ? Mathf.Lerp(3.2f, 4.0f, runK) : Mathf.Lerp(3.4f, 4.4f, runK))
+                         : armedRun ? Mathf.Min(easing, RodMode ? Mathf.Lerp(3.2f, 4.0f, runK) : Mathf.Lerp(3.4f, 4.4f, runK))
                          : Mathf.Min(want, RodMode && body.Has("rod_step") ? RodWalkSpeed : !RodMode && body.Has("katana_back") ? SwordWalkSpeed : 1.4f);
                 }
                 float accel = Mathf.Abs(velocity.x) < want ? 9f : 12f;

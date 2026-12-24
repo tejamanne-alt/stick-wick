@@ -4080,3 +4080,12 @@ are not drawn there. Not run in Unity here.
 - Their camera is the bank lobby's, side on (`SideDolly`): these walks are too short for the fight camera to come down to him, and he began them with his legs out of the picture. Out of the fight it eases over instead of cutting.
 - **Mended:** the walk into Maya's room could be skipped, and her shelf played with him stuck in the doorway behind the wall: pushing at the edge of the landing as the last man fell counted as "blocked" for the next walk (`HeroController.NewWalk` clears it, for every directed walk).
 - Checked: compile check; the walks played in the off-engine simulator. Not run in Unity.
+
+## Running everywhere
+
+- Every directed walk (`PlayerWalk`) runs now with tap, then hold, not just the ones that asked for it: chapter 4's footprints and van chase and chapter 6's ways on joined the bank and the house. The prompt says so. The road and the epilogue have no walk of the player's.
+- The run eases to a walk before each scene with a weapon in hand too (the katana's and the pipe's own runs ignored it). A chase (pace 2.8 or more) doesn't ease.
+- **Mended:** "HOLD TO RUN" after the van walked at 1.4 m/s with the pipe or the katana in hand; a plain hold runs there now.
+- Chapter 1's walk to the shutter: it could already run, but nothing said so and the scene stopped him dead. It eases, and the prompt tells.
+- The side camera (`SideDolly`) on chapter 1's walk and chapter 4's two: he was at the picture's bottom edge, and in chapter 1 lost in the dark. Chapter 6's fight camera frames its walks well and stays.
+- Checked: compile check; chapters 1 to 4 and 6 played running in the off-engine simulator. Not run in Unity.

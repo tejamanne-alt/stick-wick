@@ -287,7 +287,7 @@ namespace ProjectInk
                 // ------------------------------------------------ H3 play: up to the gate; the chalk on the path, from straight above
                 CineOff();
                 yield return PlayerWalk(HomePlan.GateX + 0.3f, HomePlan.StreetX0 + 0.5f, 2.2f,
-                    Application.isMobilePlatform ? "HOLD THE RIGHT SIDE TO WALK" : "HOLD  D  OR  RIGHT ARROW  TO WALK", frame: SideDolly(1), run: true);
+                    Application.isMobilePlatform ? "HOLD THE RIGHT SIDE TO WALK" : "HOLD  D  OR  RIGHT ARROW  TO WALK", frame: SideDolly(1));
                 hero.CinePuppet();
                 if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
                 yield return Move(4.2f, u => CineCam.OverheadRotation(new Vector3(-2.2f, 0f, 0.15f), u, 3.4f, -8f, 26f, 48f),
@@ -299,7 +299,7 @@ namespace ProjectInk
                 yield return Move(3.0f, u => CineCam.DollyIn(new Vector3(0f, 1.1f, 0f), new Vector3(1f, -0.05f, 0.2f), u, 4.4f, 2.0f, 40f));
                 CutawayWall.ShowAll = false;
                 CineOff();
-                yield return PlayerWalk(5.6f, -1.6f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK IN" : "HOLD  D  TO WALK IN", frame: SideDolly(1), run: true);
+                yield return PlayerWalk(5.6f, -1.6f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK IN" : "HOLD  D  TO WALK IN", frame: SideDolly(1));
                 hero.CinePuppet();
                 // the hall: a small yellow raincoat on the rack (a pan from him to it)
                 var coat = new Vector3(5.1f, 1.35f, 3.6f);
@@ -314,7 +314,7 @@ namespace ProjectInk
             {
                 // ------------------------------------------------ H5 the study: the desk (a dolly in), TAP: the photo
                 if (from == 1) { hero.CinePose(new Vector3(9.6f, 0f, 0f)); yield return FadeIn(0.5f); }
-                yield return PlayerWalk(11.2f, 3.4f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1), run: true);
+                yield return PlayerWalk(11.2f, 3.4f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1));
                 hero.CinePuppet();
                 var desk = new Vector3(HomePlan.StudyDeskX, 0.95f, HomePlan.DeskZ);
                 yield return Move(2.4f, u => CineCam.DollyIn(desk, new Vector3(0.2f, -0.35f, 1f), u, 3.6f, 1.9f, 38f));
@@ -365,7 +365,7 @@ namespace ProjectInk
                 // ------------------------------------------------ H7 play: towards the kitchen, a tap dripping
                 if (from == 2) { hero.CinePose(new Vector3(23f, 0f, 0f)); yield return FadeIn(0.5f); }
                 dripAt = Time.unscaledTime;
-                yield return PlayerWalk(25.6f, hero.transform.position.x - 0.5f, 1.4f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1), run: true);
+                yield return PlayerWalk(25.6f, hero.transform.position.x - 0.5f, 1.4f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1));
                 hero.CinePuppet();
                 // ------------------------------------------------ H8 the kitchen, past the doorway: there she is
                 Sound.Play(Sfx.Tinnitus, 0.7f);
@@ -438,7 +438,7 @@ namespace ProjectInk
                 while (!hRoomsDone) yield return null;
 
                 // ------------------------------------------------ H13 her room: the toys on the floor, her drawing; an arc round him
-                yield return PlayerWalk(18.2f, HomePlan.Rooms[3].x0, 1.5f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1, 0.9f), run: true);
+                yield return PlayerWalk(18.2f, HomePlan.Rooms[3].x0, 1.5f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1, 0.9f));
                 hero.CinePuppet();
                 if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
                 Sound.Play(Sfx.MusicNote, 0.7f);
@@ -448,7 +448,7 @@ namespace ProjectInk
                 yield return Move(3.0f, u => CineCam.ArcShot(inRoom, u, 2.8f, 0f, 22f, 0.3f, 36f),
                     u => { if (u > 0.4f && u - StoryDt / 3f <= 0.4f) Say("YOU", "...Where are you, sweetheart?", 2.6f); });
                 CineOff();
-                yield return PlayerWalk(24.2f, 17.5f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1), run: true);
+                yield return PlayerWalk(24.2f, 17.5f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1));
             }
             // ---------------------------------------------------- H14 the bedroom: THE CLEANER (a low arc round him)
             if (from <= 4)

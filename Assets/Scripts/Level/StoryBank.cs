@@ -231,7 +231,7 @@ namespace ProjectInk
                     lookNow = Vector3.SmoothDamp(lookNow, wantLook, ref lookVel, 0.35f, Mathf.Infinity, StoryDt);
                     var on = new Vector3(hp.x, 0f, 0f);
                     EndShot(on + camNow, on + lookNow, Mathf.Lerp(42f, 36f, u));
-                }, true);
+                });
             }
             hero.CinePuppet();
             if (guard != null) guard.LookAtXZ(hero.transform.position);
@@ -269,7 +269,7 @@ namespace ProjectInk
             });
 
             // ------------------------------------------------------------ B6 play: to the teller's window
-            yield return PlayerWalk(TellerX - 0.3f, 0.6f, 2.4f, Application.isMobilePlatform ? "HOLD THE RIGHT SIDE: TO THE COUNTER" : "HOLD  D  OR  RIGHT ARROW: TO THE COUNTER", 1, SideDolly(1), true);
+            yield return PlayerWalk(TellerX - 0.3f, 0.6f, 2.4f, Application.isMobilePlatform ? "HOLD THE RIGHT SIDE: TO THE COUNTER" : "HOLD  D  OR  RIGHT ARROW: TO THE COUNTER", 1, SideDolly(1));
             hero.CinePuppet();
             hero.SetFacing(1);
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
@@ -678,7 +678,7 @@ namespace ProjectInk
             if (clerk != null) clerk.SetFacing(1);                      // she won't meet his eyes
             if (guard != null) { guard.PuppetPose(new Vector3(3.2f, 0f, 1.3f)); guard.SetFacing(1); guard.PuppetPlay("sentry", 0f); }
             Sound.Play(Sfx.Heartbeat, 0.35f);
-            yield return PlayerWalk(TellerX + 0.4f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, SideDolly(-1), true);
+            yield return PlayerWalk(TellerX + 0.4f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, SideDolly(-1));
             // past the counter: she's on the phone again, low, her back to him
             hero.CineLock();
             if (clerk != null) { clerk.SetFacing(1); AttachPhone(clerk); }
@@ -691,7 +691,7 @@ namespace ProjectInk
             Say("YOU", "Then he knows I have it.", 2.0f);
             yield return Hold(2.2f, () => EndShot(HeadC() + new Vector3(-0.4f, 0.0f, -0.85f), HeadC(), 27f));
             if (phoneProp != null) phoneProp.gameObject.SetActive(false);
-            yield return PlayerWalk(-1.2f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, SideDolly(-1), true);
+            yield return PlayerWalk(-1.2f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, SideDolly(-1));
 
             // ------------------------------------------------------------ B21 outside: the white morning; across the road, a door opens
             hero.CinePuppet();
@@ -912,7 +912,7 @@ namespace ProjectInk
 
         /// <summary>Hand him over: hold to walk towards `toX` (or away, dir -1), at a walking pace,
         /// the camera following; back to the story when he gets there.</summary>
-        /// <summary>The bank lobby's and the house's walks: a camera on rails beside him, the rooms going by behind (the fight's
+        /// <summary>The walks of the bank's lobby, the house and the park: a camera on rails beside him, the rooms going by behind (the fight's
         /// camera had him a hand high at the picture's bottom edge). It keeps to him, up a step with him, and looks further on the
         /// faster he goes. `ease`: seconds to come over from where the camera is (out of a fight); 0 cuts to it.</summary>
         System.Action SideDolly(int dir, float ease = 0f)
@@ -933,7 +933,7 @@ namespace ProjectInk
             };
         }
 
-        IEnumerator PlayerWalk(float toX, float minX, float pace, string prompt, int dir = 1, System.Action frame = null, bool run = false)
+        IEnumerator PlayerWalk(float toX, float minX, float pace, string prompt, int dir = 1, System.Action frame = null)
         {
             float lo = dir > 0 ? Mathf.Min(minX, hero.transform.position.x - 0.5f) : toX - 0.4f;
             float hi = dir > 0 ? toX + 0.4f : hero.transform.position.x + 0.5f;
@@ -942,10 +942,10 @@ namespace ProjectInk
             barsPx = 0f;
             hero.runSpeed = pace;
             hero.ScriptedPace = pace;                  // a hold moves at the scene's pace (walking, or running if it's that fast)
-            // Kessel Hill (the walk on to the next level, up to 40 m) and the bank (`run`): tap, then hold runs, like any floor
-            hero.ScriptedRunOK = run || kLevel >= 0;
-            hero.ScriptedMark = run ? toX : float.NaN;
-            walkRun = run;
+            // tap, then hold runs, as on any floor, and comes down to a walk for what waits at the end
+            hero.ScriptedRunOK = true;
+            hero.ScriptedMark = pace < 2.8f ? toX : float.NaN;      // (a chase doesn't slow up)
+            walkRun = pace < 2.8f;                     // (said under the prompt, unless a plain hold runs already)
             hero.SetFacing(dir);
             hero.CineRelease();
             hero.NewWalk();

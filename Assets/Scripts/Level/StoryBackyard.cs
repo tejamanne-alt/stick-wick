@@ -184,7 +184,7 @@ namespace ProjectInk
                         if (u > 0.5f && u - StoryDt / 4.2f <= 0.5f) Say("YOU", "...To the swings.", 2.2f);
                     });
                 CineOff();
-                yield return PlayerWalk(RibbonKneel.x, 7.5f, 1.6f, Application.isMobilePlatform ? "HOLD TO FOLLOW THEM" : "HOLD  D  TO FOLLOW THEM");
+                yield return PlayerWalk(RibbonKneel.x, 7.5f, 1.6f, Application.isMobilePlatform ? "HOLD TO FOLLOW THEM" : "HOLD  D  TO FOLLOW THEM", 1, SideDolly(1));
             }
             if (from <= 1)
             {
@@ -301,7 +301,7 @@ namespace ProjectInk
                 ParkAdoptGateMen(start);
                 while (pZone < 2 || !pClear) yield return null;
                 // ================================================ ACT 3 · LOSE HER
-                yield return PlayerWalk(PZ0(3) + 2.5f, PZ0(2) + 1f, 3.2f, Application.isMobilePlatform ? "HOLD TO RUN" : "HOLD  D  TO RUN");
+                yield return PlayerWalk(PZ0(3) + 2.5f, PZ0(2) + 1f, 3.2f, Application.isMobilePlatform ? "HOLD TO RUN" : "HOLD  D  TO RUN", 1, SideDolly(1, 0.8f));
                 yield return LoseHer();
             }
             if (from <= 4)

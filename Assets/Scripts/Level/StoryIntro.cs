@@ -745,6 +745,8 @@ namespace ProjectInk
             // ends just short of it, so nobody walks through it (the men who come in take the same wall)
             if (chairRig != null) hero.arenaMinX = Mathf.Max(hero.arenaMinX, home.x + 0.3f);
             walkFromX = hero.transform.position.x;
+            walkCam = SideDolly(1, 0.9f);
+            hero.ScriptedMark = ShutterX - 5f;          // (a run comes down to a walk before the shutter goes)
             promptAlpha = 0f;
             Sound.Ambience(0.7f, 0.4f, 900f);
         }
@@ -769,8 +771,11 @@ namespace ProjectInk
 
         // ================================================================== play: the walk, the breach, the fight
 
+        System.Action walkCam;                      // beside him, as on the story's other walks (the fight's camera lost him in the dark)
+
         void UpdateWalk()
         {
+            walkCam?.Invoke();
             float moved = Mathf.Abs(hero.transform.position.x - walkFromX);
             float want = moved < 1.5f ? 1f : 0f;
             promptAlpha = Mathf.MoveTowards(promptAlpha, want, StoryDt * (want > 0f ? 1.2f : 2.5f));
@@ -784,6 +789,7 @@ namespace ProjectInk
             {
                 Retry = true;
                 hero.CineLock();
+                hero.ScriptedMark = float.NaN;
                 hero.SetFacing(1);
                 hero.runSpeed = runSpeed;
                 Sound.Tension(true);
@@ -1024,6 +1030,7 @@ namespace ProjectInk
                 bool touch = Application.isMobilePlatform;
                 prompt.normal.textColor = new Color(1f, 1f, 1f, 0.9f * promptAlpha);
                 GUI.Label(new Rect(0, h * 0.7f, w, 40), Spaced(touch ? "HOLD THE RIGHT SIDE TO WALK" : "HOLD  D  OR  RIGHT ARROW  TO WALK"), prompt);
+                GUI.Label(new Rect(0, h * 0.7f + 78f, w, 40), Spaced("TAP, THEN HOLD, TO RUN"), prompt);
                 for (int i = 0; i < 3; i++)
                 {
                     float k = Mathf.Repeat(Time.unscaledTime * 1.4f - i * 0.25f, 1f);
