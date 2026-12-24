@@ -27,6 +27,8 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- the take's state
         float woT = -1f;                    // the take's clock (real seconds); -1 when not in the take
+        bool woWait;                        // a prompt has been up as long as the take allows: it holds until the player answers
+        float woPace = 1f, woScoreAt = -1f; // their steps' share of their pace (they come to a stop while it holds); where the score was
         float heroZ, mayaOff = -0.55f, mayaOffWant = -0.55f, mayaYaw = 90f, mayaYawWant = 90f, mayaHop, mayaZ, mayaZWant;
         bool woHeld;
         float swing, holdBack, plungerUp, woShake, woFlash, woOverText = -1f, heroHeight = 1.45f, woBurn;
@@ -81,6 +83,8 @@ namespace ProjectInk
             // ------------------------------------------------ the take
             Sound.Music("walkout", 0.9f, false, 0.05f);
             woT = 0f;
+            woWait = false;
+            woPace = 1f;
             heroZ = 0.3f;
             woWalking = true;
             nextStep = 0.4f; nextMayaStep = 0.55f;
@@ -89,7 +93,8 @@ namespace ProjectInk
             int next = 0;
             while (woT < 69.4f)
             {
-                woT += StoryDt;
+                woPace = Mathf.MoveTowards(woPace, woWait ? 0f : 1f, StoryDt / 0.7f);
+                if (!woWait) woT += StoryDt;
                 if (SkipNow && next < events.Count) woT = Mathf.Max(woT, events[next].t);     // SKIP: on to the next beat of the take
                 while (next < events.Count && events[next].t <= woT) { events[next].act(); next++; }
                 WoFrame(Time.deltaTime);
@@ -216,31 +221,44 @@ namespace ProjectInk
             return sh - WoSide() * 0.17f + Vector3.down * 0.37f + rigH.Forward * (0.02f + 0.11f * swingK);
         }
 
-        // ================================================================ the player's part (no fail: it carries on without them)
+        // ================================================================ the player's part (no fail; it waits for them)
 
-        bool WoTapped()
+        bool WoTapped() => ScTap();
+
+        /// <summary>Until `until` on the take's clock a prompt runs along with the take; from there the take waits for the
+        /// player: its clock stops, the two of them come to a stand hand in hand, the score sinks to a murmur. Answered
+        /// (`false`), they walk on, and the score comes back up from the note it was on (the take is cut to it).</summary>
+        void WoHoldTake(bool wait)
         {
-            bool down = PointerDown();
-            var gi = GestureInput.Instance;
-            bool tap = (down && !pointerWasDown) || AnyKeyTapped() || (gi != null && gi.AnyPressThisFrame);
-            if (gi != null) gi.Flush();
-            pointerWasDown = down;
-            return tap;
+            if (wait == woWait) return;
+            woWait = wait;
+            if (wait)
+            {
+                if (!Sound.MusicTime("walkout", out woScoreAt)) woScoreAt = -1f;
+                if (woScoreAt >= 0f) Sound.Music("walkout", 0.25f, false, 1f);
+            }
+            else if (woScoreAt >= 0f)
+            {
+                Sound.Music("walkout", 0.9f, false, 1f);
+                Sound.MusicSeek(woScoreAt, 0.8f);
+                woScoreAt = -1f;
+            }
         }
 
-        /// <summary>HOLD to talk: his walkie comes up while it's held; held long enough, he answers her.
-        /// If the player does nothing, he answers anyway (the take never stops).</summary>
+        /// <summary>HOLD to talk: his walkie comes up while it's held; held long enough, he answers her. Until
+        /// then the take waits (WoHoldTake).</summary>
         IEnumerator WoHoldTalk()
         {
             ScBegin(ScAsk.Hold, "ANSWER HER", M("PRESS AND HOLD TO TALK", "HOLD  E  TO TALK"));
             scHasWorld = true;
             float held = 0f, start = woT;
             bool said = false;
+            yield return null;
             while (!said)
             {
-                woHeld = PointerDown() || KeyHeld(SKey.E, SKey.Space, SKey.Enter);
-                bool auto = woT - start > 2.6f;
-                if (woHeld || auto)
+                woHeld = ScHeld();
+                if (woT - start > 2.6f) WoHoldTake(true);
+                if (woHeld)
                 {
                     held += StoryDt;
                     hFree.To(() => WoTalk(rigH, 1f), () => Vector3.down - WoSide() * 0.5f, 3.2f);
@@ -261,6 +279,7 @@ namespace ProjectInk
                 yield return null;
             }
             ScEnd();
+            WoHoldTake(false);
             for (float t0 = 0f; t0 < 2.6f; t0 += StoryDt) yield return null;
             WoFreeRest(2.5f);                                // down to his side, still in his hand
             rigH.nod = 4f; rigH.turn = 0f; rigM.nod = 0f;
@@ -271,8 +290,10 @@ namespace ProjectInk
         {
             ScBegin(ScAsk.Mash, "OVER AND OUT", M("TAP", "TAP  E"));
             scHasWorld = true;
-            while (woT < 46.3f && !WoTapped())
+            yield return null;
+            while (!WoTapped())
             {
+                if (woT >= 46.3f) WoHoldTake(true);
                 scWorld = HeroHead() + Vector3.up * 0.4f;
                 yield return null;
             }
@@ -280,6 +301,7 @@ namespace ProjectInk
             Sound.PlayTake(Sfx.WalkieClick, 0, 0.85f, hero.transform.position);
             Haptics.Vibrate();
             ScEnd();
+            WoHoldTake(false);
             for (float t0 = 0f; t0 < 0.3f; t0 += StoryDt) yield return null;
             WoFreeRest(4f);
         }
@@ -291,22 +313,22 @@ namespace ProjectInk
             ScBegin(ScAsk.Mash, "ANSWER HER", M("TAP TWICE", "TAP  E  TWICE"));
             scHasWorld = true;
             int clicks = 0;
-            float last = woT;
+            yield return null;
             while (clicks < 2)
             {
                 scWorld = HeroHead() + Vector3.up * 0.4f;
-                bool auto = woT > 64.6f && woT - last > 0.55f;
-                if (WoTapped() || auto)
+                if (woT > 64.6f) WoHoldTake(true);
+                if (WoTapped())
                 {
                     Sound.PlayTake(Sfx.WalkieClick, clicks == 0 ? 2 : 0, 0.8f, hero.transform.position, 0.96f);
                     Haptics.Vibrate();
                     clicks++;
-                    last = woT;
                     scProgress = clicks / 2f;
                 }
                 yield return null;
             }
             ScEnd();
+            WoHoldTake(false);
             for (float t0 = 0f; t0 < 0.8f; t0 += StoryDt) yield return null;
             WoFreeRest(2f);
         }
@@ -399,7 +421,7 @@ namespace ProjectInk
         void WoFrame(float dt)
         {
             float t = woT;
-            float v = WoSpeed(t);
+            float v = WoSpeed(t) * woPace;
             heroZ -= v * dt;
             // her place beside him, her turn, her hop
             float k = 1f - Mathf.Exp(-5f * StoryDt);

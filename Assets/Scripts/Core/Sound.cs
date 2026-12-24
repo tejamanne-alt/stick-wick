@@ -176,7 +176,7 @@ namespace ProjectInk
             if (s.musCue == cue)
             {
                 if (s.pendSrc >= 0) s.pendWant = volume;
-                else if (s.musCur >= 0) s.musWant[s.musCur] = volume;
+                else if (s.musCur >= 0) { s.musWant[s.musCur] = volume; s.musRate[s.musCur] = 1f / Mathf.Max(0.05f, fade); }     // (its new level over `fade`, like any other)
                 return;
             }
             var clips = Resources.LoadAll<AudioClip>("Audio/music_" + cue);

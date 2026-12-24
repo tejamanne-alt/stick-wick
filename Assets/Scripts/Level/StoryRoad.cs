@@ -332,7 +332,7 @@ namespace ProjectInk
         bool thunderIn;
 
         /// <summary>One strike over the fortress: on her walkie at once, in the air here `gap` seconds later. `ask`: the player
-        /// taps on the real one (a tap too soon says so and nothing more; none at all, and it goes on). She counts between.</summary>
+        /// taps on the real one (a tap too soon says so and nothing more; it waits for the tap, NOW! on show). She counts between.</summary>
         IEnumerator ThunderGap(float gap, float loud, bool ask, params string[] count)
         {
             SeatHero(false);
@@ -346,10 +346,10 @@ namespace ProjectInk
             walkieRxUntil = Time.unscaledTime + 1.1f;
             thunderT = 0f; thunderGap = gap; thunderTapT = -1f; thunderIn = false;
             if (ask) ScBegin(ScAsk.Own, "WAIT FOR THE THUNDER", M("TAP WHEN YOU HEAR IT OUTSIDE", "E  WHEN YOU HEAR IT OUTSIDE"));
-            bool wasDown = PointerDown();
+            if (ask) yield return null;
             int said = 0;
             float onWalkie = Mathf.Min(0.95f, gap * 0.6f);
-            while (thunderT < gap + (ask ? 1.5f : 1.1f))
+            while (ask ? thunderTapT < 0f || thunderT < gap + 0.1f || thunderT <= thunderTapT + 0.7f : thunderT < gap + 1.1f)
             {
                 if (SkipNow) break;
                 float dt = StoryDt;
@@ -363,12 +363,11 @@ namespace ProjectInk
                     Sound.PlayTake(Sfx.ThunderOpen, 0, loud);
                     if (cam != null) cam.Shake(0.04f + 0.08f * loud, 0.45f);
                     Haptics.Vibrate();
-                    if (ask && thunderTapT < 0f) scTitle = "NOW!";
+                    if (ask && thunderTapT < 0f) { scTitle = "NOW!"; scHow = M("TAP", "E"); }
                 }
                 if (ask && dt > 0f)
                 {
-                    bool down = PointerDown();
-                    if ((down && !wasDown) || KeyTapped(SKey.E, SKey.Space, SKey.Enter))
+                    if (ScTap())
                     {
                         if (thunderT < gap - 0.15f) scHow = "NOT YET  ·  THAT WAS HERS";
                         else if (thunderTapT < 0f)
@@ -378,8 +377,6 @@ namespace ProjectInk
                             scHow = "";
                         }
                     }
-                    wasDown = down;
-                    if (thunderTapT >= 0f && thunderIn && thunderT > thunderTapT + 0.7f) break;
                 }
                 yield return null;
             }
@@ -523,7 +520,7 @@ namespace ProjectInk
                 StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(Face(0.8f))));
                 yield return HoldTo("HOLD TO HUM", 4.0f, p =>
                 {
-                    if (Time.unscaledTime >= nextNote && (PointerDown() || KeyHeld(SKey.E, SKey.Space)))
+                    if (Time.unscaledTime >= nextNote && ScHeld())
                     {
                         nextNote = Time.unscaledTime + 0.55f;
                         Sound.Play(Sfx.MusicNote, 0.35f, null, Mathf.Pow(2f, wrong[note++ % wrong.Length] / 12f) * 0.7f);

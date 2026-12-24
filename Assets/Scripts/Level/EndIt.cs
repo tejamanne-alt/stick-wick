@@ -8,13 +8,13 @@ namespace ProjectInk
     /// of it, staggering, and hands him to the scene's StoryFinale, which is wrapped in EndIt. So this moment comes first:
     ///   time drops almost to a stop, the edges darken, a heartbeat; a red ring pulses on him: END IT · TAP.
     ///   For EndItLock seconds nothing counts (the punch being mashed when he broke doesn't fire it). Then one tap,
-    ///   anywhere, plays his finish. With nothing for EndItWait seconds, it plays by itself. Nothing else he does
-    ///   lands meanwhile, and nothing touches him.
+    ///   anywhere, plays his finish. It waits for that tap (it never plays by itself). Nothing else he does lands
+    ///   meanwhile, and nothing touches him.
     /// No button: a gesture on the scene, as everything is. A tap on the pause or ? button is a button, not this tap.
     /// The clock stops while the game is paused. In fight mode the prompt is the same (a prompt, not a line spoken).</summary>
     public partial class StoryIntro
     {
-        const float EndItLock = 0.4f, EndItWait = 3f, EndItScale = 0.08f;
+        const float EndItLock = 0.4f, EndItScale = 0.08f;
         Enemy endItBoss;
         float endItShown, endItGoneAt = -9f;
         Vector3 endItLast;
@@ -49,7 +49,7 @@ namespace ProjectInk
                 endItLast = boss.Chest;
                 bool tapped = gi != null && gi.AnyPressThisFrame && endItShown >= EndItLock;
                 if (gi != null) gi.Flush();                                         // nothing else he does lands
-                if (tapped || endItShown >= EndItWait) break;
+                if (tapped) break;
                 yield return null;
             }
             if (gi != null) gi.Flush();

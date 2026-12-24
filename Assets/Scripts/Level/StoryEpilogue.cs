@@ -331,11 +331,11 @@ namespace ProjectInk
                     mRig.Other(nearR).To(() => onChain(swing, 0.22f), () => Vector3.down + Vector3.forward * 0.6f, 50f);
                 }
                 yield return Hold(2.0f, swingFrame);
-                // he pushes: tap as she comes back to him
+                // he pushes: a swipe, each push the player's (she waits in his hands, or swings on, until it's made)
                 for (int i = 0; i < 5; i++)
                 {
                     StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, swingFrame));
-                    yield return SwipeTo(i == 0 ? "PUSH" : "AGAIN", 0, 2.2f);
+                    yield return SwipeTo(i == 0 ? "PUSH" : "AGAIN", 0, 0f, null, M("SWIPE", "ANY ARROW"));
                     // a push only lands with her in his hands: away, it waits for her to come back. Each a little
                     // harder ("Higher!"): from his hands they reach about 0.65 rad, then 0.75, 0.85, 0.95, 1.05
                     float push = 1.1f + 0.18f * i;

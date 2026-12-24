@@ -989,18 +989,20 @@ namespace ProjectInk
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
         }
 
-        /// <summary>Wait for the player's tap (anything: a tap, a swipe, a key), the shot held.</summary>
+        /// <summary>Wait for the player's tap (a finger, the mouse, any key), pressed after the prompt came up, the shot held.</summary>
         IEnumerator WaitTap(string title, string how, System.Action frame)
         {
             tapTitle = title; tapHow = how; tapAt = Time.unscaledTime;
             var gi = GestureInput.Instance;
             if (gi != null) gi.Flush();
+            pointerWasDown = PointerDown();
             yield return null;
             bool done = false;
             while (!done)
             {
-                if (gi != null) for (var c = gi.Next(); c != Command.None; c = gi.Next()) done = true;
-                if (gi != null && gi.AnyPressThisFrame && Time.unscaledTime - tapAt > 0.3f) done = true;
+                // (a press made since the prompt came up, not the queue: a finger lifted from before it queued a command too;
+                // a third of a second first, for the words to be there)
+                if (ScTap() && Time.unscaledTime - tapAt > 0.3f) done = true;
                 frame();
                 yield return null;
             }
