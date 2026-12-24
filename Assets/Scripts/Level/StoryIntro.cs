@@ -450,7 +450,7 @@ namespace ProjectInk
                 if (u < 0.95f)
                 {
                     // his face, close, front three-quarter: he lifts his head and turns past us
-                    pos = hc + new Vector3(0.42f, 0.04f, -1.15f) + Sway(0.008f, 0.5f, 31f);
+                    pos = hc + new Vector3(0.42f, 0.04f, -1.24f) + Sway(0.008f, 0.5f, 31f);       // (clear of the front wall's face, z -1.15: on it, the sway flicked the wall in and out)
                     look = hc + new Vector3(0f, -0.02f, 0f);
                     fov = 30f; roll = -2f;
                 }
@@ -515,15 +515,15 @@ namespace ProjectInk
                 }
                 var h = hero.transform.position;
                 float a = Ease(S6, Control - 0.4f, t);
-                float th = Mathf.Lerp(180f, 270f, a) * Mathf.Deg2Rad;
-                float rad = Mathf.Lerp(2.0f, 10.5f, a);
-                pos = h + new Vector3(Mathf.Cos(th) * rad, Mathf.Lerp(0.35f, 1.7f, a), Mathf.Sin(th) * rad) + Sway(0.03f * (1f - a), 0.5f, 7f);
-                look = h + new Vector3(Mathf.Lerp(3.0f, 0.3f, a), Mathf.Lerp(0.9f, 1.0f, a), 0f);
-                fov = Mathf.Lerp(40f, 32f, a);
-                float wgt = 1f - Ease(Control - 1.0f, Control, t);
+                // one move, on from the wide shot before it (its last frame) and round to beside him, where the player's own
+                // camera takes over (SideDolly's frame). All of it outside the front wall, which is cut away from there: it
+                // began inside, behind the crate, and came out through the wall as that vanished.
+                pos = Vector3.Lerp(new Vector3(home.x - 4.0f, 0.45f, -3.9f), h + new Vector3(-0.5f, 1.6f, -4.8f), a) + Sway(0.02f * a * (1f - a), 0.5f, 7f);
+                look = Vector3.Lerp(new Vector3(home.x + 2.6f, 0.95f, 0.8f), h + new Vector3(0.25f, 1.02f, 0.4f), a);
+                fov = Mathf.Lerp(40f, 38f, a);
                 barsPx = Mathf.Lerp(Bar, 0f, Ease(Control - 1.0f, Control, t));
                 cam.ScriptRoll = 0f;
-                cam.Scripted(pos, look, wgt, fov);
+                cam.Scripted(pos, look, 1f, fov);
                 if (t >= Control) HandOff();
                 return;
             }
@@ -745,7 +745,8 @@ namespace ProjectInk
             // ends just short of it, so nobody walks through it (the men who come in take the same wall)
             if (chairRig != null) hero.arenaMinX = Mathf.Max(hero.arenaMinX, home.x + 0.3f);
             walkFromX = hero.transform.position.x;
-            walkCam = SideDolly(1, 0.9f);
+            walkCam = SideDolly(1);
+            walkCam();                                  // from this frame: no frame of the fight's camera between
             hero.ScriptedMark = ShutterX - 5f;          // (a run comes down to a walk before the shutter goes)
             promptAlpha = 0f;
             Sound.Ambience(0.7f, 0.4f, 900f);
