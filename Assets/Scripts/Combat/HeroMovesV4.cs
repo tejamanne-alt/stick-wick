@@ -29,6 +29,9 @@ namespace ProjectInk
         /// <summary>With ScriptedPace: tap, then hold still runs (Kessel Hill's walks from one level to the next are
         /// the way on, not a scene; a plain hold walks at the pace as before).</summary>
         public bool ScriptedRunOK;
+        /// <summary>Where such a walk ends (NaN: nowhere): a run comes down to the scene's pace over the last metres, so the
+        /// scene takes over a man walking up, not one stopped dead in his stride.</summary>
+        public float ScriptedMark = float.NaN;
         const float AloneRange = 6f;
 
         bool MovesV4 => Contact && body != null && body.Has("sprint");
@@ -314,6 +317,11 @@ namespace ProjectInk
                 float want = runHeld ? Mathf.Lerp(JogSpeed, RunSpeedV4, Mathf.Clamp01(holdTime / RunBuild)) : HoldWalkSpeed;
                 // a directed story walk: its own pace (a walk, or a run if it's that fast)
                 if (ScriptedPace > 0f && !(runHeld && ScriptedRunOK)) want = ScriptedPace >= 2.8f ? ScriptedPace : Mathf.Min(HoldWalkSpeed, ScriptedPace);
+                if (ScriptedPace > 0f && runHeld && ScriptedRunOK && !float.IsNaN(ScriptedMark))
+                {
+                    float left = Mathf.Max(0f, (ScriptedMark - transform.position.x) * dir - 0.35f), walk = Mathf.Min(HoldWalkSpeed, ScriptedPace);
+                    want = Mathf.Min(want, Mathf.Sqrt(walk * walk + 2f * 5f * left));
+                }
                 if (KatanaMode)
                 {
                     if (sheathed && !GestureInput.IaiHolding) { sheathed = false; body.Play("katana_guard", 0.15f); }   // walking off: the blade comes out

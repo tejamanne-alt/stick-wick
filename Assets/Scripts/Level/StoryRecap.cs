@@ -311,7 +311,7 @@ namespace ProjectInk
         bool recapOn, recapSkip;
         Rect rcBand, rcSkipR;
         Texture2D[] recapTex, castTex;
-        Texture2D rcGradH, rcGradV, rcKeyTex, rcMarkTex;
+        Texture2D rcGradH, rcGradV, rcKeyTex;
         GUIStyle rcBody, rcCap, rcHead, rcHand;
 
         IEnumerator RecapSequence()
@@ -1221,24 +1221,13 @@ namespace ProjectInk
                 case "@note":
                     {
                         // his key on its tag (as chapter 1 shows it), and V.'s orders beside it
-                        if (rcKeyTex == null) rcKeyTex = KeyTagTexture(256, 384);
-                        if (rcMarkTex == null) rcMarkTex = BankMark(128, new Color(0.74f, 0.74f, 0.74f));
-                        float kh = r.height * 0.82f, kw = kh * 256f / 384f;
+                        if (rcKeyTex == null) rcKeyTex = KeyTagTexture();
+                        float kh = r.height * 0.94f, kw = kh * 2f / 3f;
                         var kr = new Rect(r.x + r.width * 0.2f, r.y + (r.height - kh) * 0.5f, kw, kh);
                         var o = GUI.color;
                         GUI.color = new Color(1f, 1f, 1f, a);
-                        GUI.DrawTexture(kr, rcKeyTex);
-                        float ms = kw * 0.34f;
-                        GUI.DrawTexture(new Rect(kr.center.x - ms * 0.5f, kr.y + kh * 0.44f, ms, ms), rcMarkTex);
+                        if (rcKeyTex != null) GUI.DrawTexture(kr, rcKeyTex);
                         GUI.color = o;
-                        rcCap.alignment = TextAnchor.MiddleCenter;
-                        rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(kh * 0.04f));
-                        rcCap.normal.textColor = new Color(0.82f, 0.82f, 0.8f, a);
-                        GUI.Label(new Rect(kr.x, kr.y + kh * 0.715f, kw, kh * 0.05f), Spaced("MERIDIAN TRUST"), rcCap);
-                        rcHead.alignment = TextAnchor.MiddleCenter;
-                        rcHead.fontSize = Mathf.Max(8, Mathf.RoundToInt(kh * 0.075f));
-                        rcHead.normal.textColor = new Color(0.86f, 0.86f, 0.84f, a);
-                        GUI.Label(new Rect(kr.x, kr.y + kh * 0.8f, kw, kh * 0.09f), "Nº 417", rcHead);
                         rcHead.alignment = TextAnchor.UpperLeft;
                         rcHead.normal.textColor = Color.white;
                         rcCap.alignment = TextAnchor.MiddleLeft;

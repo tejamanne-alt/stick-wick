@@ -4065,3 +4065,11 @@ beaten, a round starts again, not the fight (`RoofRound`; test checkpoints for e
 
 Compile check OK. Played outside Unity from round one to the fall, well and badly, no errors. The bolt, the white flash, the prompts and the track
 are not drawn there. Not run in Unity here.
+
+## The bank: real keys for box 417, and running
+
+- **The keys** (`tools/blender/build_key.py`, `BankKeys.cs`): they were two boxes each, and the left one sat on the number plate, not in a lock. Now his is a brass key with a clover bow stamped 417 on a stitched leather tag, the bank's a nickel guard key on a steel disc. Box 417 has a brass plate and two real locks. A hand brings each key, slides it home and lets go; both turn a quarter round with the locks' barrels while the tags hang straight.
+- **The key full screen** (chapter 1's end, chapter 2's start, the recap): a render of the same key and tag (`KeyTag.png`) in place of the one drawn in code.
+- **Running**: `PlayerWalk(..., run: true)` on the bank's four walks (up the street, to the counter, both ways out): tap, then hold, runs. A run comes down to a walk over the last metres (`HeroController.ScriptedMark`), so the scene doesn't stop him dead. The prompt says so.
+- **Their cameras**: the street's dolly now rides with him (it trailed a runner to the picture's edge); the lobby has its own (`LobbyDolly`): the fight camera had him tiny at the bottom edge.
+- Checked: compile check; the bank played in the off-engine simulator walking and running. Not run in Unity.

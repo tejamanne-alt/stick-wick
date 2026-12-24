@@ -18,6 +18,26 @@ namespace ProjectInk
 
         // the bank's plan (BankBuilder / build_bank_set.py)
         const float BankDoorX = -0.4f, TellerX = 16.1f, ClerkZ = 3.25f, GateX = 28.5f, VaultX = 33f, TableX = 39.5f, TableY = 0.93f, TableZ = 0.75f;
+        BankKeys boxKeys;
+
+        /// <summary>A key brought to its lock in a hand, slid home, and let go.</summary>
+        IEnumerator KeyIn(bool bank, System.Action shot)
+        {
+            if (boxKeys != null) { boxKeys.Hold(bank, true); boxKeys.Into(bank, 0f); }
+            bool home = false;
+            for (float u = 0f; u < 1f; )
+            {
+                u = Mathf.Min(1f, u + StoryDt / 1.25f);
+                if (boxKeys != null) boxKeys.Into(bank, u);
+                if (!home && u > 0.62f) { home = true; Sound.Play(Sfx.KnifeGrab, 0.42f, Box417, bank ? 1.7f : 1.55f); }
+                shot();
+                yield return null;
+            }
+            Sound.Play(Sfx.Latch, 0.3f, Box417, 1.8f);
+            if (boxKeys != null) boxKeys.Hold(bank, false);
+            yield return Hold(0.75f, shot);
+        }
+
         static readonly Vector3 Box417 = new Vector3(37.25f, 1.45f, 2.72f);
         // the viewing table (build_bank_set.py TABLE): 2.0 long (x 38.5..40.5), 0.9 deep (z 0.3..1.2), a chair
         // behind it at x 39.7, z 1.6. Nobody walks through it: Harrow sets the box down from its right-hand end
@@ -26,7 +46,7 @@ namespace ProjectInk
         const float HeroAtTable = TableX - 0.4f;
 
         Enemy clerk, harrow, guard, waitA, waitB;
-        Transform depositBox, boxLid, pouch, ringOnHand, phoneProp, carDoor, doorL, doorR, bankKey, hisKey, emptySlot;
+        Transform depositBox, boxLid, pouch, ringOnHand, phoneProp, carDoor, doorL, doorR, emptySlot;
 
         /// <summary>Where a box is when a man carries it in both hands before him.</summary>
         static Vector3 CarriedBy(Enemy e) => e.transform.position + e.transform.rotation * new Vector3(0.36f, 0f, 0f) + new Vector3(0f, 0.95f, 0f);
@@ -78,6 +98,7 @@ namespace ProjectInk
         string tapTitle, tapHow;
         float tapAt = -1f;
         string walkTitle;
+        bool walkRun;                      // (and he may run it: said under the prompt)
         float walkAlpha;
         int bankUi;                        // 0 none, 1 the clerk's screen, 3 the ring, 4 the memory, 5 the letter, 6 the title, 7 the book, 8 the deed, 9 the house
         float bankUiAt;
@@ -194,18 +215,23 @@ namespace ProjectInk
             {
                 float walkFrom = hero.transform.position.x;
                 Vector3 camNow = Vector3.zero, camVel = Vector3.zero, lookNow = Vector3.zero, lookVel = Vector3.zero;
+                float lead = 0f, leadVel = 0f;
                 bool primed = false;
                 yield return PlayerWalk(-2.0f, StreetLo(), 2.5f, Application.isMobilePlatform ? "HOLD THE RIGHT SIDE TO WALK" : "HOLD  D  OR  RIGHT ARROW  TO WALK", 1, () =>
                 {
                     var hp = hero.transform.position;
                     float u = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(walkFrom, -2.0f, hp.x));
-                    var wantPos = new Vector3(hp.x, 0f, 0f) + Vector3.Lerp(new Vector3(-1.4f, 2.6f, -8.0f), new Vector3(-0.6f, 1.6f, -2.0f), u);
-                    var wantLook = new Vector3(hp.x, 0f, 0f) + Vector3.Lerp(new Vector3(0.6f, 1.2f, 0.4f), new Vector3(0.5f, 1.3f, 0.8f), u);
+                    // (measured from him: run at 4.6 m/s and a camera smoothed in the world trails him by more than a metre and a
+                    // half, him at the picture's edge) and further ahead of him the faster he goes
+                    lead = Mathf.SmoothDamp(lead, Mathf.Max(0f, Mathf.Abs(hero.Velocity.x) - 1.4f) * 0.42f * (1f - u), ref leadVel, 0.5f, Mathf.Infinity, StoryDt);
+                    var wantPos = new Vector3(lead, 0f, 0f) + Vector3.Lerp(new Vector3(-1.4f, 2.6f, -8.0f), new Vector3(-0.6f, 1.6f, -2.0f), u);
+                    var wantLook = new Vector3(lead, 0f, 0f) + Vector3.Lerp(new Vector3(0.6f, 1.2f, 0.4f), new Vector3(0.5f, 1.3f, 0.8f), u);
                     if (!primed) { primed = true; camNow = wantPos; lookNow = wantLook; }
                     camNow = Vector3.SmoothDamp(camNow, wantPos, ref camVel, 0.35f, Mathf.Infinity, StoryDt);
                     lookNow = Vector3.SmoothDamp(lookNow, wantLook, ref lookVel, 0.35f, Mathf.Infinity, StoryDt);
-                    EndShot(camNow, lookNow, Mathf.Lerp(42f, 36f, u));
-                });
+                    var on = new Vector3(hp.x, 0f, 0f);
+                    EndShot(on + camNow, on + lookNow, Mathf.Lerp(42f, 36f, u));
+                }, true);
             }
             hero.CinePuppet();
             if (guard != null) guard.LookAtXZ(hero.transform.position);
@@ -243,7 +269,7 @@ namespace ProjectInk
             });
 
             // ------------------------------------------------------------ B6 play: to the teller's window
-            yield return PlayerWalk(TellerX - 0.3f, 0.6f, 2.4f, Application.isMobilePlatform ? "HOLD THE RIGHT SIDE: TO THE COUNTER" : "HOLD  D  OR  RIGHT ARROW: TO THE COUNTER");
+            yield return PlayerWalk(TellerX - 0.3f, 0.6f, 2.4f, Application.isMobilePlatform ? "HOLD THE RIGHT SIDE: TO THE COUNTER" : "HOLD  D  OR  RIGHT ARROW: TO THE COUNTER", 1, LobbyDolly(1), true);
             hero.CinePuppet();
             hero.SetFacing(1);
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
@@ -360,17 +386,14 @@ namespace ProjectInk
                 if (harrow != null) { harrow.SetFacing(-1); harrow.PuppetPlay("idle_loose", 0.2f); }
             }
             System.Action wallShot = () => EndShot(new Vector3(Box417.x, 1.65f, 0.4f), new Vector3(Box417.x, 1.35f, 2.6f), 40f);
-            System.Action keysShot = () => EndShot(Box417 + new Vector3(-0.25f, 0.06f, -0.62f), Box417 + new Vector3(0f, 0f, 0.05f), 24f);
+            // from the side, close: the number, and the two keys standing out of their locks
+            System.Action keysShot = () => EndShot(Box417 + new Vector3(-0.24f, 0.13f, -0.50f), Box417 + new Vector3(0.055f, -0.004f, -0.02f), 25f);
             Say("MR. PELL", "Box four-seventeen. My key goes in first, sir...", 2.6f, HeadT(harrow));
             yield return Hold(1.4f, wallShot);
-            if (bankKey != null) bankKey.gameObject.SetActive(true);
-            Sound.Play(Sfx.KnifeGrab, 0.4f, Box417, 1.7f);
-            yield return Hold(1.3f, keysShot);
+            yield return KeyIn(true, keysShot);
             Say("MR. PELL", "...and then yours.", 1.6f, HeadT(harrow));
-            yield return Hold(1.0f, keysShot);
-            if (hisKey != null) hisKey.gameObject.SetActive(true);
-            Sound.Play(Sfx.KnifeGrab, 0.45f, Box417, 1.55f);
-            yield return Hold(1.0f, keysShot);
+            yield return Hold(0.7f, keysShot);
+            yield return KeyIn(false, keysShot);
             Say("MR. PELL", "And your hand on the glass, sir. It reads the palm and the pulse.", 3.2f, HeadT(harrow));
             yield return Hold(3.0f, wallShot);
             {
@@ -385,21 +408,23 @@ namespace ProjectInk
                 Sound.Play(Sfx.Glint, 0.4f, glass, 1.3f);
             }
             Say("MR. PELL", "Together.", 1.2f, HeadT(harrow));
-            yield return Hold(0.5f, keysShot);
+            // a hand to each, and both round at once
+            if (boxKeys != null) { boxKeys.Hold(true, true); boxKeys.Hold(false, true); }
+            yield return Hold(0.6f, keysShot);
             palmScan = 0f;
-            float tk = 0f;
-            while (tk < 0.45f)
+            for (float tk = 0f; tk < 0.6f; )
             {
                 tk += StoryDt;
-                float k = Mathf.SmoothStep(0f, 1f, tk / 0.4f);
-                if (bankKey != null) bankKey.localRotation = Quaternion.Euler(0f, 0f, -90f * k);
-                if (hisKey != null) hisKey.localRotation = Quaternion.Euler(0f, 0f, -90f * k);
+                if (boxKeys != null) boxKeys.Turn(Mathf.SmoothStep(0f, 1f, tk / 0.55f));
                 keysShot();
                 yield return null;
             }
             Sound.Play(Sfx.Latch, 0.8f, Box417, 1.45f);
             Sound.Play(Sfx.Latch, 0.6f, Box417, 1.2f);
-            yield return Hold(0.6f, keysShot);
+            // the hands away: two keys, a quarter round, side by side
+            if (boxKeys != null) { boxKeys.Hold(true, false); boxKeys.Hold(false, false); }
+            yield return Hold(1.1f, keysShot);
+            if (boxKeys != null) boxKeys.Hide();
             // the little door swings, and Harrow draws the long box out of the wall
             Sound.Play(Sfx.KnifeGrab, 0.6f, Box417, 0.7f);
             if (harrow != null) harrow.PuppetPlay("cross", 0.1f, 0.4f);
@@ -413,8 +438,6 @@ namespace ProjectInk
                 EndShot(new Vector3(Box417.x - 0.6f, 1.55f, 0.6f), Box417 + new Vector3(0.1f, -0.05f, -0.2f), 34f);
                 yield return null;
             }
-            if (bankKey != null) bankKey.gameObject.SetActive(false);
-            if (hisKey != null) hisKey.gameObject.SetActive(false);
             if (emptySlot != null) emptySlot.gameObject.SetActive(true);
             // he carries it, both hands, to the table in the viewing booth, and sets it down
             if (harrow != null)
@@ -655,7 +678,7 @@ namespace ProjectInk
             if (clerk != null) clerk.SetFacing(1);                      // she won't meet his eyes
             if (guard != null) { guard.PuppetPose(new Vector3(3.2f, 0f, 1.3f)); guard.SetFacing(1); guard.PuppetPlay("sentry", 0f); }
             Sound.Play(Sfx.Heartbeat, 0.35f);
-            yield return PlayerWalk(TellerX + 0.4f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1);
+            yield return PlayerWalk(TellerX + 0.4f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, LobbyDolly(-1), true);
             // past the counter: she's on the phone again, low, her back to him
             hero.CineLock();
             if (clerk != null) { clerk.SetFacing(1); AttachPhone(clerk); }
@@ -668,7 +691,7 @@ namespace ProjectInk
             Say("YOU", "Then he knows I have it.", 2.0f);
             yield return Hold(2.2f, () => EndShot(HeadC() + new Vector3(-0.4f, 0.0f, -0.85f), HeadC(), 27f));
             if (phoneProp != null) phoneProp.gameObject.SetActive(false);
-            yield return PlayerWalk(-1.2f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1);
+            yield return PlayerWalk(-1.2f, 1.0f, 2.4f, Application.isMobilePlatform ? "HOLD THE LEFT SIDE TO WALK OUT" : "HOLD  A  OR  LEFT ARROW  TO WALK OUT", -1, LobbyDolly(-1), true);
 
             // ------------------------------------------------------------ B21 outside: the white morning; across the road, a door opens
             hero.CinePuppet();
@@ -811,18 +834,8 @@ namespace ProjectInk
             pouch = Part(depositBox, "Pouch", new Vector3(0.1f, -0.08f, 0.1f), new Vector3(0.09f, 0.05f, 0.11f), new Color(0.04f, 0.04f, 0.045f));
             Part(depositBox, "Deed", new Vector3(0.02f, -0.108f, -0.13f), new Vector3(0.34f, 0.004f, 0.24f), new Color(0.7f, 0.69f, 0.65f));
             Part(depositBox, "Envelope", new Vector3(0f, -0.105f, -0.12f), new Vector3(0.3f, 0.01f, 0.18f), new Color(0.82f, 0.81f, 0.78f));
-            // the two keys in box 417's door (the bank's guard key, his key), shown when they go in
-            Transform Key(string n, Vector3 at)
-            {
-                var k = new GameObject(n).transform;
-                k.position = at;
-                Part(k, "Bow", new Vector3(0f, 0.035f, -0.03f), new Vector3(0.05f, 0.05f, 0.008f), new Color(0.82f, 0.81f, 0.76f));
-                Part(k, "Shank", new Vector3(0f, 0f, -0.012f), new Vector3(0.012f, 0.05f, 0.03f), new Color(0.82f, 0.81f, 0.76f));
-                k.gameObject.SetActive(false);
-                return k;
-            }
-            bankKey = Key("BankKey", Box417 + new Vector3(-0.1f, -0.02f, -0.02f));
-            hisKey = Key("HisKey", Box417 + new Vector3(0.1f, -0.02f, -0.02f));
+            // box 417's front: its plate, its two locks, and the keys that go in them
+            boxKeys = BankKeys.On(Box417, new Color(0.02f, 0.02f, 0.02f), new Color(0.34f, 0.34f, 0.35f));
             emptySlot = Part(new GameObject("EmptySlot").transform, "Hole", Box417 + new Vector3(0f, 0f, -0.035f), new Vector3(0.47f, 0.29f, 0.01f), new Color(0.02f, 0.02f, 0.025f));
             emptySlot.parent.gameObject.SetActive(true);
             emptySlot.gameObject.SetActive(false);
@@ -899,7 +912,20 @@ namespace ProjectInk
 
         /// <summary>Hand him over: hold to walk towards `toX` (or away, dir -1), at a walking pace,
         /// the camera following; back to the story when he gets there.</summary>
-        IEnumerator PlayerWalk(float toX, float minX, float pace, string prompt, int dir = 1, System.Action frame = null)
+        /// <summary>The lobby's walks: a camera on rails beside him, the hall going by behind (the fight's camera had him a hand high at
+        /// the picture's bottom edge). It keeps to him, and looks further on the faster he goes.</summary>
+        System.Action LobbyDolly(int dir)
+        {
+            float lead = 0f, leadVel = 0f;
+            return () =>
+            {
+                lead = Mathf.SmoothDamp(lead, Mathf.Clamp(Mathf.Abs(hero.Velocity.x) * 0.28f, 0f, 1.3f), ref leadVel, 0.5f, Mathf.Infinity, StoryDt);
+                float x = hero.transform.position.x + dir * lead;
+                EndShot(new Vector3(x - dir * 0.5f, 1.6f, -4.8f), new Vector3(x + dir * 0.25f, 1.02f, 0.4f), 38f);
+            };
+        }
+
+        IEnumerator PlayerWalk(float toX, float minX, float pace, string prompt, int dir = 1, System.Action frame = null, bool run = false)
         {
             float lo = dir > 0 ? Mathf.Min(minX, hero.transform.position.x - 0.5f) : toX - 0.4f;
             float hi = dir > 0 ? toX + 0.4f : hero.transform.position.x + 0.5f;
@@ -908,7 +934,10 @@ namespace ProjectInk
             barsPx = 0f;
             hero.runSpeed = pace;
             hero.ScriptedPace = pace;                  // a hold moves at the scene's pace (walking, or running if it's that fast)
-            hero.ScriptedRunOK = kLevel >= 0;          // Kessel Hill: the walk on to the next level (up to 40 m) runs like any floor
+            // Kessel Hill (the walk on to the next level, up to 40 m) and the bank (`run`): tap, then hold runs, like any floor
+            hero.ScriptedRunOK = run || kLevel >= 0;
+            hero.ScriptedMark = run ? toX : float.NaN;
+            walkRun = run;
             hero.SetFacing(dir);
             hero.CineRelease();
             walkTitle = prompt;
@@ -926,6 +955,8 @@ namespace ProjectInk
             walkTitle = null;
             hero.ScriptedPace = 0f;
             hero.ScriptedRunOK = false;
+            hero.ScriptedMark = float.NaN;
+            walkRun = false;
             hero.runSpeed = runSpeed;
             hero.CineLock();
             barsPx = 92f;
@@ -1039,6 +1070,7 @@ namespace ProjectInk
             {
                 prompt.normal.textColor = new Color(1f, 1f, 1f, 0.9f * walkAlpha);
                 GUI.Label(new Rect(0, h * 0.72f, w, 40), Spaced(walkTitle), prompt);
+                if (walkRun) GUI.Label(new Rect(0, h * 0.72f + 34f, w, 40), Spaced("TAP, THEN HOLD, TO RUN"), prompt);
             }
             if (tapTitle != null)
             {
