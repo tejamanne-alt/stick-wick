@@ -534,6 +534,7 @@ namespace ProjectInk
             if (id > SimId + 8 || id < SimId - 8) { liveId = id; LivePath.Clear(); LivePath.Add(pos); LiveEndAt = -1f; }
             if (TimeController.Paused) { consumed.Add(id); return; }
             AnyPressThisFrame = true;
+            if (Capture && StoryIntro.LookOn) { RealPressAt = UnityEngine.Time.unscaledTime; consumed.Add(id); return; }      // (a touch to go on: its lift mustn't be a blow)
             if (InStickZone(pos) && stickId == int.MinValue)
             {
                 stickId = id;
@@ -649,6 +650,8 @@ namespace ProjectInk
             {
                 // the running finger: a quick slide, still held, is a running attack
                 if (holding.ContainsKey(id) && !consumed.Contains(id)) { RunSlide(id, pos); return; }
+                // (a lesson's next step, made with the thumb still down from the last: the press that caught his arm, then the flick)
+                if (Capture && StoryIntro.LessonOn && consumed.Contains(id) && touchStart.ContainsKey(id)) { RunSlide(id, pos); return; }
                 // a still press held a moment becomes a run towards that half of the screen
                 if (holding.ContainsKey(id) || consumed.Contains(id)) return;
                 if (!touchStart.TryGetValue(id, out var s0) || !touchTime.TryGetValue(id, out var t0)) return;
@@ -658,7 +661,7 @@ namespace ProjectInk
                 if (Grammar == WeaponGrammar.Fists && !HeroHolding && UnityEngine.Time.unscaledTime - t0 > 0.12f && dd0.magnitude < Screen.height * swipeFraction)
                 {
                     var swinger = EnemyAt(s0);
-                    if (swinger != null && (swinger.Telegraphing || swinger.Engaged)) { HeldEnemy = swinger; consumed.Add(id); Push(Command.HoldOn); return; }
+                    if (swinger != null && (swinger.Telegraphing || swinger.Engaged)) { HeldEnemy = swinger; LastTap = s0; LastTapAt = UnityEngine.Time.unscaledTime; consumed.Add(id); Push(Command.HoldOn); return; }
                 }
                 // (armed, every swipe is a strike, so the crouch is a swipe down whose finger then comes to rest
                 // for a moment: a swipe down that lifts stays the overhead)
@@ -712,6 +715,7 @@ namespace ProjectInk
             if (d.magnitude < Screen.height * RunSlideFraction) return;
             float ang = Mathf.Atan2(d.y, Mathf.Abs(d.x)) * Mathf.Rad2Deg;
             AcrossDir = d.x < 0f ? -1 : 1;
+            if (Capture && StoryIntro.LessonOn) { CutVector = d.normalized; LastSwipeHigh = tr[0].p.y >= Screen.height * kickLine; }      // (a lesson may read it as the swipe it is: StoryLessons.Unslid)
             Push(ang > RunSlideCone ? Command.RunUp : ang < -RunSlideCone ? Command.RunDown : Command.RunAcross);
             tr.Clear();
             runSlideReadyAt = now + RunSlideRearm;

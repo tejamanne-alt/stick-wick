@@ -954,7 +954,7 @@ namespace ProjectInk
                 cap.alignment = TextAnchor.MiddleLeft;
             }
             // the Driver's health and his phase, along the top
-            if (driver != null && driverStage >= 1 && driverStage < 5 && driver.Alive)
+            if (!LessonCard && driver != null && driverStage >= 1 && driverStage < 5 && driver.Alive)
             {
                 float bw = Mathf.Min(520f, w - 80f), x = (w - bw) * 0.5f, y = 96f;           // below the pause and ? buttons (top centre)
                 Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));

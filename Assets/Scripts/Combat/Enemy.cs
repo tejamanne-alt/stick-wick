@@ -210,7 +210,7 @@ namespace ProjectInk
         void Update()
         {
             float dt = Time.deltaTime;
-            stateTime += dt;
+            if (state != State.Windup || !StoryIntro.LessonHold) stateTime += dt;      // (stopped for a lesson: his wind-up waits with it, or the line or the arm it asks for would run out)
             WatchShield();
             if (hero == null) return;
             KeelOver();

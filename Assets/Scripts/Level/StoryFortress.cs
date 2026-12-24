@@ -343,7 +343,7 @@ namespace ProjectInk
 
         void UpdateFortress()
         {
-            if (fZone >= 0 && fZone <= 3 && !fClear && fortMen.Count > 0 && Time.unscaledTime > nextBark)
+            if (fZone >= 0 && fZone <= 3 && !fClear && !LessonHold && fortMen.Count > 0 && Time.unscaledTime > nextBark)
             {
                 nextBark = Time.unscaledTime + Random.Range(7f, 12f);
                 Say("THUG", BookBarks[Random.Range(0, BookBarks.Length)], 2.0f);
@@ -789,7 +789,7 @@ namespace ProjectInk
                     cap.fontSize = 20;
                 }
             }
-            if (warden != null && wardenStage >= 1 && wardenStage < 5 && warden.Alive)
+            if (!LessonCard && warden != null && wardenStage >= 1 && wardenStage < 5 && warden.Alive)
             {
                 float bw = Mathf.Min(520f, w - 80f), x = (w - bw) * 0.5f, y = 96f;           // below the pause and ? buttons (top centre)
                 Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));

@@ -59,12 +59,17 @@ namespace ProjectInk
         /// <summary>The world is stopped for one: the story's own clocks (StoryDt, the words) wait too.</summary>
         public static bool LessonHold => FallLesson.On != null || (Instance != null && Instance.liveFrozen);
         /// <summary>Was this one taught (or learned by himself)? What reminds him of it may show from then on.</summary>
-        public static bool Taught(string id) => PlayerPrefs.GetInt("live_" + id, 0) == 1;
+        public static bool Taught(string id) => FightMode.Active || PlayerPrefs.GetInt("live_" + id, 0) == 1;      // (fight mode has no lessons: its reminders show as they always did)
+        /// <summary>A lesson, or the stamp just after it, has the top of the screen: banners and boss bars wait.</summary>
+        public static bool LessonCard => LessonOn || (Instance != null && Instance.liveDoneTitle != null && Time.unscaledTime - Instance.liveDoneAt < 1.3f);
+        /// <summary>A lesson with nothing to make is up: any touch goes on, and is nothing else.</summary>
+        public static bool LookOn => Instance != null && Instance.liveFrozen && Instance.live != null && Instance.live.steps[Instance.liveStep].look;
 
         Live[] lives;
         Live live;
         Enemy liveMan;
-        int liveDir = 1, liveStep, liveTaps;
+        int liveDir = 1, liveStep, liveTaps, liveDowns;
+        bool liveCrouched;
         bool liveFrozen, liveVerify, liveHit, liveHooked, liveLetGo;
         float livePlay, liveLastAt = -99f, liveStepAt, liveFrozenAt, liveWrongAt = -9f, liveDoneAt = -9f, liveBuffer = 0.25f, liveSince;
         string liveDoneTitle;
@@ -486,6 +491,8 @@ namespace ProjectInk
             liveFrozen = true;
             liveFrozenAt = Time.unscaledTime;
             GestureInput.Instance.Flush();
+            liveDowns = 0;
+            liveCrouched = GestureInput.Instance.CrouchHeld;
             GestureInput.Captured = Command.None;
             GestureInput.Capture = true;
             TimeController.Instance.CineScale = 0.005f;
@@ -506,8 +513,14 @@ namespace ProjectInk
 
         void LiveEnd()
         {
+            // he let go between two steps and it was held back: he comes out of the stance now (not left wound up with no finger down)
+            bool loose = live != null && live.keep && liveLetGo && !liveVerify && !GestureInput.IaiHolding;
             LiveThaw();
-            if (GestureInput.Instance != null) GestureInput.Instance.bufferSeconds = liveBuffer;
+            if (GestureInput.Instance != null)
+            {
+                GestureInput.Instance.bufferSeconds = liveBuffer;
+                if (loose) GestureInput.Instance.Inject(Command.IaiCancel);
+            }
             live = null;
             liveMan = null;
             liveVerify = false;
@@ -585,11 +598,19 @@ namespace ProjectInk
             var c = GestureInput.Captured;
             if (st.g == Gest.SlideDown && c == Command.None && GestureInput.Instance.CrouchHeld) c = Command.RunDown;     // (lifted and swiped again, slowly)
             if (st.look && t > 0.5f && GestureInput.RealPressAt > liveFrozenAt + 0.4f) { LiveThaw(); LiveNext(); return; }
+            if (st.twice)                                                         // (an unhurried swipe down is the crouch: it counts as one)
+            {
+                bool held = GestureInput.Instance.CrouchHeld;
+                if (held && !liveCrouched && c == Command.None) c = Command.ThrowWeapon;
+                liveCrouched = held;
+            }
             if (c == Command.None) return;
             GestureInput.Captured = Command.None;
             if (t < (live.urgent ? 0.2f : 0.3f)) return;                          // (a tap already on its way as it stopped)
             if (st.look) { LiveThaw(); LiveNext(); return; }
+            c = Unslid(st, c);
             if (liveLetGo && st.g == Gest.DrawOut) c = Command.IaiDraw;
+            if (st.twice && c == Command.ThrowWeapon && ++liveDowns >= 2) c = Command.DropDown;      // (two of them, however far apart)
             var go = LiveTake(st, c);
             if (go == Command.None)
             {
@@ -611,6 +632,18 @@ namespace ProjectInk
             if (!st.mark) GestureInput.Instance.Inject(go);
             Sound.Play(Sfx.SlowmoOut, 0.5f);
             LiveNext();
+        }
+
+        /// <summary>The finger he walks with, slid: in a lesson that isn't about the running thumb, it's the swipe it looks like.</summary>
+        Command Unslid(LiveStep st, Command c)
+        {
+            if (TrainingLayout.IsSlide(st.g) || (c != Command.RunUp && c != Command.RunAcross && c != Command.RunDown)) return c;
+            if (st.g == Gest.Roll && c == Command.RunDown) return liveDir > 0 ? Command.RollRight : Command.RollLeft;
+            if (GestureInput.Grammar == GestureInput.WeaponGrammar.Katana)
+                return c == Command.RunDown && Vector2.Angle(GestureInput.CutVector, Vector2.down) <= 35f ? Command.ThrowWeapon : Command.Cut;
+            if (c == Command.RunUp) return Command.JumpKick;
+            if (c == Command.RunDown) return Command.ThrowWeapon;
+            return GestureInput.AcrossDir > 0 ? Command.DodgeRight : Command.DodgeLeft;
         }
 
         /// <summary>His gesture, if it's the one asked for, as the command that does it (aimed at the man it's about); else none.</summary>
@@ -648,8 +681,8 @@ namespace ProjectInk
                 case Gest.TapHigh:
                     if (st.taps > 0) return tap && !(atHalf ? tapLow : kick) ? Strike() : Command.None;
                     return (strike && his) || (tap && half && !tapLow) || (tap && onHim) || (c == Command.HoldOn && liveMan != null) ? Strike() : Command.None;     // (a slow press on a man winding up)
-                case Gest.TapLow: return (kick && his) || (tap && half && tapLow) ? Kick() : Command.None;
-                case Gest.TapMan: return (strike || kick) && onHim ? Strike() : Command.None;
+                case Gest.TapLow: return (kick && his) || (tap && half && tapLow) || (c == Command.HoldOn && tapLow && liveMan != null && GestureInput.HeldEnemy == liveMan) ? Kick() : Command.None;
+                case Gest.TapMan: return ((strike || kick) && onHim) || (c == Command.HoldOn && liveMan != null && GestureInput.HeldEnemy == liveMan) ? Strike() : Command.None;      // (a slow press on him is still a tap on him)
                 case Gest.SwipeAt: return c == (s > 0 ? Command.DodgeRight : Command.DodgeLeft) || c == Command.DodgeForward ? (s > 0 ? Command.DodgeRight : Command.DodgeLeft) : Command.None;
                 case Gest.SwipeAway:
                     if (live.id == "charge") return c == Command.DodgeLeft || c == Command.DodgeRight ? c : Command.None;          // (either way out of his road)
@@ -708,6 +741,9 @@ namespace ProjectInk
                 case Gest.Hold: return "or tap " + at + ", then hold it";
                 case Gest.CrouchHold: return "or hold  C";
                 case Gest.Creep: return "or hold  C  and  " + at;
+                case Gest.HoldMan: return "press the mouse on him and hold it still";
+                case Gest.HoldSelf: return "or hold  SPACE";
+                case Gest.DrawOut: return "or let go of  SPACE";
                 default: return "drag with the mouse";
             }
         }
@@ -753,7 +789,12 @@ namespace ProjectInk
             if (live.steps.Length > 1)
                 for (int i = 0; i < live.steps.Length; i++)
                     Fill(new Rect(w * 0.5f - live.steps.Length * 8f + i * 16f + 3f, box.yMax + 5f, 10f, 4f), i <= liveStep ? new Color(0.9f, 0.1f, 0.1f, a) : new Color(1f, 1f, 1f, 0.35f * a));
-            if (!on) return;
+            if (!on)
+            {
+                // (waiting, wound up, for the moment of the next step: there's a way out here too)
+                if (live.keep && !liveVerify && liveStepAt > 1f && TrainButton(TrainingLayout.LiveSkip(v), "SKIP  ›")) { LiveKnow(live); LiveEnd(); }
+                return;
+            }
 
             float shake = now - liveWrongAt < 0.35f ? Mathf.Sin(now * 70f) * 10f * (1f - (now - liveWrongAt) / 0.35f) : 0f;
             var shift = new Vector2(shake, 0f);

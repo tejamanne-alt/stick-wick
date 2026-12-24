@@ -608,7 +608,7 @@ namespace ProjectInk
         void ForemanGUI(float w, float h)
         {
             if (FightMode.Active) { ForemanArenaGUI(w, h); return; }      // fight mode's Foreman (ArenaBossForeman)
-            if (!bossLive || foreman == null || !foreman.Alive || phase != Phase.Hall) return;
+            if (LessonCard || !bossLive || foreman == null || !foreman.Alive || phase != Phase.Hall) return;      // (a lesson's name is there)
             float bw = Mathf.Min(560f, w * 0.48f), x = (w - bw) * 0.5f, y = 96f, bh = 14f;
             float hp = Mathf.Clamp01(foreman.Health / Mathf.Max(1f, foreman.maxHealth));
             cap.alignment = TextAnchor.LowerLeft;

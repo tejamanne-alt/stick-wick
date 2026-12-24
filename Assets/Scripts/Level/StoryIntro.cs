@@ -1073,7 +1073,7 @@ namespace ProjectInk
             ControlsGUI(w, h);
             LiveGUI(w, h);
             // the words last: nothing in the story is drawn over them
-            if (phase != Phase.End && (cardAt < 0f)) DrawSubtitle(w, h, bh);
+            if (phase != Phase.End && cardAt < 0f && !liveFrozen) DrawSubtitle(w, h, bh);      // (a lesson has the screen: the line waits, its time held, and goes on after)
             if (phase == Phase.End) EndCard(w, h);
             RecapGUI(w, h);
             SkipGUI(w, h);                                  // over everything (the opening's bars, the fades)

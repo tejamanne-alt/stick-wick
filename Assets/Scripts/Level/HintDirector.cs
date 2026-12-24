@@ -182,13 +182,13 @@ namespace ProjectInk
 
             // at most two at a time, the most urgent first
             // in the story each is taught as it first comes up (StoryLessons): these only remind him of what he's been shown
-            if (StoryIntro.Instance != null && !FightMode.Active)
+            if (StoryIntro.Instance != null && !FightMode.Active && !AlwaysShow)      // (HINTS ALWAYS: every mark, taught or not)
                 all.RemoveAll(x => LessonFor(x.id) is string l && !StoryIntro.Taught(l));
             all.Sort((a, b) => Priority(a.id).CompareTo(Priority(b.id)));
             for (int i = 0; i < all.Count && i < 2; i++) Shown.Add(all[i]);
         }
 
-        static string LessonFor(string id) => id switch { "ledge" => "climb", "crate" => "crate", "dive" => "drop", "dodge" => "slip", "throw" => "pipethrow", "lock" => "lock", _ => null };
+        string LessonFor(string id) => id switch { "ledge" => "climb", "crate" => "crate", "dive" => "drop", "dodge" => "slip", "throw" => hero.Style == FightStyle.Pipe ? "pipethrow" : null, "lock" => "lock", _ => null };      // (no lesson throws the katana or the knife: the mark is all there is)
 
         static int Priority(string id) => id switch { "dodge" => 0, "dive" => 1, "throw" => 2, "crate" => 3, "ledge" => 4, "grab" => 5, _ => 6 };
     }

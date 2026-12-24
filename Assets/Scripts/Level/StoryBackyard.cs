@@ -739,7 +739,7 @@ namespace ProjectInk
                     GUI.DrawTexture(new Rect((w - iw) * 0.5f + jx, (h - ih) * 0.5f + jy, iw, ih), takenStills[idx]);
                 }
             }
-            if (handler != null && handlerStage >= 1 && handlerStage < 5 && handler.Alive)
+            if (!LessonCard && handler != null && handlerStage >= 1 && handlerStage < 5 && handler.Alive)
             {
                 float bw = Mathf.Min(520f, w - 80f), x = (w - bw) * 0.5f, y = 96f;           // below the pause and ? buttons (top centre)
                 Fill(new Rect(x - 2, y - 2, bw + 4, 14), new Color(0f, 0f, 0f, 0.6f));

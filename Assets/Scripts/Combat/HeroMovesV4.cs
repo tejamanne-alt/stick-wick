@@ -193,7 +193,7 @@ namespace ProjectInk
                 holdTime = 0f;
                 stepGoal = float.NaN;
                 float c = gi.CrouchAxis;
-                velocity.x = Mathf.MoveTowards(velocity.x, c * SneakSpeed, 6f * dt);
+                velocity.x = Mathf.MoveTowards(velocity.x, c * SneakSpeed, (Mathf.Abs(velocity.x) > SneakSpeed + 0.01f ? 36f : 6f) * dt);      // (down from a run: he stops, no skid)
                 if (Mathf.Abs(c) > 0.05f) SetFacing(c > 0 ? 1 : -1);
                 bool moving = Mathf.Abs(velocity.x) > 0.06f;
                 string clip = moving ? "sneak" : "crouch_idle";
@@ -216,7 +216,7 @@ namespace ProjectInk
             if (crouching && Grounded && Time.time - crouchHeldAt < CrouchLinger && Mathf.Abs(Axis) < 0.01f && float.IsNaN(stepGoal))
             {
                 running = false;
-                velocity.x = Mathf.MoveTowards(velocity.x, 0f, 6f * dt);
+                velocity.x = Mathf.MoveTowards(velocity.x, 0f, (Mathf.Abs(velocity.x) > SneakSpeed + 0.01f ? 36f : 6f) * dt);
                 string still = KatanaMode && body.Has((RodMode ? "rod_" : "katana_") + "crouch") ? (RodMode ? "rod_" : "katana_") + "crouch" : "crouch_idle";
                 if (body.CurrentName != still) body.Play(still, 0.15f, true, 1f);
                 return;

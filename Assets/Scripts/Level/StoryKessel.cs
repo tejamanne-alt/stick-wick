@@ -228,7 +228,7 @@ namespace ProjectInk
                 hero.CinePose(safe ? kSafe : new Vector3(kx0 + 1.4f, FloorAt(kx0 + 1.4f, floorY), 0f));
                 hero.CineRelease();
             }
-            if (kMen.Count > 0 && Time.unscaledTime > kBarkAt)
+            if (kMen.Count > 0 && !LessonHold && Time.unscaledTime > kBarkAt)
             {
                 kBarkAt = Time.unscaledTime + Random.Range(7f, 12f);
                 Say("THUG", KesselBarks[Random.Range(0, KesselBarks.Length)], 2.0f);

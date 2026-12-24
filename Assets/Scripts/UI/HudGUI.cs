@@ -698,7 +698,7 @@ namespace ProjectInk
             if (!StoryTraining) StyleRank(w);       // (the rank means nothing while sparring, and sat on the training's buttons)
 
             if (StoryIntro.LessonOn) return;         // (a lesson has the screen: the banners and callouts wait)
-            bool banner = Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner);
+            bool banner = !StoryIntro.LessonCard && Time.unscaledTime < director.BannerUntil && !string.IsNullOrEmpty(director.Banner);
             bool callout = Time.unscaledTime < director.StyleUntil && !string.IsNullOrEmpty(director.StyleText);
             if (StoryTraining)
             {

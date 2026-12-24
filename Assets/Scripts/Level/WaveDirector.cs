@@ -123,11 +123,12 @@ namespace ProjectInk
         void Update()
         {
             float dt = Time.deltaTime;
+            if (StoryIntro.LessonCard) BannerUntil += Time.unscaledDeltaTime;      // (a lesson has the screen: the banner waits, its time kept)
             phaseTime += dt;
             if (CurrentPhase == Phase.Fighting || CurrentPhase == Phase.BetweenWaves) ElapsedTime += dt;
 
             // style decays (in real time, so slow-mo does not freeze it)
-            StylePoints = Mathf.Max(0f, StylePoints - 22f * Time.unscaledDeltaTime * (1f + RankIndex * 0.25f));
+            if (!StoryIntro.LessonHold) StylePoints = Mathf.Max(0f, StylePoints - 22f * Time.unscaledDeltaTime * (1f + RankIndex * 0.25f));
             UpdateRank();
 
             var input = GestureInput.Instance;
