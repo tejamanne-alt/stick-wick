@@ -28,6 +28,9 @@ import sys
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ribbon as RB  # noqa: E402
+
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 ART = os.environ.get("ROAD_ART", os.path.join(ROOT, "Assets", "Art", "Road"))
 HERO = os.path.join(ROOT, "Assets", "Art", "StickmanV4")
@@ -675,19 +678,10 @@ class Scene:
             self.parent_to_bone(e, "head")
             self.eyes.append(e)
         # the ribbon round his left wrist (Ribbon.WristBand: 16 cm down the forearm, r 5.8 cm), red
-        red = unlit("Ribbon", color=(0.62, 0.03, 0.04))
         fb = self.arm.pose.bones["forearm.L"]
         Mw = self.arm.matrix_world @ fb.matrix
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.058, minor_radius=0.009, major_segments=24, minor_segments=6)
-        rb = bpy.context.active_object
-        rb.matrix_world = Mw @ Matrix.Translation((0, 0.16, 0)) @ Matrix.Rotation(math.pi / 2, 4, "X")
-        rb.scale = (1, 1, 1.25)
-        rb.data.materials.append(red)
-        bpy.ops.mesh.primitive_cube_add(size=1.0)
-        bow = bpy.context.active_object
-        bow.matrix_world = Mw @ Matrix.Translation((0.064, 0.16, 0)) @ Matrix.Diagonal((0.012, 0.03, 0.06, 1))
-        bow.data.materials.append(red)
-        for o in (rb, bow):
+        along = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0))).to_4x4()                 # its z down the bone (y)
+        for o in RB.wound(Mw @ Matrix.Translation((0, 0.16, 0)) @ along, 0.058):
             self.parent_to_bone(o, "forearm.L")
         self.hero_on = True
 
@@ -948,6 +942,7 @@ class Scene:
         sc = bpy.context.scene
         tmp = os.path.join(TMP, "_frame.png")
         sc.render.filepath = tmp
+        RB.shade()
         bpy.ops.render.render(write_still=True)
         letterbox(tmp, path, subtitle, flash, prompt)
 

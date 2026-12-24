@@ -29,30 +29,16 @@ import render_flashbacks as F  # noqa: E402
 import render_memories as RM  # noqa: E402
 import render_maya as MY  # noqa: E402
 import build_stickman as B  # noqa: E402
+import ribbon as RB  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 OUT = os.environ.get("STILLS_OUT") or os.path.join(F.ROOT, "Assets", "Resources", "Story", "Recap")
 rnd = random.Random(417)
-RED = (0.62, 0.03, 0.04)
 WALKIE_SCALE = 1.2                          # Maya's walkie (Walkie.fbx), a size up so it reads at 960x540
 
 
 # ------------------------------------------------------------------ materials and parts
-
-def flat_rgb(c, name="FlatRGB"):
-    """Unlit flat colour (the one colour in these stills is the ribbon's red)."""
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    nt = m.node_tree
-    for n in list(nt.nodes):
-        nt.nodes.remove(n)
-    e = nt.nodes.new("ShaderNodeEmission")
-    e.inputs["Color"].default_value = (*(max(0.0, v) ** 2.2 for v in c), 1)
-    o = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(e.outputs[0], o.inputs[0])
-    return m
-
 
 def sph(c, r, g, scale=(1, 1, 1), mat=None):
     return RM.sph(c, r, g, scale=scale, mat=mat)
@@ -83,30 +69,12 @@ def dress(arm, bone, parts):
     return parts
 
 
-def wrist_ribbon(arm):
-    """Her ribbon round his left wrist (chapter 4 on): a red band and a little bow."""
-    red = flat_rgb(RED, "Ribbon")
-    dress(arm, "forearm.L", [torus((0, 0.11, 0.56), 0.064, 0.012, 0, mat=red),
-                             sph((0.06, 0.11, 0.56), 0.026, 0, scale=(0.6, 1.2, 1.0), mat=red)])
-
-
-def bow(arm, bone, at, size=0.07):
-    """A red bow (Maya's ribbon) on a bone, at a rest-space point."""
-    red = flat_rgb(RED, "Ribbon")
-    at = Vector(at)
-    parts = [sph(at, size * 0.35, 0, mat=red)]
-    for s in (1, -1):
-        parts.append(sph(at + Vector((0, s * size * 0.75, 0.0)), size * 0.55, 0, scale=(0.5, 1.2, 0.8), mat=red))
-        parts.append(rod(at, at + Vector((0, s * size * 0.5, -size * 1.2)), size * 0.18, 0, mat=red, verts=8))
-    return dress(arm, bone, parts)
-
-
 # ------------------------------------------------------------------ the people, in their looks
 
 def hero(pose, at, facing=1, ribbon=False, name="Him"):
     arm = F.figure(pose, at=at, facing=facing, hero=True, name=name)
     if ribbon:
-        wrist_ribbon(arm)
+        RB.wristband(arm)                          # chapter 4 on
     return arm
 
 
@@ -188,19 +156,14 @@ def harrow(pose, at, facing=1, name="Harrow"):
     return arm
 
 
-def maya(pose, at, facing=1, size=0.6, smile="smile", name="Maya", ribbon=True, bow=True):
-    """Maya as the memories draw her (render_maya.maya), her ribbon red; bow=False leaves the bow off her
-    hair (chapter 6 before he ties it back: the ribbon is on his wrist then, the one red in the picture)."""
+def maya(pose, at, facing=1, size=0.6, smile="smile", name="Maya", bow=True):
+    """Maya as the memories draw her (render_maya.maya); bow=False leaves the ribbon out of her hair (chapter 6 before he ties
+    it back: it's on his wrist then)."""
     arm = MY.maya(pose, at, facing=facing, size=size, smile=smile, name=name)
-    if not bow:                                    # her satin bow is the only flat 0.97 on her (the bobbles are 0.95)
+    if not bow:
         for o in list(arm.children):
-            if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("Flat0.97"):
+            if o.type == "MESH" and o.data.name.startswith("RibbonSheet"):
                 bpy.data.objects.remove(o)
-    elif ribbon:                                     # her satin bow (render_maya.ribbon_bow, flat 0.97) in the game's red
-        red = flat_rgb(RED, "Ribbon")
-        for o in arm.children:
-            if o.type == "MESH" and o.data.materials and o.data.materials[0].name.startswith("Flat0.97"):
-                o.data.materials[0] = red
     return arm
 
 
@@ -233,7 +196,7 @@ def portrait(build, frame=1.0, yaw=-62):
 def cast_maya():
     """Maya, her toy walkie up in her right hand, its screen to us."""
     portrait(lambda: maya(B.pose(B.STRAIGHT, upperarm_L=20, forearm_L=50, upperarm_R=20, forearm_R=96, head=184),
-                          (0, 0, 0), size=0.6, smile="laugh"), frame=0.72)
+                          (0, 0, 0), size=0.6, smile="laugh"), frame=0.72, yaw=-30)             # turned enough to show the ribbon behind
     her = bpy.data.objects["Maya"]
     cam = bpy.context.scene.camera.matrix_world.translation
     at = MY.hand_ball(her, "R")
@@ -469,20 +432,12 @@ COLOUR = {"roof", "edge", "walkout", "grave"}           # stills with the ribbon
 
 # ------------------------------------------------------------------ the look
 
-def finish(path, red=False, soft=False):
-    """Black and white (the red kept where there is one), a soft vignette, a little grain."""
+def finish(path, soft=False):
+    """Black and white (RB.keep_red round it where there's red), a soft vignette, a little grain."""
     from PIL import Image, ImageChops, ImageFilter
     im = Image.open(path).convert("RGB")
     w, h = im.size
-    if red:
-        px = im.load()
-        for y in range(h):
-            for x in range(w):
-                r, g, b = px[x, y]
-                lum = int(0.3 * r + 0.59 * g + 0.11 * b)
-                px[x, y] = (min(255, int(28 + lum * 1.25)), int(lum * 0.3), int(lum * 0.3)) if r > 45 and r > g * 1.25 and r > b * 1.25 else (lum, lum, lum)
-    else:
-        im = im.convert("L").convert("RGB")
+    im = im.convert("L").convert("RGB")
     if soft:
         bright = im.convert("L").point(lambda v: max(0, v - 215) * 4).filter(ImageFilter.GaussianBlur(14))
         im = ImageChops.add(im, Image.merge("RGB", (bright, bright, bright)))
@@ -498,6 +453,7 @@ def render_to(path, w, h):
     sc.render.resolution_x = w // (2 if F.QUICK else 1)
     sc.render.resolution_y = h // (2 if F.QUICK else 1)
     sc.render.filepath = path
+    RB.shade()
     bpy.ops.render.render(write_still=True)
 
 
@@ -531,14 +487,14 @@ if __name__ == "__main__":
             CAST[n]()
             path = os.path.join(OUT, n + ".png")
             render_to(path, 400, 480)
-            finish(path, red=(n == "cast_maya"))
+            (RB.keep_red if n == "cast_maya" else lambda p, f: f(p))(path, finish)
             print("rendered", path)
         elif n in SHOTS:
             F.reset()
             SHOTS[n]()
             path = os.path.join(OUT, n + ".png")
             render_to(path, 960, 540)
-            finish(path, red=n in COLOUR, soft=n in ("walkout", "grave"))
+            (RB.keep_red if n in COLOUR else lambda p, f: f(p))(path, lambda p: finish(p, soft=n in ("walkout", "grave")))
             print("rendered", path)
     rs = [n for n in names if n in ("road", "hill")]
     if rs:

@@ -2,8 +2,8 @@
 
 H6, the family photo gives him back his daughter: six soft memories of Maya, in the same figure
 language as Elena (render_memories.py): a little white figure with a big round head, big dark
-eyes with a sparkle, a blush, a wide smile, a short bob with two pigtails and a ribbon tied in a
-bow on top (the ribbon is her motif from here on).
+eyes with a sparkle, a blush, a wide smile, a short bob with two pigtails and the red ribbon tied
+at the back of it (ribbon.py: the game's own; it's red in every picture).
 
 H10, how Elena died: three broken stills, harsher (cold, crushed blacks, grain): the men in the
 hall, Elena pushing Maya out of the back door, a hand on her shoulder and her face set.
@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_memories as RM  # noqa: E402
 import render_flashbacks as F  # noqa: E402
 import build_stickman as B  # noqa: E402
+import ribbon as RB  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
@@ -30,70 +31,6 @@ rnd = random.Random(41)
 
 MAYA_SECONDS = [2.8, 2.6, 2.6, 2.6, 2.6, 3.4]
 sph, rod, to_bone, rest = RM.sph, RM.rod, RM.to_bone, RM.rest
-
-
-def satin(pts, nrms, width, thick, mat, name="Ribbon"):
-    """A ribbon strip as a real mesh: through points, its face along the normals, a width and a thickness,
-    the edges turned (a slightly thinner rim) and a stitch line along each side."""
-    verts, faces = [], []
-    n = len(pts)
-    for i in range(n):
-        p = Vector(pts[i])
-        d = (Vector(pts[min(i + 1, n - 1)]) - Vector(pts[max(i - 1, 0)])).normalized()
-        nr = Vector(nrms[i]).normalized()
-        side = d.cross(nr).normalized()
-        for sx, sz in ((-0.5, -0.35), (-0.42, 0.5), (0.42, 0.5), (0.5, -0.35), (0.42, -0.5), (-0.42, -0.5)):
-            verts.append(p + side * width * sx + nr * thick * sz)
-    k = 6
-    for i in range(n - 1):
-        for j in range(k):
-            a, b = i * k + j, i * k + (j + 1) % k
-            faces.append((a, b, b + k, a + k))
-    faces.append(tuple(range(k))[::-1])
-    faces.append(tuple(range((n - 1) * k, n * k)))
-    me = bpy.data.meshes.new(name)
-    me.from_pydata([tuple(v) for v in verts], [], faces)
-    for poly in me.polygons:
-        poly.use_smooth = True
-    ob = bpy.data.objects.new(name, me)
-    ob.data.materials.append(mat)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
-
-
-def ribbon_bow(c, size, face, up, mat, tails=True):
-    """A bow: two teardrop loops that twist as they turn, a gathered knot with wrinkles, two tails with
-    V-cut ends. c: the knot; face: where the bow looks; up: its up."""
-    c, face, up = Vector(c), Vector(face).normalized(), Vector(up).normalized()
-    side = up.cross(face).normalized()
-    w, t = size * 0.34, size * 0.05
-    obs = []
-    for s in (1, -1):
-        pts, nrs = [], []
-        for i in range(25):
-            th = i / 24 * 2 * math.pi
-            out = size * (0.5 - 0.5 * math.cos(th))
-            hgt = size * 0.38 * math.sin(th)
-            pts.append(c + side * s * out + up * hgt + face * 0.15 * size * math.sin(th / 2))
-            ang = math.sin(th) * 0.4 * s
-            nrs.append(face * math.cos(ang) + up * math.sin(ang))
-        obs.append(satin(pts, nrs, w, t, mat))
-    knot = sph(c + face * w * 0.2, w * 0.55, 0.97, scale=(1.0, 0.8, 1.15), mat=mat)
-    obs.append(knot)
-    if tails:
-        for s, ang in ((1, -0.35), (-1, 0.42)):
-            d = (-up * math.cos(ang) + side * math.sin(ang)).normalized()
-            pts, nrs = [], []
-            for i in range(11):
-                u = i / 10
-                pts.append(c + d * size * 0.95 * u + side * s * math.sin(u * 4.0) * size * 0.06 + face * 0.02 * size * u)
-                nrs.append(face)
-            obs.append(satin(pts, nrs, w * 0.9, t, mat))
-            end = pts[-1]
-            for v in (1, -1):                                               # the V-cut
-                tip = end + d * w * 0.45 + side * v * w * 0.25
-                obs.append(satin([end + side * v * w * 0.05, tip], [face, face], w * 0.42, t, mat))
-    return obs
 
 
 def maya(pose, at, facing=1, size=0.6, smile="smile", eyes="open", hair="pigtails", name="Maya"):
@@ -152,14 +89,13 @@ def maya(pose, at, facing=1, size=0.6, smile="smile", eyes="open", hair="pigtail
                 t = k / 3
                 face.append(sph(hc + Vector((-0.08, s * (0.27 + 0.04 * t), 0.06 - 0.18 * t)), 0.06 - 0.012 * t, RM.HAIR, mat=hm))
             face.append(sph(hc + Vector((-0.08, s * 0.25, 0.08)), 0.025, 0.95))                                 # bobbles
-    # the ribbon, a satin bow on top (the loops twist, the knot gathers, the tails end in a V)
-    face.extend(ribbon_bow(hc + Vector((-0.06, 0, 0.255)), 0.26, (0, -1, 0.25), (0, 0, 1), F.flat(0.97)))
     to_bone(face, arm, "head")
     B.apply_pose(arm, pose)
     arm.location = at
     arm.scale = (size, size, size)
     arm.rotation_euler = (0, 0, 0 if facing > 0 else math.pi)
     bpy.context.view_layer.update()
+    RB.in_hair(arm, hc)                                                  # her ribbon, tied at the back
     return arm
 
 
@@ -286,7 +222,7 @@ def k4_story():
 
 
 def k5_cake():
-    """5. Her sixth birthday: six candles, she leans in to blow; Elena behind her, the paper hats."""
+    """5. Her sixth birthday: six candles, she leans in to blow; Elena across the table, the paper hats."""
     F.floor(0.4, -3, 3, -5, 5, trim=False)
     F.wall(1.8, -6, 6, 4, g=0.5)
     for k in range(5):
@@ -300,11 +236,12 @@ def k5_cake():
         F.ball((x, y, 1.15), 0.016, F.flat(1.0))
         F.disc((x, y - 0.02, 1.15), 0.09, F.halo(1.0, 0.8))
     lean = B.pose(B.STRAIGHT, spine=165, chest=150, head=140, upperarm_L=40, forearm_L=60, upperarm_R=40, forearm_R=60)
-    maya(lean, (-0.5, 0.25, 0), facing=1, size=0.6, smile="blow")
+    F.box((-0.84, 0.25, 0.2), (0.34, 0.4, 0.4), F.flat(0.2))                                        # up on a chair, to reach (she stood inside the table, behind the cake)
+    maya(lean, (-0.8, 0.25, 0.4), facing=1, size=0.6, smile="blow")
     clap = B.pose(B.STRAIGHT, upperarm_L=80, forearm_L=150, upperarm_R=80, forearm_R=150, head=184)
-    RM.elena(clap, (-0.7, 0.9, 0), facing=1, outfit="dress", hair="bun", smile="laugh")
+    RM.elena(clap, (0.72, 1.0, 0), facing=-1, outfit="dress", hair="bun", smile="laugh")
     RM.bokeh(20, -2.5, 2.5, 1.4, 2.6, 1.6, 0.1)
-    F.camera((0.9, -2.4, 1.05), (-0.1, 0.4, 0.95), 38)
+    F.camera((0.5, -2.9, 1.15), (-0.06, 0.4, 1.0), 44)
 
 
 def k6_ribbon():
@@ -397,6 +334,7 @@ if __name__ == "__main__":
         shot()
         sc = bpy.context.scene
         sc.render.filepath = path
+        RB.shade()
         bpy.ops.render.render(write_still=True)
-        post(path)
+        RB.keep_red(path, post)
         print("rendered", path)

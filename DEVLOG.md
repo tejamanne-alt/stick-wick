@@ -4028,3 +4028,20 @@ go home; the camera stays further back. Epilogue: the swing and the drawer.
 
 Also: on a computer, holding E could never finish a drag prompt (it slipped back faster than it filled).
 Compile check OK. The stand-in has no particles, rain, glows or wet floors, and one screen shape. Not run in Unity here.
+
+## 2026-12-24: Her ribbon: cloth, at the back of her head, tied by his hands
+
+**The ribbon** (Ribbon.cs, Resources/Shaders/Ribbon.shader). It was made of little boxes, and in her hair it was placed by the neck bone:
+inside her head. Now thin satin sheets with their own soft light: two pleated loops, a band drawn tight for a knot, two tails that hang,
+swing, blow in the wind and part like a V upside down (`RibbonFlutter`, a small cloth chain). It sits at the back of her head, nothing over
+the top (the user's choice, from pictures). Everywhere: in the grass, on his wrist, in her hair from the last roof to the end.
+- **He ties it** (StoryRibbon.cs, `TieHerRibbon`): off his wrist, out between his hands, over to the back of her head, the bow pulled tight.
+  The drag moves his hands, at the pace of hands. It used to appear at the end of the prompt.
+- **The drawn pictures** have the same one (tools/blender/ribbon.py, the C# sheet for sheet): five memories, three "taken" flashes, Elena's,
+  the ribbon in the grass, and the recap's six. Red in all of them, the rest black and white. In passing: the birthday girl stood inside
+  the table behind her cake; the "taken" pictures' black hair was lost on a black wall.
+
+**The scene after it.** The hug after the ribbon was seen from outside, through the battlements: from on the roof now, the
+sky behind them. Started from a late checkpoint there was no book for him to pick up: there is.
+
+Compile check OK. Played and looked at outside Unity; the shader itself has only been seen through its copy there. Not run in Unity here.

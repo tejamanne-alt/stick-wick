@@ -1367,11 +1367,12 @@ namespace ProjectInk
 
         RoofGlow roofGlow;
 
-        /// <summary>The storm's pale glow in the rain behind Voss, square to this shot: he's black, and so is the sky over the
+        /// <summary>The storm's pale glow in the rain behind Voss (or `of`), square to this shot: he's black, and so is the sky over the
         /// drop. Gone by itself the frame after the last shot that asks for it.</summary>
-        CineCam.Shot Glow(CineCam.Shot s, float behind, float w, float h)
+        CineCam.Shot Glow(CineCam.Shot s, float behind, float w, float h, Vector3? of = null)
         {
-            if (voss == null) return s;
+            if (voss == null && of == null) return s;
+            var on = of ?? voss.Chest;
             if (roofGlow == null)
             {
                 var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -1382,9 +1383,9 @@ namespace ProjectInk
                 qr.sharedMaterial = new Material(Shader.Find("Sprites/Default")) { mainTexture = Radial(128, false), color = new Color(0.42f, 0.45f, 0.52f, 0.78f), renderQueue = 2950 };
                 roofGlow = q.AddComponent<RoofGlow>();
             }
-            var f = (voss.Chest - s.pos).normalized;
+            var f = (on - s.pos).normalized;
             var t = roofGlow.transform;
-            t.position = voss.Chest + f * behind;
+            t.position = on + f * behind;
             t.rotation = Quaternion.LookRotation(f);
             t.localScale = new Vector3(w, h, 1f);
             roofGlow.Asked();

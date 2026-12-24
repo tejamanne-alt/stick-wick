@@ -117,7 +117,7 @@ namespace ProjectInk
             barsPx = 92f;
             if (maya == null) maya = SpawnMaya(WoAt(146.75f, 0f, 0.3f), 1);
             mayaHere = true;
-            if (maya != null && maya.body != null && maya.body.Bone("head") != null && maya.body.Bone("head").Find("RibbonBow") == null) TieRibbon();
+            TieRibbon();
             hero.SetFacing(1);
             if (maya != null) maya.SetFacing(1);
             heroHeight = Mathf.Max(0.8f, HeroHead().y - hero.transform.position.y);

@@ -648,6 +648,12 @@ namespace ProjectInk
         IEnumerator Reunion()
         {
             Sound.Music("finale", 0.75f, false, 2.5f);
+            // (started from a checkpoint past Voss's demand, there was no book on the stones, and he knelt to pick up nothing)
+            if (bookProp == null)
+            {
+                bookProp = MakeBook();
+                bookProp.position = Roof(FortressPlan.EdgeX - 1.6f, -1.6f) + Vector3.up * 0.04f;
+            }
             hero.CinePose(Roof(FortressPlan.EdgeX - 2.4f));
             hero.SetFacing(-1);
             hero.body.Play(Pick(hero.body, "idle_loose"), 0.3f);           // it's over: standing, not in his guard
@@ -679,30 +685,8 @@ namespace ProjectInk
             Say("YOU", "...Always.", 2.2f);
             Sound.Play(Sfx.MemoryMaya, 0.5f);
             yield return Cut(2.6f, u => Static(HeroHead() + new Vector3(0.5f, 0.1f, -0.9f), HeroHead(), 26f), 0.01f);
-            // the ribbon, off his wrist, back in her hair: the player ties it
-            {
-                var hairAt = mh.position + Vector3.up * 0.09f;
-                StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(CineCam.DollyIn(hairAt, new Vector3(0.3f, -0.4f, 1f), 1f, 0.9f, 0.6f, 26f))));
-                yield return DragTo("TIE HER RIBBON", Vector2.up, null, hairAt);
-            }
-            TieRibbon();
-            Sound.Play(Sfx.Cloth, 0.7f, mh.position);
-            Sound.Play(Sfx.MusicNote, 0.5f);
-            yield return Cut(3.0f, u => CineCam.DollyIn(mh.position + Vector3.up * 0.08f, new Vector3(0.3f, -0.4f, 1f), u, 0.9f, 0.6f, 26f), 0.01f);
-        }
-
-        /// <summary>The red ribbon he wore all the way here: a bow in her hair again.</summary>
-        void TieRibbon()
-        {
-            if (maya == null) return;
-            var hd = HeadBone(maya);
-            if (wristBand != null) { Destroy(wristBand.gameObject); wristBand = null; }
-            var bow = Ribbon.Bow(hd, 0.08f, true);
-            // the bow is built in world metres: undo the head's scale (she is small), then sit it on top, facing out
-            float ls = Mathf.Max(0.01f, hd.lossyScale.x);
-            bow.localScale = Vector3.one / ls;
-            bow.position = hd.position + Vector3.up * 0.13f - hd.right * 0.0f;
-            bow.rotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            // the ribbon, off his wrist, back in her hair: he ties it, the player's drag in his hands (StoryRibbon.cs)
+            yield return TieHerRibbon();
         }
 
         // ================================================================ the dawn
@@ -725,7 +709,10 @@ namespace ProjectInk
             Sound.Ambience(0.25f, 0.25f, 22000f);
             Sound.Play(Sfx.Wind, 0.35f);
             LightningSwap.Dawn = true;                                   // the morning bake (docs/story/walkout.md)
-            yield return Cut(5.0f, u => Static(Roof(FortressPlan.EdgeX + 4f, -8f) + Vector3.up * 2.6f, Roof(FortressPlan.EdgeX - 3f) + Vector3.up * 0.8f, Mathf.Lerp(30f, 46f, u)), 0.01f,
+            // (from on the roof, between its chimneys, low: the two of them and the sky coming up over the wall behind; then down
+            // to them. From out over the drop, the battlements and a gargoyle stood across them)
+            var pair = Roof(FortressPlan.EdgeX - 2.75f);
+            yield return Cut(5.0f, u => Static(pair + new Vector3(Mathf.Lerp(0.1f, 0.7f, CineCam.Ease(u)), Mathf.Lerp(0.5f, 0.9f, CineCam.Ease(u)), -2.95f), pair + Vector3.up * Mathf.Lerp(1.35f, 0.8f, CineCam.Ease(u)), Mathf.Lerp(52f, 42f, CineCam.Ease(u))), 0.01f,
                 u => dawn = u);
             // 6.10 the book lies open in the rain where he dropped it: he picks it up, and puts it inside his coat
             var bp = bookProp != null ? bookProp.position : Roof(FortressPlan.EdgeX - 1.9f, -1.5f);
