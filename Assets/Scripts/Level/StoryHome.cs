@@ -479,6 +479,7 @@ namespace ProjectInk
                 WifePlay("wife_rise", "elena_rise", 0.05f);
                 var heard = HeroHead() + new Vector3(0f, 0.08f, -0.05f);
                 yield return WifeRun(0f, 84f, 3.6f, u => CineCam.DollyZoom(heard, u, 1.3f, 2.7f, 1.0f));
+                yield return Hold(0.02f, () => Cine(CineCam.DollyZoom(heard, 1f, 1.3f, 2.7f, 1.0f)));      // (till the voice upstairs is done)
                 Say("YOU", "...Spotless.", 2.0f);
                 // he lays it back on her
                 yield return WifeRun(84f, 128f, 2.4f, u => CineCam.DollyZoom(heard, 1f, 1.3f, 2.7f, 1.0f));

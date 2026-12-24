@@ -867,8 +867,8 @@ namespace ProjectInk
                     float k = Mathf.InverseLerp(2.4f, 0.4f, men[i].transform.position.z);
                     men[i].SetBaseColor(Color.Lerp(new Color(0.015f, 0.015f, 0.02f), menColor[i], k * k));
                 }
-            if (AtB(2.5f)) Say("YOU", "Wait... who are you?", 1.1f);
-            if (AtB(3.4f)) Say("THUG", "He's awake. Easy... boss wants him breathing.", 1.6f);
+            if (AtB(1.65f)) Say("YOU", "Wait... who are you?", 1.1f);
+            if (AtB(2.65f)) Say("THUG", "He's awake. Easy... boss wants him breathing.", 1.6f);
             if (AtB(4.9f)) Say("THUG", "Put him back in the chair.", 1.4f);
 
             // the camera: hero and door together, then back to the fight view
@@ -1510,8 +1510,11 @@ namespace ProjectInk
             gateBusy = false;
         }
 
+        bool beyondTalking;              // (he says nothing over them: he's listening)
+
         IEnumerator VoicesBeyond()
         {
+            beyondTalking = true;
             Say("VOICE, BEYOND THE SHUTTER", "He's waking up.", 1.6f);
             yield return RealWait(1.9f);
             Say("VOICE, BEYOND THE SHUTTER", "Leave him. Boss wants him breathing.", 2.2f);
@@ -1519,6 +1522,8 @@ namespace ProjectInk
             Say("VOICE, BEYOND THE SHUTTER", "Dead, that box goes straight to the cops.", 2.4f);
             yield return RealWait(2.7f);
             Say("VOICE, BEYOND THE SHUTTER", "Nine o'clock, the bank opens. Then he's yours.", 2.6f);
+            yield return RealWait(2.7f);
+            beyondTalking = false;
         }
 
         IEnumerator GateTies()
@@ -1793,14 +1798,14 @@ namespace ProjectInk
                 if (cam != null) cam.Scripted(c + new Vector3(Mathf.Cos(a) * 1.0f, 3.6f, Mathf.Sin(a) * 1.0f - 0.4f), c, 1f, 52f);
             };
             Sound.Play(Sfx.Breath, 0.8f);
-            for (float t0 = 0f; t0 < 3.0f; t0 += StoryDt) { overhead(); yield return null; }
+            for (float t0 = 0f; t0 < 3.0f || (beyondTalking && t0 < 14f); t0 += StoryDt) { overhead(); yield return null; }
             Say("YOU", "...Where...?", 1.8f);
             Sound.Play(Sfx.Struggle, 0.5f);
-            for (float t0 = 0f; t0 < 2.0f; t0 += StoryDt) { overhead(); yield return null; }
+            yield return Hold(2.0f, overhead);
             // low, close: his wrists behind the chair, the rope biting
             System.Action low = () => { if (cam != null) cam.Scripted(home + new Vector3(-1.1f, 0.55f, -0.9f), home + new Vector3(-0.2f, 0.62f, 0f), 1f, 40f); };
             Say("YOU", "Rope...", 1.4f);
-            for (float t0 = 0f; t0 < 1.6f; t0 += StoryDt) { low(); yield return null; }
+            yield return Hold(1.6f, low);
             // BREAK FREE: every pull rocks the chair, the rope creaks, the camera leans in on the one place
             // it's going to give (where it bites over the chair post, nearest us); a strand goes at 40%, a
             // second at 75%, the rope visibly thinning there with fibres springing out; then it parts

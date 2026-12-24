@@ -857,7 +857,8 @@ namespace ProjectInk
         /// <summary>Holds a shot for `secs` real seconds; a tap ends it early as a false start.</summary>
         IEnumerator Watch(float secs, System.Func<float, CineCam.Shot> shot, float sway, System.Action<float> each = null)
         {
-            for (float t = 0f; t < secs && !rrFalse; )
+            float over = 0f;
+            for (float t = 0f; (t < secs || LineHolds(ref over)) && !rrFalse; )
             {
                 t += StoryDt;
                 float u = Mathf.Clamp01(t / secs);

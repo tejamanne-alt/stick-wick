@@ -589,7 +589,7 @@ namespace ProjectInk
             });
             Say("VOSS", "...There he is.", 1.6f, HeadOf(voss));
             SlowTo(1f, 0.5f);
-            yield return Cut(1.3f, u => Glow(FaceOf(voss, Mathf.Lerp(1.9f, 1.5f, u), 32f, true), 5f, 14f, 9f, voss.Chest), 0.008f);
+            yield return Cut(1.5f, u => Glow(FaceOf(voss, Mathf.Lerp(1.9f, 1.5f, u), 32f, true), 5f, 14f, 9f, voss.Chest), 0.008f);
             TimeBack();
             edgeOn = false;
             edgeBusy = false;

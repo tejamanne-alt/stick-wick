@@ -193,7 +193,7 @@ namespace ProjectInk
             yield return Cut(2.0f, u => CineCam.DollyIn(HeroHead(), new Vector3(-0.5f, -0.05f, 1f), u, 2.2f, 1.4f, 30f), 0.015f);
             // flash 3: three nights... last night, the window, the phone: the order he gave
             Say("VOSS", "You know why we're here. You remember now. That night.", 3.0f, vh);
-            yield return Cut(2.4f, u => FaceOf(voss, 2.0f, 30f, true), 0.015f);
+            yield return Cut(2.8f, u => FaceOf(voss, 2.0f, 30f, true), 0.015f);
             yield return VossFlash(2, 3.0f, "VOSS", "Bring them to me. All of them. Alive.");
             Say("VOSS", "Six years I lived on your mercy. One phone call, and I'm finished.", 3.6f, vh);
             yield return Cut(3.6f, u => FaceOf(voss, Mathf.Lerp(2.4f, 1.8f, CineCam.Ease(u)), 30f, true), 0.015f);
@@ -389,7 +389,7 @@ namespace ProjectInk
             {
                 Say("VOSS", "Pick it up. I won't cut down an unarmed student.", 2.6f, HeadOf(voss));
                 hero.GiveWeapon(FightStyle.Sword, 999);
-                yield return RealWait(1.2f);
+                yield return RealWait(2.6f);
             }
             Say("VOSS", "Show me what's left of my best student.", 2.6f, HeadOf(voss));
             // over the hero's shoulder, to him, the storm's glow behind him (from down the terrace he was a speck past a black shape)

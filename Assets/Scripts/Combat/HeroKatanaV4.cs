@@ -57,7 +57,7 @@ namespace ProjectInk
         /// <summary>Voss, remembered: each lesson the first time it's needed.</summary>
         void Lesson(string key, string line)
         {
-            if (!lessonsSaid.Add(key) || StoryIntro.Instance == null) return;
+            if (Voice.Speaking || !lessonsSaid.Add(key) || StoryIntro.Instance == null) return;      // (never over someone: the next time, then)
             StoryIntro.Instance.SayLine("VOSS MEMORY", line, 3.4f);
         }
 

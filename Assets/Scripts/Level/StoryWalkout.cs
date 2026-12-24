@@ -549,13 +549,13 @@ namespace ProjectInk
                 StartCoroutine(WoManRun());
             });
             At(27.9f, () => { Sound.PlayTake(Sfx.Plunger, 0, 0.75f, plungerBox.position); StartCoroutine(WoLerp(0.45f, u => plungerUp = u)); });
-            At(28.6f, () =>
+            At(28.4f, () =>
             {
                 Say("MAN", "Boss said... if he falls, the hill burns.", 2.7f, lastMan != null ? HeadOf(lastMan) : null);
                 if (lastMan != null) { rigH.nod = 4f; rigH.LookTowards(lastMan.transform.position, 70f); rigM.nod = 0f; rigM.LookTowards(lastMan.transform.position, 75f); }
                 mayaOffWant = -0.38f;
             });
-            At(31.3f, () => { rigH.turn = 0f; rigH.nod = 3f; Say("YOU", "...Then burn it.", 1.9f); });
+            At(31.5f, () => { rigH.turn = 0f; rigH.nod = 3f; Say("YOU", "...Then burn it.", 1.9f); });
             At(32.2f, () => { rigM.turn = 0f; rigM.nod = 0f; mayaOffWant = -0.55f; });
             // ---- on the bridge: "Can we go home now?"
             At(41.4f, () => { mFree.To(() => WoTalk(rigM, maya.transform.localScale.y), () => Vector3.down + WoSide() * 0.4f, 3.5f); rigM.nod = -8f; });
