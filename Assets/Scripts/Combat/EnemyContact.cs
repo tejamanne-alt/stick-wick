@@ -544,6 +544,14 @@ namespace ProjectInk
         }
 
         /// <summary>The knife taken off him (a clinch on him dazed): it clatters away.</summary>
+        /// <summary>The knife is gone, off the screen (a later scene: nothing flies out of his hand).</summary>
+        public void TakeKnife()
+        {
+            HasKnife = false;
+            if (knife != null) Destroy(knife.gameObject);
+            knife = null;
+        }
+
         public void Disarm(int dir)
         {
             if (!HasKnife) return;

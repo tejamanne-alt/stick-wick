@@ -210,13 +210,48 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- the kitchen chair
 
+        /// <summary>The top of the kitchen chair's seat, and where his wrists are tied, behind its back.</summary>
+        const float ChairSeat = 0.34f;
+        static readonly Vector3 ChairWrists = new Vector3(29.49f, 0.45f, 0.9f);
+        SeatHold cleanerSeat;
+
+        /// <summary>Silas in the chair: held on its seat (SeatHold: the clip alone rode him up and down in it), his hands
+        /// round behind its back.</summary>
+        void SitCleaner()
+        {
+            if (cleaner == null || cleaner.body == null) return;
+            cleaner.TakeKnife();                       // (started from the checkpoint, he hasn't been disarmed yet)
+            cleanerSeat = SeatHold.On(cleaner.body, ChairSeat, 0f);
+            var rig = PuppetRig.On(cleaner.body);
+            if (rig == null) return;
+            rig.L.To(() => ChairWrists + Vector3.back * 0.045f, () => Vector3.back + Vector3.right * 0.3f, 100f);
+            rig.R.To(() => ChairWrists + Vector3.forward * 0.045f, () => Vector3.forward + Vector3.right * 0.3f, 100f);
+            rig.L.weight = rig.R.weight = 1f;
+            rig.nod = 0f;
+        }
+
+        /// <summary>The scalpel that was taped under the seat: a flat steel handle, the short blade (+z the point).</summary>
+        static Transform MakeScalpel()
+        {
+            var t = new GameObject("Scalpel").transform;
+            var steel = Flat(new Color(0.62f, 0.64f, 0.68f));
+            var edge = Flat(new Color(0.95f, 0.96f, 0.98f));
+            Bit(t, PrimitiveType.Cube, new Vector3(0f, 0f, 0.02f), new Vector3(0.016f, 0.008f, 0.14f), steel);
+            Bit(t, PrimitiveType.Cube, new Vector3(0f, 0f, 0.12f), new Vector3(0.022f, 0.004f, 0.07f), edge);
+            Bit(t, PrimitiveType.Cube, new Vector3(-0.005f, 0f, 0.165f), new Vector3(0.012f, 0.004f, 0.024f), edge);
+            return t;
+        }
+
         IEnumerator ChairTalk(Transform ch, System.Func<Vector3> cHead, Vector3 two)
         {
             System.Action overShoulder = () => Cine(new CineCam.Shot(new Vector3(26.9f, 1.6f, -1.05f), cHead() + Vector3.left * 0.25f, 36f));
             System.Action onSilas = () => Cine(new CineCam.Shot(new Vector3(30.1f, 0.95f, -1.3f), cHead(), 30f));
             System.Action onYou = () => Cine(new CineCam.Shot(HeroHead() + new Vector3(0.7f, -0.05f, -1.0f), HeroHead(), 30f));
+            var sRig = cleaner != null ? PuppetRig.On(cleaner.body) : null;
             Say("YOU", "Look at me.", 1.6f);
-            yield return Hold(1.8f, overShoulder);
+            yield return Hold(1.1f, overShoulder);
+            if (sRig != null) { sRig.headRate = 2.2f; sRig.nod = -16f; }                 // his head comes up
+            yield return Hold(0.7f, overShoulder);
             Say("THE CLEANER", "Go on, then. You taught me this too.", 2.6f, ch);
             yield return Hold(2.8f, onSilas);
             // three questions; one stays unasked
@@ -309,22 +344,72 @@ namespace ProjectInk
             Say("PHONE", "Maya's safe. Bring me the book, and you can take her home.", 3.4f);
             yield return Hold(3.2f, phoneClose);
             // behind him: the hand finds the scalpel taped under the seat
-            if (cleaner != null) cleaner.PuppetPlay("sit_shock", 0.05f);
+            // and he comes up off the chair's back with it, time running down to almost nothing: it holds there, the blade
+            // creeping in, until the player turns on him (it used to run on by itself after a second and a half)
+            float reach = 0f;
+            var scalpel = MakeScalpel();
+            if (sRig != null && sRig.L.hand != null)
+            {
+                var wrist0 = ChairWrists + Vector3.back * 0.045f;
+                sRig.nod = -8f;
+                sRig.L.To(() =>
+                {
+                    // out from behind the back, round its side, and up in at him
+                    var c = sRig.Chest != null ? sRig.Chest.position : cleaner.Chest;
+                    var f = sRig.Forward;
+                    var p1 = new Vector3(29.34f, 0.5f, 0.42f);
+                    var p2 = c + f * (0.44f + 0.12f * Mathf.Max(0f, reach - 1f)) + Vector3.up * 0.16f + Vector3.back * 0.12f;
+                    float u = Mathf.Clamp01(reach);
+                    return Vector3.Lerp(Vector3.Lerp(wrist0, p1, u), Vector3.Lerp(p1, p2, u), u);
+                }, () => Vector3.back + Vector3.right * 0.4f + Vector3.down * 0.5f, 100f);
+                HandProp.Hold(scalpel, sRig.L.hand, cleaner.body.Bone("fingers.L"), Vector3.zero, () => Quaternion.LookRotation(sRig.Forward + Vector3.up * 0.3f, Vector3.back));
+            }
+            if (cleanerSeat != null) { cleanerSeat.struggle = 0f; cleanerSeat.leanRate = 8f; cleanerSeat.lean = 24f; }
             Sound.Play(Sfx.Knife, 0.9f, cHead());
             Sound.Play(Sfx.SlowmoIn, 0.6f);
-            if (TimeController.Instance != null) TimeController.Instance.SlowMo(0.25f, 1.4f, 0.02f, 0.25f);
-            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () => Cine(new CineCam.Shot(new Vector3(29.4f, 1.2f, -1.6f), cHead() + Vector3.left * 0.5f, 34f))));
-            yield return SwipeTo("BEHIND YOU", 1, 1.6f);
+            var tc = TimeController.Instance;
+            float behind = 0f;
+            StartCoroutine(HoldWhile(() => scAsk != ScAsk.None, () =>
+            {
+                behind += StoryDt;
+                float k = Mathf.SmoothStep(0f, 1f, behind / 1.3f);
+                reach = k + 0.6f * (1f - Mathf.Exp(-Mathf.Max(0f, behind - 1.1f) * 0.12f));
+                if (tc != null) tc.CineScale = Mathf.Lerp(0.6f, 0.04f, k);
+                var s = new CineCam.Shot(new Vector3(28.6f, 1.12f, -2.2f), new Vector3(28.5f, 0.82f, 0.75f), 36f);
+                s.pos += Sway(0.006f, 0.5f, 11f);
+                Cine(s);
+            }));
+            yield return SwipeTo("BEHIND YOU", 1, 0f);
+            if (tc != null) tc.CineScale = 1f;
             // one move: the reflex he can't remember learning (round to the chair, under the white flash); the phone
             // goes from his hand to the floor
             cutAt = Time.unscaledTime;
-            if (!scOk) { hero.TakeHit(new HitInfo { damage = 6f, direction = -1, knockback = 0.5f }); Sound.Play(Sfx.HeroHurt, 0.8f); }
             Sound.Play(Sfx.PunchHeavy, 1f, cHead());
             Sound.Play(Sfx.Bone, 0.9f, cHead());
             if (InkFx.Instance != null) InkFx.Instance.ImpactFlash(0.08f);
             if (cleaner != null) hero.LookAtXZ(cleaner.transform.position);
             hero.body.Play(hero.body.Has("gyaku_zuki") ? "gyaku_zuki" : "idle", 0.03f);
-            if (cleaner != null) { cleaner.PuppetPlay("sit_slump", 0.05f); cleaner.EyesShut = true; }
+            if (cleaner != null)
+            {
+                // the blow rocks him back over the chair, and he goes limp in it (from a third of a second into sit_slump:
+                // it starts from the jolt's pose); his arm drops, the scalpel with it
+                cleaner.PuppetPlay("sit_slump", 0.25f);
+                cleaner.body.Seek(0.33f);
+                cleaner.EyesShut = true;
+                if (cleanerSeat != null) { cleanerSeat.lean = 0f; cleanerSeat.leanRate = 5f; cleanerSeat.breath = 0f; cleanerSeat.struggle = 0f; cleanerSeat.Rock(16f); }
+                if (sRig != null)
+                {
+                    sRig.nod = 0f;
+                    sRig.L.Off(3.5f);
+                }
+            }
+            {
+                var hp = scalpel.GetComponent<HandProp>();
+                if (hp != null) DestroyImmediate(hp);
+                scalpel.position = new Vector3(28.72f, 0.004f, 0.42f);
+                scalpel.rotation = Quaternion.Euler(0f, 250f, 0f);
+                Sound.PlayLater(Sfx.Shell, 0.3f, 0.5f, scalpel.position);
+            }
             Sound.Play(Sfx.DeathBreath, 0.8f, cHead());
             var floorPhone = new Vector3(28.25f, 0.0055f, 0.12f);                 // by his feet, clear of the bleach (a prop at 28.6)
             if (homePhone != null)
