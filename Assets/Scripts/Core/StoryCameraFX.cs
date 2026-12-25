@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ProjectInk
 {
     /// <summary>Two lens effects for the story's cinematics, with no custom shaders:
-    /// BLUR (waking eyes out of focus): the frame is drawn small and scaled back up, so it softens;
+    /// BLUR (waking eyes out of focus): the frame is halved a few times over and brought back up, so it softens;
     /// GLITCH (a fractured memory): horizontal slices of the frame jump sideways for a frame or two.
     /// Costs nothing when both are zero (the component switches itself off).</summary>
     [RequireComponent(typeof(Camera))]
@@ -29,18 +29,20 @@ namespace ProjectInk
 
         void OnRenderImage(RenderTexture src, RenderTexture dst)
         {
-            RenderTexture small = null, mid = null;
             Texture frame = src;
+            RenderTexture soft = null;
             if (Blur > 0.01f)
             {
-                int div = Mathf.Clamp(Mathf.RoundToInt(1f + Blur * 15f), 2, 16);
-                small = RenderTexture.GetTemporary(Mathf.Max(8, src.width / div), Mathf.Max(8, src.height / div), 0, src.format);
-                small.filterMode = FilterMode.Bilinear;
-                Graphics.Blit(src, small);
-                mid = RenderTexture.GetTemporary(Mathf.Max(8, src.width / 2), Mathf.Max(8, src.height / 2), 0, src.format);
-                mid.filterMode = FilterMode.Bilinear;
-                Graphics.Blit(small, mid);                     // a second pass smooths the blocks
-                frame = mid;
+                // halved again and again, and brought back up the same way: every step blends its neighbours, so it goes soft like
+                // a lens out of focus (shrunk to a sixteenth in one go it only took one pixel in many: a blocky picture)
+                float depth = Mathf.Lerp(0.6f, 4f, Blur);
+                int steps = Mathf.CeilToInt(depth);
+                src.filterMode = FilterMode.Bilinear;
+                var from = src;
+                for (int i = 0; i < steps; i++) from = Half(from, src, Mathf.Pow(2f, Mathf.Min(i + 1, depth)));       // (the last by part of a step: it clears without jumps)
+                for (int i = steps - 1; i >= 1; i--) from = Half(from, src, Mathf.Pow(2f, i));
+                soft = from;
+                frame = soft;
             }
             Graphics.Blit(frame, dst);
             if (Glitch > 0.01f)
@@ -59,8 +61,17 @@ namespace ProjectInk
                 }
                 GL.PopMatrix();
             }
-            if (small != null) RenderTexture.ReleaseTemporary(small);
-            if (mid != null) RenderTexture.ReleaseTemporary(mid);
+            if (soft != null) RenderTexture.ReleaseTemporary(soft);
+        }
+
+        /// <summary>`from` drawn at 1/`div` of the frame's size (the one before it is let go, unless it's the frame itself).</summary>
+        static RenderTexture Half(RenderTexture from, RenderTexture frame, float div)
+        {
+            var to = RenderTexture.GetTemporary(Mathf.Max(8, Mathf.RoundToInt(frame.width / div)), Mathf.Max(8, Mathf.RoundToInt(frame.height / div)), 0, frame.format);
+            to.filterMode = FilterMode.Bilinear;
+            Graphics.Blit(from, to);
+            if (from != frame) RenderTexture.ReleaseTemporary(from);
+            return to;
         }
     }
 }

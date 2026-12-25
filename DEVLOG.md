@@ -4170,3 +4170,9 @@ are not drawn there. Not run in Unity here.
 
 ## The white cylinder in the street
 - A phone build leaves out the round colliders nothing else uses, so a bottle's parts have none; switching it off (added with the swat lesson) stopped the bottle half built: a white cylinder a metre wide at the scene's zero, and no bottle. `Throwable.Part` asks first now. Checked with those colliders taken away in the viewer: it came up there too, and is gone at all 71 checkpoints.
+
+## The cracked ceiling in the first shot
+- The zigzag strip and its torn lips are gone. The ceiling over him is now a sculpted, rendered sheet (`tools/blender/build_roof_crack.py`): a fracture that finds its own way through weak and strong concrete, hairlines off it, concrete fallen away from its rusted bars, damp, tide marks and lime. It is laid over the baked roof as shade and light, so it takes the storm's flash with it; where it is open right through, the storm shows and flares (`RoofCrackLight`).
+- The drop and the beads run on the same line (`RoofCrackPath.cs`, written by the tool).
+- The blur (the drop on the lens, his waking eyes) is halved step by step: soft, where it was blocky. The water on the lens is drawn as water, not rings.
+- Seen in the viewer, chapter 1 played through; the blur and the lens water can't be seen there. Scene version 70: the scenes rebuild on the next open.

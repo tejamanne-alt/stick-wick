@@ -102,101 +102,48 @@ namespace ProjectInk.EditorTools
             return go.transform;
         }
 
-        /// <summary>A zigzag strip (the roof crack), lying in a horizontal plane at height y.</summary>
-        static Transform Crack(Transform parent, string name, float x, float y, float z0, float z1, float width, Material m, int seed)
+        /// <summary>The ceiling broken open over him: a sculpted, rendered sheet of damage (tools/blender/build_roof_crack.py: the
+        /// fracture and its hairlines, concrete fallen away from its bars, damp and lime) laid just under the baked roof, and the
+        /// storm coming through where it's open (`RoofCrackLight`, which the lightning flares). The water runs on the same line:
+        /// RoofCrackPath.</summary>
+        static Transform CrackedCeiling(Transform parent, float x, float y)
         {
-            var rnd = new System.Random(seed);
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            int n = 14;
-            for (int i = 0; i <= n; i++)
+            var root = new GameObject("RoofCrack").transform;
+            root.SetParent(parent, false);
+            root.localPosition = new Vector3(x, y, 0f);
+            Sheet(root, "RoofCrackDamage", 0f, Color.white);
+            Sheet(root, "RoofCrackLight", -0.002f, new Color(0.86f, 0.9f, 0.96f, 0.5f));
+            return root;
+        }
+
+        static void Sheet(Transform root, string name, float dy, Color tint)
+        {
+            string png = $"Assets/Art/Story/{name.Replace("RoofCrack", "RoofCrack_")}.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(png);
+            if (importer != null && (!importer.alphaIsTransparency || importer.anisoLevel != 8))
             {
-                float z = Mathf.Lerp(z0, z1, i / (float)n);
-                float jx = x + (float)(rnd.NextDouble() - 0.5) * 0.36f;
-                float wv = width * (0.4f + (float)rnd.NextDouble());
-                verts.Add(new Vector3(jx - wv, y, z));
-                verts.Add(new Vector3(jx + wv, y, z));
-                if (i > 0)
-                {
-                    int k = i * 2;
-                    tris.AddRange(new[] { k - 2, k, k - 1, k - 1, k, k + 1 });
-                    tris.AddRange(new[] { k - 2, k - 1, k, k - 1, k + 1, k });       // both faces
-                }
+                importer.alphaIsTransparency = true;                      // (no dark fringe on the fine lines, near or far)
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
             }
             var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(0f, dy, 0f);
+            float x0 = RoofCrackPath.X0, z0 = RoofCrackPath.Z0, x1 = x0 + RoofCrackPath.W, z1 = z0 + RoofCrackPath.H;
             var mesh = new Mesh { name = name };
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
+            mesh.SetVertices(new List<Vector3> { new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), new Vector3(x0, 0f, z1), new Vector3(x1, 0f, z1) });
+            mesh.SetUVs(0, new List<Vector2> { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) });
+            mesh.SetTriangles(new[] { 0, 1, 2, 1, 3, 2 }, 0);             // seen from below
             mesh.RecalculateBounds();
             string path = $"Assets/Generated/Story_{name}.asset";
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(mesh, path);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = m;
+            r.sharedMaterial = EnvironmentBuilder.TexMat("Story" + name, "Sprites/Default", AssetDatabase.LoadAssetAtPath<Texture2D>(png), Vector2.one, tint);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return go.transform;
-        }
-
-        /// <summary>The roof sheet torn along the crack: on each side a ragged lip of iron bent down
-        /// into the room (built on the crack's own jagged outline, so it follows it exactly), a pale
-        /// worn edge where the metal tore, and rust bled out round it. Children of the crack, so they
-        /// move with it.</summary>
-        static void TornLips(Transform crack, Texture2D glowTex)
-        {
-            var src = crack.GetComponent<MeshFilter>().sharedMesh.vertices;
-            int n = src.Length / 2;
-            var rnd = new System.Random(17);
-            var iron = PrototypeBuilder.Mat("StoryTornIron", "Unlit/Color", new Color(0.075f, 0.07f, 0.068f));
-            var worn = PrototypeBuilder.Mat("StoryTornEdge", "Unlit/Color", new Color(0.30f, 0.30f, 0.30f));
-            foreach (int side in new[] { -1, 1 })
-            {
-                var v = new List<Vector3>(); var e = new List<Vector3>(); var tri = new List<int>(); var etri = new List<int>();
-                for (int i = 0; i < n; i++)
-                {
-                    var inner = src[i * 2 + (side < 0 ? 0 : 1)];
-                    float reach = 0.05f + (float)rnd.NextDouble() * 0.09f;          // how far the torn sheet hangs
-                    float bend = 0.03f + (float)rnd.NextDouble() * 0.07f;           // and how far down it is bent
-                    var tip = inner + new Vector3(side * 0.004f, -bend, 0f);
-                    var root = inner + new Vector3(side * reach, 0.012f, 0f);
-                    v.Add(root); v.Add(tip);
-                    e.Add(tip); e.Add(tip + new Vector3(side * 0.012f, 0.004f, 0f));
-                    if (i > 0)
-                    {
-                        int k = i * 2;
-                        tri.AddRange(new[] { k - 2, k, k - 1, k - 1, k, k + 1, k - 2, k - 1, k, k - 1, k + 1, k });
-                        etri.AddRange(new[] { k - 2, k, k - 1, k - 1, k, k + 1, k - 2, k - 1, k, k - 1, k + 1, k });
-                    }
-                }
-                Strip(crack, "CrackLip" + (side < 0 ? "L" : "R"), v, tri, iron);
-                Strip(crack, "CrackLipEdge" + (side < 0 ? "L" : "R"), e, etri, worn);
-            }
-            // rust bled out round the tear, soft
-            var stain = Vis(GameObject.CreatePrimitive(PrimitiveType.Quad).transform);
-            stain.name = "CrackRust"; stain.SetParent(crack, false);
-            var mid = (src[n] + src[n + 1]) * 0.5f;
-            stain.localPosition = new Vector3(mid.x, mid.y + 0.022f, (src[0].z + src[src.Length - 1].z) * 0.5f);
-            stain.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            stain.localScale = new Vector3(0.9f, (src[src.Length - 1].z - src[0].z) + 0.6f, 1f);
-            stain.GetComponent<Renderer>().sharedMaterial = EnvironmentBuilder.TexMat("StoryCrackRust", "Sprites/Default", glowTex, Vector2.one, new Color(0.16f, 0.16f, 0.17f, 0.55f));
-        }
-
-        static void Strip(Transform parent, string name, List<Vector3> v, List<int> tri, Material m)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(v);
-            mesh.SetTriangles(tri, 0);
-            mesh.RecalculateBounds();
-            string path = $"Assets/Generated/Story_{name}.asset";
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.sortingOrder = dy < 0f ? -4 : -5;                           // behind the drops and everything else that is see-through
         }
 
         public const string SetPath = "Assets/Art/Story/StorySet.fbx";
@@ -260,15 +207,12 @@ namespace ProjectInk.EditorTools
             var floor = PrototypeBuilder.Box(room, "Ground", new Vector3(0, -2f, 10f), new Vector3(160, 4, 160), ground);
             floor.GetComponent<Renderer>().enabled = false;                 // the baked slab and yard are the visible floor
             var sprite = PrototypeBuilder.Mat("StoryVertex", "Sprites/Default", Color.white);
-            var crackMat = PrototypeBuilder.Mat("StoryCrack", "Unlit/Color", new Color(0.8f, 0.82f, 0.85f));
             var moonMat = PrototypeBuilder.Mat("StoryMoonGap", "Unlit/Color", new Color(0.85f, 0.86f, 0.88f));
             var dropMat = EnvironmentBuilder.TexMat("StoryDroplet", "Sprites/Default", EnvironmentBuilder.SaveTex("StoryDroplet", DropTexture(128), TextureWrapMode.Clamp), Vector2.one, Color.white);
             var glowTex = EnvironmentBuilder.SaveTex("StoryGlow", EnvironmentBuilder.GlowTexture(128), TextureWrapMode.Clamp);
             var puddleMat = EnvironmentBuilder.TexMat("StoryPuddle", "Sprites/Default", glowTex, Vector2.one, new Color(0.36f, 0.37f, 0.40f, 0.45f));
-            // the storm seam in the roof (it flares with the lightning), under and on top
-            var roofCrack = Crack(env, "RoofCrack", HeroStartX - 0.6f, RoofY - 0.03f, -0.7f, 1.9f, 0.035f, crackMat, 5);
-            TornLips(roofCrack, glowTex);
-            Crack(env, "RoofCrackTop", HeroStartX - 0.6f, RoofY + 0.36f, -0.7f, 1.9f, 0.06f, crackMat, 5);
+            // the ceiling cracked open over him, the storm in it (it flares with the lightning)
+            CrackedCeiling(env, HeroStartX - 0.6f, 7.147f);               // (this bay is boarded: its face hangs at 7.153)
             float doorL = ShutterX - 1.6f, doorR = ShutterX + 1.6f;
             VBox(env, "MoonGap", new Vector3(ShutterX, 0.05f, BackZ + 0.1f), new Vector3(doorR - doorL - 0.12f, 0.08f, 0.02f), moonMat);
             var moon = new Color(0.62f, 0.70f, 0.88f, 0.42f); var moon0 = new Color(0.62f, 0.70f, 0.88f, 0f);

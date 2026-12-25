@@ -59,8 +59,8 @@ namespace ProjectInk
         Vector3 home;
         float runSpeed;
         CameraDirector cam;
-        Transform head, crack, crackTop, shutter, slitShadow0, slitShadow1;
-        Renderer crackR, crackTopR, slit, flood, gap, drop0R, drop1R;
+        Transform head, crack, shutter, slitShadow0, slitShadow1;
+        Renderer crackR, slit, flood, gap, drop0R, drop1R;
         Transform drop0, drop1;
         Color crackColor;
         float shutterY;
@@ -100,9 +100,9 @@ namespace ProjectInk
             if (hero == null) hero = FindAnyObjectByType<HeroController>();
             if (director == null) director = WaveDirector.Instance;
             head = hero.body != null ? hero.body.Bone("head") : null;
-            crack = Find("RoofCrack"); crackTop = Find("RoofCrackTop");
-            crackR = crack != null ? crack.GetComponent<Renderer>() : null;
-            crackTopR = crackTop != null ? crackTop.GetComponent<Renderer>() : null;
+            crack = Find("RoofCrack");
+            var through = Find("RoofCrackLight");                  // (the storm, where the ceiling is open)
+            crackR = through != null ? through.GetComponent<Renderer>() : null;
             if (crackR != null) crackColor = crackR.sharedMaterial.color;
             shutter = Find("Shutter"); if (shutter != null) shutterY = shutter.position.y;
             slit = R("MoonSlit"); flood = R("MoonFlood"); gap = R("MoonGap");
@@ -182,8 +182,7 @@ namespace ProjectInk
                     hero.body.Play(hero.body.Has("sit_bound") ? "sit_bound" : "lie", 0f, true, 0.0001f);      // held still: no nod
                     // the crack sits right over his face
                     var hc = HeadC();
-                    foreach (var c in new[] { crack, crackTop })
-                        if (c != null) c.position += new Vector3(hc.x - (home.x - 0.6f), 0f, 0f);
+                    if (crack != null) crack.position += new Vector3(hc.x - (home.x - 0.6f), 0f, 0f);
                 }
             }
             float dt = StoryDt;
@@ -238,9 +237,8 @@ namespace ProjectInk
                     barsPx = Mathf.MoveTowards(barsPx, 0f, dt * 200f);
                     break;
             }
-            if (crackR != null) crackR.material.color = Time.unscaledTime < blueUntil ? Color.Lerp(crackColor, Color.white, 0.8f) : crackColor;
+            if (crackR != null) crackR.material.color = Time.unscaledTime < blueUntil ? Color.white : crackColor;
             if (beads != null && (phase != Phase.Cinematic || t >= S3)) CrackWater(Vector3.zero, 0f, 0f, false);
-            if (crackTopR != null) crackTopR.material.color = Time.unscaledTime < blueUntil ? Color.white : crackColor;
             if (Time.unscaledTime > glitchUntil && StoryCameraFX.Instance != null && StoryCameraFX.Instance.Glitch > 0f && !(phase == Phase.Cinematic && t > S4 + 5.15f && t < S4 + 5.65f))
                 StoryCameraFX.Set(StoryCameraFX.Instance.Blur, 0f);
         }
@@ -642,42 +640,33 @@ namespace ProjectInk
             float big = Mathf.Lerp(w * 0.2f, w * 0.32f, Mathf.Sqrt(Mathf.Min(1f, k * 4f)));
             GUI.color = new Color(0.8f, 0.86f, 1f, 0.22f * fade);
             GUI.DrawTexture(new Rect(c.x - big, c.y - big * 0.9f, big * 2f, big * 1.8f), disc);
-            GUI.color = new Color(0.9f, 0.95f, 1f, 0.45f * fade);
-            GUI.DrawTexture(new Rect(c.x - big * 0.92f, c.y - big * 0.84f, big * 1.84f, big * 1.68f), ring);
+            // (the water itself is the falling drop's own picture, a clear lens: drawn rings looked like rings)
+            var bead = drop0R != null && drop0R.sharedMaterial != null && drop0R.sharedMaterial.mainTexture != null ? drop0R.sharedMaterial.mainTexture : circle;
+            GUI.color = new Color(0.9f, 0.95f, 1f, 0.3f * fade);
+            GUI.DrawTexture(new Rect(c.x - big * 0.92f, c.y - big * 0.84f, big * 1.84f, big * 1.68f), bead);
             foreach (var d in LensDrops)
             {
                 float out1 = Mathf.Min(1f, k * 6f);
                 var p = c + new Vector2(d.x * w, d.y * h) * (0.6f + 0.4f * out1) + new Vector2(0f, k * k * 40f * d.w);
                 float r = d.z * (0.7f + 0.3f * out1);
-                GUI.color = new Color(0.85f, 0.9f, 1f, 0.3f * fade * d.w);
-                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2f, r * 2f), circle);
-                GUI.color = new Color(1f, 1f, 1f, 0.55f * fade * d.w);
-                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2f, r * 2f), ring);
+                GUI.color = new Color(0.95f, 0.98f, 1f, 0.8f * fade * d.w);
+                GUI.DrawTexture(new Rect(p.x - r, p.y - r, r * 2f, r * 2.2f), bead);
                 // the run below it
                 Fill(new Rect(p.x - 1.5f, p.y + r * 0.8f, 3f, k * 110f * d.w), new Color(0.85f, 0.9f, 1f, 0.22f * fade));
             }
             GUI.color = o;
         }
 
-        Vector3[] crackLine;
-
-        /// <summary>The point on the roof crack's jagged centre line at depth z, at its underside
-        /// (world). Read from the crack's own mesh, so a drop on it is really on it.</summary>
+        /// <summary>The point on the fracture in the ceiling at depth z, at its underside (world): the line the ceiling was
+        /// rendered from (RoofCrackPath), so a drop on it is really on it.</summary>
         Vector3 CrackPoint(float z)
         {
-            if (crackLine == null)
-            {
-                var mf = crack != null ? crack.GetComponent<MeshFilter>() : null;
-                var v = mf != null && mf.sharedMesh != null && mf.sharedMesh.isReadable ? mf.sharedMesh.vertices : null;
-                if (v == null || v.Length < 4) return new Vector3(crack != null ? crack.position.x : home.x, RoofY - 0.03f, z);
-                crackLine = new Vector3[v.Length / 2];
-                for (int i = 0; i < crackLine.Length; i++) crackLine[i] = crack.TransformPoint((v[i * 2] + v[i * 2 + 1]) * 0.5f);
-            }
-            if (z <= crackLine[0].z) return crackLine[0];
-            for (int i = 1; i < crackLine.Length; i++)
-                if (z <= crackLine[i].z)
-                    return Vector3.Lerp(crackLine[i - 1], crackLine[i], Mathf.InverseLerp(crackLine[i - 1].z, crackLine[i].z, z));
-            return crackLine[crackLine.Length - 1];
+            if (crack == null) return new Vector3(home.x, RoofY - 0.01f, z);
+            var line = RoofCrackPath.X;
+            var o = crack.position;
+            float k = Mathf.Clamp01((z - o.z - RoofCrackPath.Z0) / RoofCrackPath.H) * (line.Length - 1);
+            int i = Mathf.Min((int)k, line.Length - 2);
+            return new Vector3(o.x + Mathf.Lerp(line[i], line[i + 1], k - i), o.y - 0.004f, z);
         }
 
         Transform[] beads;
