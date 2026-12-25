@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -531,7 +532,9 @@ namespace ProjectInk
             hero.SetFacing(1);
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.2f);
             Sound.Ambience(0.0f, 0.4f, 3000f);
-            System.Action boxShot = () => EndShot(new Vector3(TableX - 0.55f, 1.85f, TableZ - 0.85f), tableAt + new Vector3(0f, 0.05f, 0.05f), 34f);
+            // (from above its front edge, down into it: from lower the near wall hid all there is to see)
+            System.Action boxShot = () => EndShot(tableAt + new Vector3(-0.09f, 0.95f, -0.5f), tableAt + new Vector3(0f, -0.06f, 0.01f), 36f);
+            for (int i = 0; i < RingLights; i++) RingShot(i);                 // (in hand before he opens the pouch)
             yield return WaitTap("OPEN THE BOX", "TAP", boxShot);
             Sound.Play(Sfx.Latch, 0.6f, tableAt, 1.2f);
             float to = 0f;
@@ -612,12 +615,23 @@ namespace ProjectInk
             yield return WaitTap("PUT IT ON", "TAP", () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), 28f));
             WearRing();
             Sound.Play(Sfx.Glint, 0.5f, null, 0.8f);
+            // his hand comes up before him, and he looks at it (it was down behind his hip, the ring out of sight)
             var handL = hero.body != null ? hero.body.Bone("hand.L") : null;
-            yield return Hold(2.2f, () =>
+            var arms = PuppetRig.On(hero.body);
+            if (arms != null)
             {
+                arms.L.To(() => hero.transform.position + new Vector3(0.43f, 1.24f + 0.006f * Mathf.Sin(Time.time * 1.6f), -0.06f), () => new Vector3(0.1f, -1f, -0.35f), 5f);
+                arms.nod = 16f;
+            }
+            float lean = 0f;
+            yield return Hold(3.0f, () =>
+            {
+                lean += StoryDt;
                 var hp = handL != null ? handL.position : hero.transform.position + Vector3.up;
-                EndShot(hp + new Vector3(0.1f, 0.15f, -0.55f), hp, 24f);
+                float k = Mathf.SmoothStep(0f, 1f, lean / 3f);
+                EndShot(hp + new Vector3(0.16f, 0.16f, Mathf.Lerp(-1.0f, -0.86f, k)), hp + new Vector3(Mathf.Lerp(-0.13f, -0.08f, k), 0.09f, 0f), 29f);       // his face and his hand, leaning in to the hand
             });
+            if (arms != null) { arms.L.Off(2.5f); arms.nod = 0f; }
 
             // ------------------------------------------------------------ B19 play: the letter, written to be read once he was dead
             System.Func<float, System.Action> onHim = fov => () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), fov);
@@ -831,7 +845,13 @@ namespace ProjectInk
             Part(hinge, "Lid", new Vector3(0f, 0.01f, -0.31f), new Vector3(0.47f, 0.02f, 0.63f), steel * 1.15f);
             Part(depositBox, "BookPages", new Vector3(-0.108f, -0.085f, 0.11f), new Vector3(0.165f, 0.034f, 0.225f), new Color(0.6f, 0.59f, 0.55f));
             Part(depositBox, "BookCover", new Vector3(-0.112f, -0.065f, 0.11f), new Vector3(0.175f, 0.008f, 0.235f), new Color(0.035f, 0.035f, 0.04f));
-            pouch = Part(depositBox, "Pouch", new Vector3(0.1f, -0.08f, 0.1f), new Vector3(0.09f, 0.05f, 0.11f), new Color(0.04f, 0.04f, 0.045f));
+            // its inside, in its own shadow (the same grey all over, it looked like a solid block)
+            Part(depositBox, "InFloor", new Vector3(0f, -0.1095f, 0f), new Vector3(0.42f, 0.001f, 0.58f), steel * 0.42f);
+            Part(depositBox, "InL", new Vector3(-0.2095f, 0f, 0f), new Vector3(0.001f, 0.238f, 0.58f), steel * 0.55f);
+            Part(depositBox, "InR", new Vector3(0.2095f, 0f, 0f), new Vector3(0.001f, 0.238f, 0.58f), steel * 0.78f);
+            Part(depositBox, "InFront", new Vector3(0f, 0f, -0.2895f), new Vector3(0.42f, 0.238f, 0.001f), steel * 0.5f);
+            Part(depositBox, "InBack", new Vector3(0f, 0f, 0.2895f), new Vector3(0.42f, 0.238f, 0.001f), steel * 0.66f);
+            pouch = Pouch(depositBox, new Vector3(0.105f, -0.109f, 0.1f));
             Part(depositBox, "Deed", new Vector3(0.02f, -0.108f, -0.13f), new Vector3(0.34f, 0.004f, 0.24f), new Color(0.7f, 0.69f, 0.65f));
             Part(depositBox, "Envelope", new Vector3(0f, -0.105f, -0.12f), new Vector3(0.3f, 0.01f, 0.18f), new Color(0.82f, 0.81f, 0.78f));
             // box 417's front: its plate, its two locks, and the keys that go in them
@@ -892,18 +912,93 @@ namespace ProjectInk
             Part(carDoor, "CarDoor", new Vector3(-0.6f, 0f, 0f), new Vector3(1.2f, 0.9f, 0.05f), new Color(0.03f, 0.03f, 0.035f));
         }
 
+        /// <summary>The velvet pouch the ring is in: a soft bag gathered at its neck, its drawstring round it.</summary>
+        static Transform Pouch(Transform parent, Vector3 at)
+        {
+            var root = new GameObject("Pouch").transform;
+            root.SetParent(parent, false);
+            root.localPosition = at;
+            root.localRotation = Quaternion.Euler(0f, 24f, 0f);
+            root.localScale = Vector3.one * 1.3f;
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+            // lying on its side a little: a full belly, drawn in to the neck, the mouth frilled open past the cord
+            var bag = new[] { new Vector2(0.001f, 0.001f), new Vector2(0.034f, 0.002f), new Vector2(0.046f, 0.012f), new Vector2(0.047f, 0.024f), new Vector2(0.040f, 0.037f), new Vector2(0.026f, 0.047f),
+                              new Vector2(0.013f, 0.054f), new Vector2(0.0095f, 0.060f), new Vector2(0.014f, 0.067f), new Vector2(0.021f, 0.074f), new Vector2(0.017f, 0.0745f), new Vector2(0.004f, 0.064f) };
+            Turned(bag, 72, v, n, tri, (a, j, p) =>
+            {
+                float gather = Mathf.InverseLerp(2f, 7f, j);                    // the folds run up into the cord
+                float f = 1f + gather * 0.16f * Mathf.Sin(a * 11f + Mathf.Sin(a * 3f) * 1.4f) + 0.05f * Mathf.Sin(a * 3f + j * 0.7f);
+                return new Vector3(p.x * f * 1.08f + p.y * 0.25f, p.y * (1f + 0.05f * Mathf.Sin(a * 2f + 1f)), p.z * f);
+            });
+            Shaded("Velvet", root, v, n, tri, k => Color.Lerp(new Color(0.018f, 0.018f, 0.024f), new Color(0.34f, 0.34f, 0.4f), Mathf.Pow(k, 2.6f)));
+            v = new List<Vector3>(); n = new List<Vector3>(); tri = new List<int>();
+            var cord = new Vector2[9];
+            for (int i = 0; i < cord.Length; i++) { float q = i * Mathf.PI * 2f / (cord.Length - 1); cord[i] = new Vector2(0.0115f + 0.0022f * Mathf.Cos(q), 0.0022f * Mathf.Sin(q)); }
+            Turned(cord, 40, v, n, tri, null);
+            Shaded("Cord", root, v, n, tri, k => Color.Lerp(new Color(0.12f, 0.12f, 0.12f), new Color(0.62f, 0.61f, 0.58f), k)).localPosition = new Vector3(0.015f, 0.06f, 0f);
+            return root;
+        }
+
+        /// <summary>A section (x from the axis, y along it) turned round y; `each` may push a point about (its angle, its place in the section).</summary>
+        static void Turned(Vector2[] section, int round, List<Vector3> v, List<Vector3> n, List<int> tri, System.Func<float, int, Vector3, Vector3> each)
+        {
+            int m = section.Length;
+            for (int i = 0; i <= round; i++)
+                for (int j = 0; j < m; j++)
+                {
+                    float a = i * Mathf.PI * 2f / round;
+                    var p = new Vector3(section[j].x * Mathf.Cos(a), section[j].y, section[j].x * Mathf.Sin(a));
+                    v.Add(each != null ? each(a, j, p) : p);
+                    if (i < round && j < m - 1)
+                    {
+                        int k = i * m + j;
+                        tri.AddRange(new[] { k, k + 1, k + m, k + 1, k + m + 1, k + m });
+                    }
+                }
+            // each point's own facing, from its neighbours
+            for (int i = 0; i <= round; i++)
+                for (int j = 0; j < m; j++)
+                {
+                    int i0 = (i + round - 1) % round, i1 = (i + 1) % round;
+                    var d1 = v[i1 * m + j] - v[i0 * m + j];
+                    var d2 = v[i * m + Mathf.Min(j + 1, m - 1)] - v[i * m + Mathf.Max(j - 1, 0)];
+                    n.Add(Vector3.Cross(d2, d1).normalized);
+                }
+        }
+
+        /// <summary>A small thing with its light painted on (nothing here is lit): `tone` gives the colour for how much light a point
+        /// gets, 0..1, from up and to the left.</summary>
+        static Transform Shaded(string name, Transform parent, List<Vector3> v, List<Vector3> n, List<int> tri, System.Func<float, Color> tone)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var c = new List<Color>();
+            var light = new Vector3(-0.45f, 0.8f, -0.4f).normalized;
+            foreach (var q in n) c.Add(tone(Mathf.Clamp01(Vector3.Dot(q, light) * 0.5f + 0.5f)));
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(v); mesh.SetColors(c); mesh.SetTriangles(tri, 0); mesh.RecalculateBounds();
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            var solid = Resources.Load<Shader>("Shaders/Painted");
+            r.material = new Material(solid != null ? solid : Shader.Find("Sprites/Default"));
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go.transform;
+        }
+
         void WearRing()
         {
-            var hand = hero.body != null ? hero.body.Bone("hand.L") : null;
-            if (hand == null) return;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(go.GetComponent<Collider>());
-            go.name = "Ring";
-            ringOnHand = go.transform;
-            ringOnHand.SetParent(hand, false);
-            ringOnHand.localPosition = new Vector3(0f, 0.06f, 0f);
-            ringOnHand.localScale = new Vector3(0.05f, 0.008f, 0.05f) / Mathf.Max(0.01f, hand.lossyScale.x);
-            go.GetComponent<Renderer>().material = new Material(Shader.Find("Unlit/Color")) { color = new Color(0.85f, 0.84f, 0.8f) };
+            var hand = hero.body != null ? hero.body.Bone("fingers.L") ?? hero.body.Bone("hand.L") : null;
+            if (hand == null || ringOnHand != null) return;
+            // a band round his finger (it was a disc, right through it): its section turned, the gold's light and dark laid on it
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var tri = new List<int>();
+            const int Round = 40;
+            var section = new[] { new Vector2(0.88f, -0.3f), new Vector2(0.95f, -0.36f), new Vector2(1f, -0.24f), new Vector2(1.03f, 0f), new Vector2(1f, 0.24f), new Vector2(0.95f, 0.36f), new Vector2(0.88f, 0.3f) };
+            Turned(section, Round, v, n, tri, null);
+            ringOnHand = Shaded("Ring", hand, v, n, tri, k => Color.Lerp(new Color(0.36f, 0.24f, 0.10f), new Color(1f, 0.88f, 0.62f), Mathf.Pow(k, 1.3f)));
+            // (his fingers lie across the hand, three rolls one on the next, each longer than it is deep: it goes round the outer one)
+            ringOnHand.localPosition = new Vector3(0f, 0.042f, 0.004f);
+            ringOnHand.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            ringOnHand.localScale = new Vector3(0.0275f, 0.030f, 0.0345f);
         }
 
         // ---------------------------------------------------------------- beats the player plays
@@ -1137,26 +1232,35 @@ namespace ProjectInk
             GUI.Label(flag, Spaced("FLAG") + "  :  " + Spaced("NOTIFY ON ACCESS"), cap);
         }
 
-        /// <summary>B15: the ring in his palm, the words inside the band.</summary>
+        const int RingLights = 8;
+        static Texture2D[] ringShots;
+
+        /// <summary>His ring, photographed (tools/blender/build_ring.py): the same picture under a soft light in eight places.</summary>
+        static Texture2D RingShot(int i)
+        {
+            if (ringShots == null) ringShots = new Texture2D[RingLights];
+            if (ringShots[i] == null) ringShots[i] = Resources.Load<Texture2D>("Story/Props/Ring_" + (i + 1));
+            return ringShots[i];
+        }
+
+        /// <summary>B15: the ring on its pouch's velvet, the words engraved inside the band; the light goes slowly round the gold
+        /// (each picture fades into the next, which is what a light moving over does) as we lean in.</summary>
         void RingGUI(float w, float h, float t)
         {
-            float a = Mathf.Clamp01(t / 0.5f);
-            Fill(new Rect(0, 0, w, h), new Color(0f, 0f, 0f, 0.55f * a));
-            float s = Mathf.Min(h * 0.42f, 260f);
-            var c = new Vector2(w * 0.5f, h * 0.46f);
+            float a = Mathf.Clamp01(t / 0.6f);
+            a = a * a * (3f - 2f * a);
+            Fill(new Rect(0, 0, w, h), new Color(0.012f, 0.012f, 0.014f, 0.97f * a));
+            float ih = h * Mathf.Lerp(1.0f, 1.09f, Mathf.SmoothStep(0f, 1f, t / 7f)), iw = ih * 1.5f;
+            var r = new Rect((w - iw) * 0.5f, h * 0.47f - ih * 0.5f, iw, ih);
+            float at = Mathf.SmoothStep(0f, 1f, (t - 0.3f) / 6f) * (RingLights - 1);
+            int i = Mathf.Min((int)at, RingLights - 2);
             var o = GUI.color;
-            if (ring != null)
-            {
-                GUI.color = new Color(0.86f, 0.85f, 0.8f, a);
-                GUI.DrawTexture(new Rect(c.x - s * 0.5f, c.y - s * 0.5f, s, s), ring);
-                GUI.color = new Color(1f, 1f, 1f, 0.5f * a * (0.6f + 0.4f * Mathf.Sin(t * 3f)));
-                GUI.DrawTexture(new Rect(c.x - s * 0.18f, c.y - s * 0.52f, s * 0.36f, s * 0.12f), disc);   // a glint on the gold
-            }
+            Texture2D from = RingShot(i), to = RingShot(i + 1);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            if (from != null) GUI.DrawTexture(r, from);
+            GUI.color = new Color(1f, 1f, 1f, a * (at - i));
+            if (to != null) GUI.DrawTexture(r, to);
             GUI.color = o;
-            if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, fontSize = Mathf.RoundToInt(s * 0.12f), alignment = TextAnchor.MiddleCenter };
-            style.normal.textColor = new Color(0.9f, 0.9f, 0.88f, Mathf.Clamp01((t - 0.8f) / 0.6f));
-            GUI.Label(new Rect(0, c.y + s * 0.56f, w, s * 0.2f), "E. — always", style);
         }
 
         /// <summary>B16: the memory. Soft white stills of their wedding and their life, slowly

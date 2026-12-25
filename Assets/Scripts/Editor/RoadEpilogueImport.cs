@@ -33,6 +33,7 @@ namespace ProjectInk.EditorTools
             t.maxTextureSize = 2048;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
             t.sRGBTexture = true;
+            if (assetPath.Contains("/Props/Ring_")) t.npotScale = TextureImporterNPOTScale.None;      // (the ring's pictures: every pixel kept, not squeezed to 1024)
         }
     }
 }

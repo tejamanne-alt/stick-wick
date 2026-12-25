@@ -4176,3 +4176,11 @@ are not drawn there. Not run in Unity here.
 - The drop and the beads run on the same line (`RoofCrackPath.cs`, written by the tool).
 - The blur (the drop on the lens, his waking eyes) is halved step by step: soft, where it was blocky. The water on the lens is drawn as water, not rings.
 - Seen in the viewer, chapter 1 played through; the blur and the lens water can't be seen there. Scene version 70: the scenes rebuild on the next open.
+
+## The ring in box 417
+- `RingGUI` drew a circle with a smudge on it. It is now a real band (`tools/blender/build_ring.py`): modelled, "E. — always" and a hallmark engraved inside it, lying on the velvet of its pouch, rendered under a soft light in eight places (`Resources/Story/Props/Ring_1..8`); each picture fades into the next, so the light goes slowly round the gold as we lean in. The words are read off the ring: the caption under it is gone.
+- The open box is seen from above, into it (from lower its near wall hid everything, and one grey inside and out it looked like a solid block); the pouch is a drawstring bag, not a cube.
+- PUT IT ON: his left hand comes up and he looks at it (it was down behind his hip); the ring is a band round a finger (it was a disc through the hand).
+- THE WHOLE STORY's picture of the box shows the same ring.
+- The lettering's font (Great Vibes, OFL) is only used to render the pictures; it isn't in the game.
+- `Resources/Shaders/Painted.shader`: small solid things with their light painted on.

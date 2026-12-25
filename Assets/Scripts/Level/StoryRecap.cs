@@ -1299,12 +1299,13 @@ namespace ProjectInk
                         st.normal.textColor = new Color(0.1f, 0.1f, 0.13f, a);
                         GUI.Label(new Rect(env.x + env.width * 0.1f, env.y + env.height * 0.5f, env.width * 0.8f, env.height * 0.4f), "to my lawyer", st);
                         GUI.matrix = m0;
-                        if (ring != null)
+                        var gold = RingShot(3);                         // (on its velvet, as he found it)
+                        if (gold != null)
                         {
                             var o = GUI.color;
-                            GUI.color = new Color(0.95f, 0.92f, 0.82f, a);
-                            float rs = inner.height * 0.34f;
-                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.7f - rs * 0.5f, inner.y + inner.height * 0.11f, rs, rs), ring);
+                            GUI.color = new Color(1f, 1f, 1f, a);
+                            float rs = inner.height * 0.62f;
+                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.7f - rs * 0.75f, inner.y + inner.height * 0.28f - rs * 0.5f, rs * 1.5f, rs), gold);
                             GUI.color = o;
                         }
                         break;
