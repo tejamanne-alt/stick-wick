@@ -81,15 +81,26 @@ namespace ProjectInk
         }
 
         /// <summary>A man walked along waypoints over `seconds` (facing the way he walks), each frame calling `shot`.</summary>
-        IEnumerator WalkPath(Enemy e, Vector3[] pts, float seconds, string clip, System.Action shot)
+        /// <summary>A walk's way there, 0 to 1: into it, one steady pace, and out of it, `ease` of the time each. (Eased from
+        /// end to end, a man was going half as fast again in the middle: no walk's pace.)</summary>
+        static float Going(float u, float ease = 0.16f)
+        {
+            u = Mathf.Clamp01(u);
+            float v = 1f / (1f - ease);
+            return u < ease ? v * u * u / (2f * ease) : u > 1f - ease ? 1f - v * (1f - u) * (1f - u) / (2f * ease) : v * (u - ease * 0.5f);
+        }
+
+        /// <summary>He sets off along a path at a walk, `pace` m/s; after `seconds` the shot is over, wherever he has got to.</summary>
+        IEnumerator WalkPath(Enemy e, Vector3[] pts, float seconds, string clip, float pace, System.Action shot)
         {
             if (e == null) yield break;
             e.PuppetPlay(clip, 0.1f, 0.85f);
-            float t = 0f;
+            float t = 0f, len = PathLength(pts), gone = 0f;
             while (t < seconds)
             {
                 t += StoryDt;
-                var at = AlongPath(pts, Mathf.SmoothStep(0f, 1f, t / seconds), out var ahead);
+                gone = Mathf.Min(len, gone + pace * Mathf.Clamp01(t / 0.35f) * StoryDt);
+                var at = AlongPath(pts, gone / len, out var ahead);
                 e.PuppetPose(at);
                 if (ahead.sqrMagnitude > 0.0001f) e.LookAtXZ(at + ahead);
                 if (shot != null) shot();
@@ -176,7 +187,7 @@ namespace ProjectInk
                 while (tg < 2.2f)
                 {
                     tg += StoryDt;
-                    guard.PuppetPose(Vector3.Lerp(new Vector3(3.2f, 0f, 0.4f), new Vector3(0.0f, 0f, 0.15f), Mathf.SmoothStep(0f, 1f, tg / 2.1f)));
+                    guard.PuppetPose(Vector3.Lerp(new Vector3(3.2f, 0f, 0.4f), new Vector3(0.0f, 0f, 0.15f), Going(tg / 2.15f)));
                     if (Time.unscaledTime > footAt) { footAt = Time.unscaledTime + 0.55f; Sound.Play(Sfx.Footstep, 0.3f, guard.transform.position, 1.1f); }
                     doorsShot();
                     yield return null;
@@ -245,7 +256,7 @@ namespace ProjectInk
             // stone beside it), to his post by the lectern
             var guardIn = new[] { new Vector3(-1.25f, 0f, 1.55f), new Vector3(-1.0f, 0f, 0.7f), new Vector3(0.5f, 0f, 0.7f), new Vector3(1.8f, 0f, 1.4f) };
             float guardS = 0f, guardLen = PathLength(guardIn);
-            yield return PuppetWalk(2.2f, 2.2f, () =>
+            yield return PuppetWalk(2.2f, 2.1f, () =>
             {
                 if (guard != null && hero.transform.position.x > 0.2f && guardS < guardLen)
                 {
@@ -304,14 +315,14 @@ namespace ProjectInk
             // ------------------------------------------------------------ B10 Harrow; the corridor; the gate; the round door
             if (harrow != null)
             {
-                harrow.PuppetPose(new Vector3(24.5f, 0f, 0.3f));
+                harrow.PuppetPose(new Vector3(TellerX + 5.3f, 0f, 0.3f));
                 harrow.SetFacing(-1);
                 harrow.PuppetPlay("walk", 0.1f, 0.9f);
                 float th = 0f;
                 while (th < 2.6f)
                 {
                     th += StoryDt;
-                    harrow.PuppetPose(new Vector3(Mathf.Lerp(24.5f, TellerX + 1.4f, Mathf.SmoothStep(0f, 1f, th / 2.4f)), 0f, 0.3f));
+                    harrow.PuppetPose(new Vector3(Mathf.Lerp(TellerX + 5.3f, TellerX + 1.4f, Going(th / 2.5f, 0.12f)), 0f, 0.3f));
                     EndShot(new Vector3(TellerX + 0.6f, 1.6f, -3.6f), new Vector3(TellerX + 1.6f, 1.3f, 0.3f), 38f);
                     yield return null;
                 }
@@ -323,14 +334,15 @@ namespace ProjectInk
             if (harrow != null) { harrow.SetFacing(1); harrow.PuppetPlay("walk", 0.1f, 0.9f); }
             hero.SetFacing(1);
             if (hero.body.Has("walk")) hero.body.Play("walk", 0.2f, true, 0.8f);
-            float tw = 0f, hx0 = hero.transform.position.x;
+            // (cut to them well down the corridor, already walking: from the counter it was 22 m, and they glided it at a run's speed)
+            float endX = TableX - 1.2f;
+            float tw = 0f, hx0 = Mathf.Max(hero.transform.position.x, endX - 15.8f);
             bool buzzed = false, spoke = false;
             const float WalkDur = 9.5f;
-            float endX = TableX - 1.2f;
             while (tw < WalkDur)
             {
                 tw += StoryDt;
-                float k = Mathf.SmoothStep(0f, 1f, tw / WalkDur);
+                float u = Mathf.Clamp01(tw / WalkDur), k = u < 0.9f ? u / 0.95f : 1f - (1f - u) * (1f - u) / (0.2f * 0.95f);      // (steady, and slowing at the end)
                 float x = Mathf.Lerp(hx0, endX, k);
                 hero.CinePose(new Vector3(x, 0f, 0f));
                 if (harrow != null) harrow.PuppetPose(new Vector3(x + 1.3f, 0f, 0.35f));
@@ -373,10 +385,10 @@ namespace ProjectInk
                 if (hero.body.Has("walk")) hero.body.Play("walk", 0.2f, true, 0.8f);
                 if (harrow != null) { harrow.SetFacing(-1); harrow.PuppetPlay("walk", 0.1f, 0.8f); }
                 float tb = 0f;
-                while (tb < 1.6f)
+                while (tb < 1.8f)
                 {
                     tb += StoryDt;
-                    float k = Mathf.SmoothStep(0f, 1f, tb / 1.5f);
+                    float k = Going(tb / 1.7f);
                     hero.CinePose(Vector3.Lerp(hFrom, hTo, k));
                     if (harrow != null) harrow.PuppetPose(Vector3.Lerp(mFrom, mTo, k));
                     EndShot(new Vector3(Box417.x, 1.7f, -0.7f), new Vector3(Box417.x, 1.35f, 2.6f), 44f);
@@ -448,11 +460,11 @@ namespace ProjectInk
                 var mFrom = harrow.transform.position;
                 // behind the table (clear of its chair at z 1.6), round its right-hand end, to set it down from there
                 var carry = new[] { mFrom, new Vector3(TableX + 1.4f, 0f, 2.2f), new Vector3(TableX + 1.35f, 0f, TableZ) };
-                float tc = 0f, dur = 2.6f;
+                float tc = 0f, dur = 2.8f;
                 while (tc < dur)
                 {
                     tc += StoryDt;
-                    float k = Mathf.SmoothStep(0f, 1f, tc / (dur - 0.1f));
+                    float k = Going(tc / (dur - 0.1f));
                     var at = AlongPath(carry, k, out var ahead);
                     harrow.PuppetPose(at);
                     if (ahead.sqrMagnitude > 0.0001f) harrow.LookAtXZ(at + ahead);
@@ -482,10 +494,11 @@ namespace ProjectInk
                 var hFrom = hero.transform.position;
                 var mFrom = harrow != null ? harrow.transform.position : Vector3.zero;
                 float tw2 = 0f;
-                while (tw2 < 1.4f)
+                if (harrow != null) harrow.PuppetPlay("walk", 0.15f, 0.6f);
+                while (tw2 < 1.9f)
                 {
                     tw2 += StoryDt;
-                    float k = Mathf.SmoothStep(0f, 1f, tw2 / 1.3f);
+                    float k = Going(tw2 / 1.8f);
                     // (out from the wall to the front of the table first: its corner is at x 38.5, z 0.3)
                     var heroTo = new[] { hFrom, new Vector3(TableX - 1.3f, 0f, 0f), new Vector3(HeroAtTable, 0f, 0f) };
                     hero.CinePose(AlongPath(heroTo, k, out _));
@@ -506,7 +519,7 @@ namespace ProjectInk
                 // widest at the floor (z 0.3: its centre), not through the steel beside it
                 var leave = new[] { harrow.transform.position, new Vector3(TableX + 1.8f, 0f, 2.3f), new Vector3(TableX - 2.0f, 0f, 2.3f),
                                     new Vector3(TableX - 3.0f, 0f, 0.3f), new Vector3(VaultX - 1.5f, 0f, 0.3f) };
-                yield return WalkPath(harrow, leave, 3.6f, "walk",
+                yield return WalkPath(harrow, leave, 3.6f, "walk", 1.9f,
                     () => EndShot(new Vector3(TableX + 1.4f, 1.6f, -1.8f), new Vector3(VaultX + 1f, 1.4f, 0.4f), 44f));
                 harrow.gameObject.SetActive(false);
             }
@@ -533,15 +546,26 @@ namespace ProjectInk
             if (hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.2f);
             Sound.Ambience(0.0f, 0.4f, 3000f);
             // (from above its front edge, down into it: from lower the near wall hid all there is to see)
-            System.Action boxShot = () => EndShot(tableAt + new Vector3(-0.09f, 0.95f, -0.5f), tableAt + new Vector3(0f, -0.06f, 0.01f), 36f);
+            // what he sees there is a set of photographs of it (BoxGUI), drawn over this shot for as long as it holds
+            System.Action boxShot = () => { boxSeen = Time.frameCount; EndShot(tableAt + new Vector3(-0.09f, 0.95f, -0.5f), tableAt + new Vector3(0f, -0.06f, 0.01f), 36f); };
             for (int i = 0; i < RingLights; i++) RingShot(i);                 // (in hand before he opens the pouch)
+            StartCoroutine(BoxLoad());
+            boxOpen = 0f; boxTaken = 0; boxAt = -1f; pageShown = 0f; bookPage = 0f;
+            // the two of them, him and it, before we lean over it
+            float tw = 0f;
+            yield return Hold(1.7f, () =>
+            {
+                tw += StoryDt;
+                EndShot(tableAt + new Vector3(0.35f, 0.72f, -3.0f + 0.14f * tw), tableAt + new Vector3(-0.3f, 0.12f, 0f), 34f);
+            });
             yield return WaitTap("OPEN THE BOX", "TAP", boxShot);
             Sound.Play(Sfx.Latch, 0.6f, tableAt, 1.2f);
             float to = 0f;
-            while (to < 0.8f)
+            while (to < 1.15f)
             {
                 to += StoryDt;
-                if (boxLid != null) boxLid.localRotation = Quaternion.Euler(-105f * Mathf.SmoothStep(0f, 1f, to / 0.8f), 0f, 0f);
+                boxOpen = Mathf.Clamp01(to / 1.15f);
+                if (boxLid != null) boxLid.localRotation = Quaternion.Euler(-105f * Mathf.SmoothStep(0f, 1f, boxOpen), 0f, 0f);
                 boxShot();
                 yield return null;
             }
@@ -553,6 +577,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Glint, 0.8f);
             bankUi = 3; bankUiAt = Time.unscaledTime;
             yield return Hold(1.2f, boxShot);
+            boxTaken = 1;
             Say("YOU", "A ring. A wedding ring...", 2.2f);
             yield return Hold(2.3f, boxShot);
             Say("YOU", "\"E. — always.\" Who is E...?", 2.4f);
@@ -576,7 +601,7 @@ namespace ProjectInk
                 boxShot();
                 yield return null;
             }
-            bankUi = 0;
+            BoxAway();
 
             // ------------------------------------------------------------ B17 her name
             Sound.Ambience(0.0f, 0.35f, 3000f);
@@ -593,6 +618,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Cloth, 0.6f, null, 1.1f);
             bankUi = 7; bankUiAt = Time.unscaledTime; bookPage = 0f;
             yield return Hold(1.6f, boxShot);
+            boxTaken = 2;
             Say("YOU", "My handwriting.", 1.8f);
             yield return Hold(2.0f, boxShot);
             Say("YOU", "Names. Dates. Money.", 2.2f);
@@ -609,9 +635,10 @@ namespace ProjectInk
             yield return Hold(3.8f, () => EndShot(HeadC() + new Vector3(0.3f, 0.0f, -0.75f), HeadC(), 28f));
             Say("YOU", "This is what V wants.", 2.2f);
             yield return Hold(2.4f, boxShot);
-            bankUi = 0;
+            BoxAway();
 
             // ------------------------------------------------------------ B18 play: put it on
+            EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), 28f);           // (from this frame: the prompt waits one before it asks for its shot)
             yield return WaitTap("PUT IT ON", "TAP", () => EndShot(HeadC() + new Vector3(0.35f, 0.02f, -0.75f), HeadC(), 28f));
             WearRing();
             Sound.Play(Sfx.Glint, 0.5f, null, 0.8f);
@@ -639,6 +666,7 @@ namespace ProjectInk
             Sound.Play(Sfx.Cloth, 0.7f, null, 1.5f);
             bankUi = 5; bankUiAt = Time.unscaledTime;
             yield return Hold(1.6f, boxShot);
+            boxTaken = 3;
             Say("YOU", "My handwriting. But it isn't to me.", 2.6f);
             yield return Hold(2.8f, boxShot);
             Say("YOU", "\"If you're reading this, I'm dead.\"", 2.8f);
@@ -648,7 +676,7 @@ namespace ProjectInk
             yield return Hold(2.6f, boxShot);
             Say("YOU", "\"They'll come for E. Get them out.\"", 2.8f);
             yield return Hold(3.0f, boxShot);
-            bankUi = 0;
+            BoxAway();
             Sound.Play(Sfx.Heartbeat, 0.8f);
             Say("YOU", "Get... \"them\"?", 2.0f);
             yield return Hold(2.4f, onHim(28f));
@@ -673,7 +701,7 @@ namespace ProjectInk
             yield return Hold(0.9f, boxShot);
             Say("HER", "Welcome home.", 2.0f);
             yield return Hold(HouseSeconds - 0.9f, boxShot);
-            bankUi = 0;
+            BoxAway();
             Sound.Play(Sfx.FlashCut, 0.5f);
             Sound.Play(Sfx.Breath, 0.6f, null, 0.9f);
             yield return Hold(0.7f, onHim(28f));
@@ -686,6 +714,7 @@ namespace ProjectInk
 
             // ------------------------------------------------------------ B20 play: back out through the lobby
             if (depositBox != null) depositBox.gameObject.SetActive(false);
+            BoxUnload();
             hero.CinePose(new Vector3(21.5f, 0f, 0f));
             hero.SetFacing(-1);
             Sound.Ambience(0f, 0.75f, 5000f);
@@ -718,7 +747,8 @@ namespace ProjectInk
             while (tx < 5.0f)
             {
                 tx += StoryDt;
-                hero.CinePose(Vector3.Lerp(exit0, new Vector3(-6f, 0f, -0.6f), Mathf.SmoothStep(0f, 1f, tx / 4.5f)));
+                hero.CinePose(Vector3.Lerp(exit0, new Vector3(-6f, 0f, -0.6f), Going(tx / 3.1f)));
+                if (tx >= 3.1f && tx - StoryDt < 3.1f && hero.body.Has("idle_loose")) hero.body.Play("idle_loose", 0.3f);
                 if (!engine && tx > 1.0f) { engine = true; Sound.Play(Sfx.Rotor, 0.25f, new Vector3(-6f, 0.6f, -26f), 0.35f); }
                 if (tx > 0.3f && tx - StoryDt <= 0.3f) Say("YOU", "Elena... I'm coming home.", 2.2f);
                 if (!door && tx > 2.6f) { door = true; Sound.Play(Sfx.Door, 0.5f, new Vector3(-6f, 1f, -26f), 1.2f); }
@@ -1141,6 +1171,7 @@ namespace ProjectInk
             var oldCapAlign = cap.alignment;
             int capSize = cap.fontSize, bigSize = big.fontSize;
             cap.alignment = TextAnchor.MiddleCenter;
+            BoxScene(w, h);
             switch (bankUi)
             {
                 case 6:   // the chapter's title over the street
@@ -1156,11 +1187,7 @@ namespace ProjectInk
                         break;
                     }
                 case 1: ScreenGUI(w, h, t); break;
-                case 3: RingGUI(w, h, t); break;
                 case 4: MemoryGUI(w, h, t); break;
-                case 5: EnvelopeGUI(w, h, t); break;
-                case 7: BookGUI(w, h, t); break;
-                case 8: DeedGUI(w, h, t); break;
                 case 9: HouseGUI(w, h, t); break;
             }
             PalmGUI(w, h);
@@ -1295,120 +1322,126 @@ namespace ProjectInk
             if (vig != null) { var o = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.6f * a); GUI.DrawTexture(new Rect(-w * 0.05f, -h * 0.05f, w * 1.1f, h * 1.1f), vig); GUI.color = o; }
         }
 
-        /// <summary>B19: the letter, in his own hand, to his lawyer, to be read once he's dead; the cash behind it.</summary>
-        void EnvelopeGUI(float w, float h, float t)
+        // ---------------------------------------------------------------- box 417, photographed (tools/blender/build_box.py)
+
+        const int LidShots = 31, PageShots = 47;
+        static readonly Dictionary<string, Texture2D> boxShots = new Dictionary<string, Texture2D>();
+        int boxSeen = -9;                   // the last frame the camera was over the box
+        float boxOpen, boxAt = -1f;         // its lid, 0 shut to 1 up; when we first leaned over it
+        int boxTaken;                       // what he has lifted out: 1 the pouch, 2 the book too, 3 the letter too
+        float pageShown;                    // the leaf as it's drawn: after his finger, and at rest always flat on one picture
+        bool boxLoading;
+
+        static Texture2D BoxShot(string name)
         {
-            float a = Mathf.Clamp01(t / 0.45f);
-            float bh = barsPx * (h / 720f);
-            float eh = Mathf.Min(h - bh * 2f - 80f, 330f), ew = eh * 1.75f;
-            var r = new Rect((w - ew) * 0.5f, (h - eh) * 0.5f - 10f, ew, eh);
-            // the cash, fanned out behind
-            for (int i = 0; i < 3; i++)
-            {
-                var n = new Rect(r.x + ew * 0.55f + i * 14f, r.y - eh * 0.18f + i * 8f, ew * 0.42f, eh * 0.4f);
-                Fill(n, new Color(0.62f - i * 0.04f, 0.63f - i * 0.04f, 0.6f - i * 0.04f, a));
-                Fill(new Rect(n.x + n.width * 0.42f, n.y, n.width * 0.08f, n.height), new Color(0.3f, 0.3f, 0.3f, a));     // the band
-            }
-            Fill(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(0.1f, 0.1f, 0.1f, a));
-            Fill(r, new Color(0.86f, 0.85f, 0.82f, a));
-            Fill(new Rect(r.x, r.y, r.width, 2), new Color(0.6f, 0.6f, 0.58f, a));
-            if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, alignment = TextAnchor.MiddleCenter, wordWrap = false };
-            // a line of it: its middle and its letters' height (parts of the paper's height), written at `at` seconds
-            void Line(string words, float mid, float size, float at)
-            {
-                style.fontSize = Mathf.RoundToInt(eh * size);
-                style.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a * Mathf.Clamp01((t - at) / 0.8f));
-                GUI.Label(new Rect(r.x, r.y + eh * (mid - 0.1f), ew, eh * 0.2f), words, style);
-            }
-            Line("TO MY LAWYER", 0.13f, 0.075f, 0.4f);
-            Line("If you're reading this, I'm dead.", 0.32f, 0.085f, 1.2f);
-            Line("Give the book to the police.", 0.48f, 0.085f, 2.2f);
-            Line("They'll come for E.", 0.64f, 0.085f, 3.2f);
-            Line("Get them out.", 0.84f, 0.125f, 4.2f);
+            if (!boxShots.TryGetValue(name, out var t) || t == null) boxShots[name] = t = Resources.Load<Texture2D>("Story/Box/" + name);
+            return t;
         }
 
-        /// <summary>B19b: the deed to the house: a legal paper, its address, the registry's stamp, and two names signed at
-        /// the foot of it, hers and his.</summary>
-        void DeedGUI(float w, float h, float t)
+        static string LidPic(int i) => "Lid_" + i.ToString("00");
+        static string PagePic(int i) => "Page_" + i.ToString("00");
+
+        /// <summary>The pictures brought in while he stands over the shut box, a few at a time, in the order they're wanted.</summary>
+        IEnumerator BoxLoad()
         {
-            float a = Mathf.Clamp01(t / 0.45f);
-            float bh = barsPx * (h / 720f);
-            float ph = Mathf.Min(h - bh * 2f - 60f, 370f), pw = ph * 1.32f;
-            var r = new Rect((w - pw) * 0.5f, (h - ph) * 0.5f - 6f + (1f - a) * 24f, pw, ph);
-            var ink = new Color(0.1f, 0.1f, 0.12f, a);
-            Fill(new Rect(r.x + 6, r.y + 8, r.width, r.height), new Color(0f, 0f, 0f, 0.5f * a));
-            Fill(r, new Color(0.84f, 0.83f, 0.78f, a));
-            // a double rule round it, and the folds it has lain in for years
-            var b1 = new Rect(r.x + pw * 0.025f, r.y + pw * 0.025f, pw * 0.95f, ph - pw * 0.05f);
-            Border(b1, 2f, new Color(0.25f, 0.25f, 0.26f, a));
-            Border(new Rect(b1.x + 5, b1.y + 5, b1.width - 10, b1.height - 10), 1f, new Color(0.25f, 0.25f, 0.26f, 0.7f * a));
-            for (int i = 1; i < 3; i++)
+            if (boxLoading) yield break;
+            boxLoading = true;
+            var names = new List<string>();
+            for (int i = 0; i < LidShots; i++) names.Add(LidPic(i));
+            names.Add("Taken_1");
+            for (int i = 0; i < PageShots; i++) names.Add(PagePic(i));
+            names.AddRange(new[] { "Taken_2", "Letter", "Taken_3", "Deed" });
+            foreach (var n in names)
             {
-                Fill(new Rect(r.x, r.y + ph * i / 3f, pw, 1.5f), new Color(0f, 0f, 0f, 0.16f * a));
-                Fill(new Rect(r.x, r.y + ph * i / 3f + 1.5f, pw, 1.5f), new Color(1f, 1f, 1f, 0.3f * a));
+                if (!boxLoading) yield break;
+                if (boxShots.TryGetValue(n, out var have) && have != null) continue;
+                var ask = Resources.LoadAsync<Texture2D>("Story/Box/" + n);
+                while (!ask.isDone) yield return null;
+                if (boxLoading) boxShots[n] = ask.asset as Texture2D;
             }
-            // its heading and its lines of small print
-            int capWas = cap.fontSize, bigWas = big.fontSize;
-            big.fontSize = Mathf.RoundToInt(ph * 0.1f);
-            big.normal.textColor = ink;
-            GUI.Label(new Rect(r.x, r.y + ph * 0.055f, pw, ph * 0.13f), Spaced("DEED OF PROPERTY"), big);
-            for (int i = 0; i < 3; i++)
-                Fill(new Rect(r.x + pw * 0.12f, r.y + ph * (0.215f + i * 0.04f), pw * (i == 2 ? 0.5f : 0.76f), 2f), new Color(0f, 0f, 0f, 0.28f * a));
-            cap.fontSize = Mathf.RoundToInt(ph * 0.042f);
-            cap.normal.textColor = new Color(0.3f, 0.3f, 0.31f, a);
-            GUI.Label(new Rect(r.x, r.y + ph * 0.345f, pw, ph * 0.06f), Spaced("THE HOUSE KNOWN AS"), cap);
-            big.fontSize = Mathf.RoundToInt(ph * 0.165f);
-            GUI.Label(new Rect(r.x, r.y + ph * 0.39f, pw, ph * 0.2f), "14 ALDER LANE", big);
-            for (int i = 0; i < 2; i++)
-                Fill(new Rect(r.x + pw * 0.12f, r.y + ph * (0.625f + i * 0.04f), pw * (i == 1 ? 0.44f : 0.76f), 2f), new Color(0f, 0f, 0f, 0.28f * a));
-            // the registry's stamp
-            var sc = new Vector2(r.x + pw * 0.5f, r.y + ph * 0.8f);
-            float sr = ph * 0.105f;
-            var m0 = GUI.matrix;
-            GUIUtility.RotateAroundPivot(-12f, (Vector2)GUI.matrix.MultiplyPoint3x4(sc));
-            DrawRing(sc, sr, new Color(0.3f, 0.3f, 0.33f, 0.75f * a));
-            cap.fontSize = Mathf.RoundToInt(ph * 0.032f);
-            cap.normal.textColor = new Color(0.3f, 0.3f, 0.33f, 0.8f * a);
-            GUI.Label(new Rect(sc.x - sr * 1.5f, sc.y - ph * 0.03f, sr * 3f, ph * 0.06f), "REGISTERED", cap);
-            GUI.matrix = m0;
-            // signed: her name, and his, a scrawl nobody could read
-            if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, fontSize = Mathf.RoundToInt(ph * 0.085f), alignment = TextAnchor.LowerCenter, wordWrap = false };
-            var pen = new Color(0.08f, 0.08f, 0.12f, a);
-            style.normal.textColor = pen;
-            float sy = r.y + ph * 0.86f, sw = pw * 0.24f;
-            GUI.Label(new Rect(r.x + pw * 0.66f, sy - ph * 0.14f, sw, ph * 0.14f), "Elena", style);
-            var sx = r.x + pw * 0.115f;
-            for (int i = 0; i < Scrawl.Length - 1; i++)
-                Stroke(new Vector2(sx + Scrawl[i].x * sw * 0.8f, sy - Scrawl[i].y * ph * 0.1f), new Vector2(sx + Scrawl[i + 1].x * sw * 0.8f, sy - Scrawl[i + 1].y * ph * 0.1f), ph * 0.009f, pen);
-            Fill(new Rect(r.x + pw * 0.09f, sy, sw, 1.5f), new Color(0f, 0f, 0f, 0.5f * a));
-            Fill(new Rect(r.x + pw * 0.66f, sy, sw, 1.5f), new Color(0f, 0f, 0f, 0.5f * a));
-            cap.fontSize = capWas; big.fontSize = bigWas;
         }
 
-        static readonly Vector2[] Scrawl =
+        /// <summary>He's done with the box: its pictures go.</summary>
+        void BoxUnload()
         {
-            new Vector2(0f, 0.2f), new Vector2(0.1f, 0.95f), new Vector2(0.16f, 0.15f), new Vector2(0.27f, 0.6f), new Vector2(0.33f, 0.2f),
-            new Vector2(0.44f, 0.5f), new Vector2(0.5f, 0.22f), new Vector2(0.62f, 0.42f), new Vector2(0.7f, 0.25f), new Vector2(1f, 0.55f),
-        };
-
-        static void Border(Rect r, float th, Color c)
-        {
-            Fill(new Rect(r.x, r.y, r.width, th), c);
-            Fill(new Rect(r.x, r.yMax - th, r.width, th), c);
-            Fill(new Rect(r.x, r.y, th, r.height), c);
-            Fill(new Rect(r.xMax - th, r.y, th, r.height), c);
+            boxLoading = false;
+            foreach (var t in boxShots.Values) if (t != null) Resources.UnloadAsset(t);
+            boxShots.Clear();
         }
 
-        /// <summary>A pen stroke from a to b, its ends a little over so the next one joins it.</summary>
-        static void Stroke(Vector2 a, Vector2 b, float th, Color c)
+        /// <summary>A 20:9 photograph over the whole screen (the bars and the words lie over its spare edges), leaned into by
+        /// `zoom`, moved down by `down` (parts of the screen's height).</summary>
+        void Photo(float w, float h, string name, float a, float zoom, float down = 0f)
         {
-            var d = b - a;
-            var m0 = GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, (Vector2)GUI.matrix.MultiplyPoint3x4(a));
-            Fill(new Rect(a.x - th * 0.4f, a.y - th * 0.5f, d.magnitude + th * 0.8f, th), c);
-            GUI.matrix = m0;
+            var t = BoxShot(name);
+            if (t == null || a <= 0.002f) return;
+            float k = t.width / (float)t.height, ih = Mathf.Max(h * 1.06f, w / k) * zoom, iw = ih * k;
+            var o = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.DrawTexture(new Rect((w - iw) * 0.5f, h * (0.48f + down) - ih * 0.5f, iw, ih), t);
+            GUI.color = o;
+        }
+
+        /// <summary>One of a run of pictures at `at` (0..1): the nearest, whole (faded into the next, a moving edge was seen twice).</summary>
+        void PhotoRun(float w, float h, System.Func<int, string> name, int count, float at, float a, float zoom, float down = 0f)
+        {
+            Photo(w, h, name(Mathf.RoundToInt(Mathf.Clamp01(at) * (count - 1))), a, zoom, down);
+        }
+
+        /// <summary>The camera has left the box (a cut to him): its pictures go this very frame.</summary>
+        void BoxAway() { bankUi = 0; boxSeen = -9; }
+
+        /// <summary>All there is to see over the box: the box, what he has in his hand from it, the dark behind a prompt, and the
+        /// bars again over the pictures' spare edges. Nothing here takes a tap (it's drawn under the pause card too).</summary>
+        void BoxScene(float w, float h)
+        {
+            if (Event.current.type == EventType.Repaint)
+            {
+                bool asking = tapTitle != null || scAsk != ScAsk.None;
+                shadeA = Mathf.MoveTowards(shadeA, asking ? 1f : 0f, Time.unscaledDeltaTime / 0.35f);
+            }
+            if (Time.frameCount - boxSeen > 1) { shadeA = 0f; return; }           // (a cut to his face is a cut to his face)
+            float t = Time.unscaledTime - bankUiAt;
+            BoxGUI(w, h);
+            switch (bankUi)
+            {
+                case 3: RingGUI(w, h, t); break;
+                case 5: PaperGUI(w, h, t, "Letter"); break;
+                case 7: BookGUI(w, h, t); break;
+                case 8: PaperGUI(w, h, t, "Deed"); break;
+            }
+            Shade(w, h, shadeA);
+            float bar = barsPx * h / 720f, foot = Mathf.Max(bar, subBottom);
+            Fill(new Rect(0, 0, w, bar), Color.black);
+            Fill(new Rect(0, h - foot, w, foot), Color.black);
+        }
+
+        float shadeA;
+
+        /// <summary>Box 417 on the table, seen from above: its lid swinging up, and what is still in it.</summary>
+        void BoxGUI(float w, float h)
+        {
+            if (boxAt < 0f) boxAt = Time.unscaledTime;
+            Fill(new Rect(0, 0, w, h), new Color(0.012f, 0.012f, 0.014f, 1f));
+            float zoom = 1f + 0.05f * Mathf.SmoothStep(0f, 1f, (Time.unscaledTime - boxAt) / 14f);
+            if (boxOpen < 1f) PhotoRun(w, h, LidPic, LidShots, boxOpen, 1f, zoom);
+            else Photo(w, h, boxTaken == 0 ? LidPic(LidShots - 1) : "Taken_" + boxTaken, 1f, zoom);
+        }
+
+        /// <summary>A soft dark behind a prompt's words, from the top down (white on a pale lid, or on paper, can't be read).</summary>
+        void Shade(float w, float h, float a)
+        {
+            if (a <= 0.004f) return;
+            DrawFade(new Rect(0, h * 0.1f, w, h * 0.36f), true, new Color(0f, 0f, 0f, 0.8f * a));
+        }
+
+        /// <summary>B19: the letter, in his own hand, to his lawyer, to be read once he's dead, on its envelope. B19b: the deed
+        /// to the house, the registry's stamp on it, and two names signed at its foot, hers and his. Leaned into, slowly.</summary>
+        void PaperGUI(float w, float h, float t, string name)
+        {
+            float a = Mathf.Clamp01(t / 0.5f);
+            a = a * a * (3f - 2f * a);
+            Photo(w, h, name, a, Mathf.Lerp(0.965f, 1.015f, Mathf.SmoothStep(0f, 1f, t / 11f)), 0.01f * (1f - a));
         }
 
         const float HouseSeconds = 4.4f;
@@ -1467,46 +1500,34 @@ namespace ProjectInk
             cap.alignment = TextAnchor.MiddleLeft;
         }
 
-        /// <summary>The black book open on the table: his own hand, a name, a date, a sum and "V." on
-        /// every line. Dragging turns the page.</summary>
+        /// <summary>The black book open on the table: his own hand, a name, a date, a place, a sum and "V." on every line,
+        /// forty-one of them. Dragging turns the leaf, which follows his finger; let go, it never stops between two pictures.
+        /// While he's asked for it the book sits lower, clear of the words.</summary>
         void BookGUI(float w, float h, float t)
         {
-            float a = Mathf.Clamp01(t / 0.45f);
-            float bh = barsPx * (h / 720f);
-            float ph = Mathf.Min(h - bh * 2f - 70f, 360f), pw = ph * 0.74f;
-            var left = new Rect(w * 0.5f - pw, (h - ph) * 0.5f, pw, ph);
-            var right = new Rect(w * 0.5f, (h - ph) * 0.5f, pw, ph);
-            Fill(new Rect(left.x - 10, left.y - 8, pw * 2f + 20, ph + 16), new Color(0.03f, 0.03f, 0.035f, a));       // the black cover
-            if (hand == null) hand = Resources.Load<Font>("Fonts/PermanentMarker-Regular");
-            var style = new GUIStyle(sub) { font = hand != null ? hand : sub.font, fontSize = Mathf.RoundToInt(ph * 0.042f), alignment = TextAnchor.MiddleLeft };
-            string[][] pages =
+            float a = Mathf.Clamp01(t / 0.5f);
+            a = a * a * (3f - 2f * a);
+            if (Event.current.type == EventType.Repaint)
             {
-                new[] { "03.02  K. ADLER  ·  the docks  ·  40  ·  V.", "17.04  R. MOSS  ·  Hotel Lark  ·  25  ·  V.", "09.06  T. VANCE  ·  his car  ·  30  ·  V.", "22.08  S. ORLOV  ·  the bridge  ·  50  ·  V.", "11.11  P. KANE  ·  the opera  ·  35  ·  V.", "30.12  M. HOLT  ·  at home  ·  20  ·  V." },
-                new[] { "14.01  D. GRAY  ·  the station  ·  45  ·  V.", "02.03  L. FINCH  ·  the casino  ·  60  ·  V.", "19.05  A. STROM  ·  the yard  ·  30  ·  V.", "28.07  J. LOWE  ·  his office  ·  40  ·  V.", "06.09  E. NASH  ·  the river  ·  25  ·  V.", "41 — I'M OUT." },
-            };
-            for (int side = 0; side < 2; side++)
-            {
-                var r = side == 0 ? left : right;
-                Fill(r, new Color(0.84f, 0.83f, 0.79f, a));
-                int pg = side == 0 ? 0 : 1;
-                if (side == 1 && bookPage < 0.5f) pg = 0;
-                for (int i = 0; i < 6; i++)
-                {
-                    Fill(new Rect(r.x + pw * 0.06f, r.y + ph * (0.14f + i * 0.13f) + ph * 0.06f, pw * 0.88f, 1f), new Color(0.6f, 0.6f, 0.62f, 0.5f * a));
-                    bool last = pages[pg][i].StartsWith("41");
-                    style.normal.textColor = last ? new Color(0.62f, 0.05f, 0.06f, a) : new Color(0.1f, 0.1f, 0.12f, a);
-                    if (side == 0 && pg == 0 || side == 1) GUI.Label(new Rect(r.x + pw * 0.07f, r.y + ph * (0.14f + i * 0.13f), pw * 0.9f, ph * 0.08f), pages[side == 0 ? 0 : (bookPage < 0.5f ? 0 : 1)][i], style);
-                }
+                float dt = Time.unscaledDeltaTime, one = 1f / (PageShots - 1);
+                float rest = Mathf.Round(bookPage / one) * one, was = pageShown;
+                pageShown = Mathf.MoveTowards(Mathf.Lerp(pageShown, rest, 1f - Mathf.Exp(-14f * dt)), rest, 0.12f * dt);
+                if (Mathf.Abs(pageShown - rest) < one * 0.08f && Mathf.Abs(was - rest) < one) pageShown = rest;
+                bool asked = scAsk != ScAsk.None;
+                bookLow = Mathf.MoveTowards(bookLow, asked ? 1f : 0f, dt / 0.55f);
             }
-            // the page, turning
-            if (bookPage > 0.02f && bookPage < 0.98f)
+            float low = bookLow * bookLow * (3f - 2f * bookLow);
+            PhotoRun(w, h, PagePic, PageShots, pageShown, a, Mathf.Lerp(0.98f, 1.03f, Mathf.SmoothStep(0f, 1f, t / 14f)) * (1f + 0.1f * low), 0.21f * low);
+            if (low > 0.01f && disc != null)
             {
-                float k = bookPage;
-                float x = Mathf.Lerp(right.xMax, left.x, k);
-                Fill(new Rect(Mathf.Min(x, w * 0.5f), right.y, Mathf.Abs(w * 0.5f - x), ph), new Color(0.92f, 0.91f, 0.88f, a));
-                Fill(new Rect(x - 2, right.y, 4, ph), new Color(0f, 0f, 0f, 0.25f * a));
+                // a soft dark under the drag's ring and its dots (white, on a white page)
+                var o = GUI.color;
+                GUI.color = new Color(0f, 0f, 0f, 0.6f * low);
+                GUI.DrawTexture(new Rect(w * 0.5f - 190f, h * 0.62f - 80f, 270f, 160f), disc);
+                GUI.color = o;
             }
-            Fill(new Rect(w * 0.5f - 1, left.y, 2, ph), new Color(0f, 0f, 0f, 0.4f * a));               // the spine
         }
+
+        float bookLow;
     }
 }

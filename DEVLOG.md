@@ -4184,3 +4184,34 @@ are not drawn there. Not run in Unity here.
 - THE WHOLE STORY's picture of the box shows the same ring.
 - The lettering's font (Great Vibes, OFL) is only used to render the pictures; it isn't in the game.
 - `Resources/Shaders/Painted.shader`: small solid things with their light painted on.
+
+## 2026-12-25: Nobody glides: the first scene's walk, and every walk in the scenes
+- **The report:** after he gets up, in the first scene, he slides to the right with the camera, his legs still. True: 4.4 m of it.
+- **Why:** the hero has a rule, "never a walk on the spot": a walk clip on a man who hasn't moved for 0.12 s is put back to
+  standing. That shot asked for the walk 0.13 s before it began to move him; the rule took it off, and nothing asked again.
+- **Fixed in the rule** (`HeroController.LateUpdate`): in a scene, the walk it took off is given back the moment he is
+  on his way, unless something else has been asked of his body since (`ClipPlayer.Asked`). And in the shot: he sets off with the walk.
+- **Then every scene was searched** (the simulator, all 71 checkpoints: anyone who travels while his feet don't hold the floor). Many
+  walks were given a step rate by hand that wasn't the pace they were moved at: he and Mr. Pell glided the 22 m to the vault at 2.5 m/s.
+  - `Fighter.MatchStride`: in a scene a walk steps at the pace he is really going (each clip's own ground speed measured), and his body
+    turns the way he's going if a scene that only faces him left or right moves him across it (a scene that turns him itself is left alone).
+  - The bank's walks go at one steady pace (`Going`, `WalkPath`) instead of easing from end to end (half as fast again in the middle).
+    The corridor is cut to when they're already well down it.
+- **He walks faster:** a hold is 1.5 m/s (it was 1.35), and the first scene's walk is the same 1.5 (it was 0.87), so the player takes over with
+  no change of pace.
+- With a pipe or a katana in his hand he walks as fast (it was 1.4 and 1.3), and the walk to the kitchen is no slower than the others.
+
+## 2026-12-25: Box 417, all of it real
+- What he sees on the viewing table is now a set of photographs (`tools/blender/build_box.py`, modelled and rendered; `Resources/Story/Box`,
+  20:9): the painted steel box, its lid swinging up (31 pictures), the leather book with its elastic and marker, the velvet pouch, the letter in its envelope,
+  the folded deed under it. What he lifts out is gone from the box after (`Taken_1..3`). The old blocks are still there under it, for the shots of the room.
+- **The book:** forty-one jobs in his own hand, a number, a date, a name, a place, a sum and "V." each; the leaf bends over after the finger (47 pictures,
+  one whole one at a time), and under the last line, in red, "41. I'm out."
+- **The letter** and **the deed:** folds, fibres, ink that runs heavier and lighter, the registry's stamp, his scrawl and Elena's name.
+- `BoxScene` draws them, the bars over their spare edges, and a soft dark behind a prompt; under the pause card too. `BoxLoad` brings them in while he stands
+  over the shut box, `BoxUnload` lets them go after. A cut to his face is a cut (`BoxAway`).
+- A shot of him and the box on the table before we lean over it.
+- THE WHOLE STORY: THE BOOK shows his ledger, THE RING the open box with the ring on the letter.
+- The fade behind the dialogue is one smooth gradient (`DrawFade`); in strips, their overlaps showed as lines.
+- The writing's and the print's faces (Nothing You Could Do, Dawning of a New Day, IM Fell English: OFL) are only used to make the pictures.
+- Seen as the game draws it: the simulator now records what `OnGUI` draws and paints it. Not seen in Unity.

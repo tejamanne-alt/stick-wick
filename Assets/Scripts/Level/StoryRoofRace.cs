@@ -1665,7 +1665,7 @@ namespace ProjectInk
                 if (!backing)
                 {
                     backing = true;
-                    voss.PuppetPlay(Pick(voss.body, "retreat", "shuffle_back", "katana_retreat", "walk"), 0.2f, Mathf.Max(1f, Vector3.Distance(v0, S) / (span - upT) / 0.7f));
+                    voss.PuppetPlay(Pick(voss.body, "guard_back", "retreat", "shuffle_back", "katana_retreat", "walk"), 0.2f, Mathf.Max(1f, Vector3.Distance(v0, S) / (span - upT) / 0.7f));
                     if (vrig != null)
                     {
                         System.Func<Vector3> f = () => voss.transform.right;

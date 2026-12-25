@@ -51,7 +51,7 @@ namespace ProjectInk
         /// <summary>The opening plays slower than written: half as long again, so it breathes.</summary>
         const float Pace = 1.5f;
         /// <summary>SHOT 6: his walk to the shutter, metres a story second.</summary>
-        const float S6Walk = 1.3f;
+        const float S6Walk = 1.5f * Pace;          // (the pace a hold walks him at, HeroController.HoldWalkSpeed: the player takes over with no change)
         const float ShutterX = 12.0f, DoorL = 10.4f, DoorR = 13.6f, RoofY = 7.2f;
 
         float t, prevT, b, prevB, m, prevM;
@@ -500,15 +500,17 @@ namespace ProjectInk
             else
             {
                 // SHOT 6: the path to the shutter, then the hand-off to play
-                // he walks to the shutter at S6Walk m a story second (S6Walk / Pace m/s: a slow, sore walk); the walk
+                // he walks to the shutter at S6Walk m a story second (S6Walk / Pace m/s); the walk
                 // clip at exactly that pace ("walk" covers SceneWalkPace m/s at rate 1), so his feet stay planted
                 // (it was asked at 1.7 / Pace, covering half as much ground again as he moved: he skated)
                 float walkRate = S6Walk / Pace / Fighter.SceneWalkPace;
                 if (At(S6)) { hero.SetFacing(1); if (hero.body.Has("walk")) hero.body.Play("walk", 0.3f, false, walkRate); }
                 if (At(S6 + 0.2f)) Sound.Play(Sfx.Drone, 1f);
-                float wx = home.x + S6Walk * Mathf.Max(0f, t - (S6 + 0.2f));
+                // (off from the first frame of the walk, easing into it: he set off a moment after it, and stood stiff all the way)
+                float go = t - S6, into = 0.5f;
+                float wx = home.x + S6Walk * (go < into ? go * go / (2f * into) : go - into * 0.5f);
                 hero.CinePose(new Vector3(wx, home.y, 0f));
-                if (t - (S6 + 0.2f) > 0f && Time.unscaledTime > footAt)
+                if (go > 0.3f && Time.unscaledTime > footAt)
                 {
                     // a footfall every step: his walk (walk_alone) covers 0.99 m a cycle of two steps
                     footAt = Time.unscaledTime + 0.4955f / Mathf.Max(0.2f, S6Walk / Pace);
@@ -750,7 +752,7 @@ namespace ProjectInk
             SettleRopes();
             hero.transform.rotation = Quaternion.identity;
             hero.SetFacing(1);
-            hero.CinePose(new Vector3(home.x + 4.2f, home.y, 0f));
+            hero.CinePose(new Vector3(home.x + S6Walk * (Control - S6 - 0.25f), home.y, 0f));       // (where the shot leaves him)
             HandOff();
         }
 
@@ -972,6 +974,14 @@ namespace ProjectInk
                 {
                     GUI.matrix = Matrix4x4.identity;
                     Fill(new Rect(0, 0, Screen.width, Screen.height), new Color(0.012f, 0.012f, 0.016f, 1f));
+                }
+                else if (chapter == 2 && Time.frameCount - boxSeen <= 1)            // (box 417's photographs stay under it: they are the picture there)
+                {
+                    Styles();
+                    float s0 = Screen.height / 720f * (Application.isMobilePlatform ? 1.35f : 1.2f);
+                    GUI.matrix = Matrix4x4.Scale(new Vector3(s0, s0, 1f));
+                    BoxScene(Screen.width / s0, Screen.height / s0);
+                    GUI.matrix = Matrix4x4.identity;
                 }
                 return;
             }

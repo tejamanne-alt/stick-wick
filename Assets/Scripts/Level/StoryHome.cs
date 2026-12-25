@@ -392,7 +392,7 @@ namespace ProjectInk
                 // ------------------------------------------------ H7 play: towards the kitchen, a tap dripping
                 if (from == 2) { hero.CinePose(new Vector3(23f, 0f, 0f)); yield return FadeIn(0.5f); }
                 dripAt = Time.unscaledTime;
-                yield return PlayerWalk(25.6f, hero.transform.position.x - 0.5f, 1.4f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1));
+                yield return PlayerWalk(25.6f, hero.transform.position.x - 0.5f, 1.6f, Application.isMobilePlatform ? "HOLD TO WALK" : "HOLD  D  TO WALK", frame: SideDolly(1));
                 hero.CinePuppet();
                 // ------------------------------------------------ H8 the kitchen, past the doorway: there she is
                 Sound.Play(Sfx.Tinnitus, 0.7f);

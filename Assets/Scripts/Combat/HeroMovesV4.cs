@@ -21,7 +21,7 @@ namespace ProjectInk
         // (WalkSpeed: walk_alone's own ground speed, the walk from life: tools/blender/v4_walk_mocap.py)
         /// <summary>How fast a hold walks him: brisk, the clip played as much faster (its own 0.99 m/s was a crawl), so his
         /// feet stay planted.</summary>
-        const float HoldWalkSpeed = 1.35f;
+        const float HoldWalkSpeed = 1.5f;
         const float RunClipSpeed = 4.0f;          // the run clip's own ground speed (played 0.85-1.15 across the range)
         /// <summary>A directed story walk's pace (StoryBank.PlayerWalk): a hold there moves at it, walking or running
         /// by how fast it is (the walk to the bank doors walks; the chase after the van runs). 0: none.</summary>
@@ -158,24 +158,42 @@ namespace ProjectInk
         // Whatever put it there (input let go, a wall, a scene that started a walk and stopped moving him),
         // a walk or run cycle on a hero who isn't going anywhere is wrong: after a moment of standing
         // still he simply stands. Checked last thing every frame, against where he really is.
+        // And never standing on the move: a scene that asked for the walk a moment before it began to move him (or paused
+        // on the way) gets the walk back as he goes. (It didn't: he slid to the shutter, stiff, in the first scene.)
         static readonly string[] Gaits = { "walk_alone", "walk", "run", "sprint", "katana_walk", "rod_walk", "advance", "retreat", "guard_stalk", "guard_back", "rod_step", "rod_back", "katana_step", "katana_back", "rod_run", "katana_run" };
         Vector3 gaitLastPos;
-        float gaitStill;
+        float gaitStill, gaitPutSpeed;
+        string gaitPut;                 // the walk that was taken off him, nothing having been asked of his body since
+        int gaitPutAsked;
 
         void LateUpdate()
         {
+            MatchStride(CinematicLock);
             float dt = Time.deltaTime;
             var p = transform.position;
             float moved = Mathf.Abs(p.x - gaitLastPos.x) + Mathf.Abs(p.z - gaitLastPos.z);
             gaitLastPos = p;
             if (dt <= 0f || body == null || state == State.Dead || traverse != null) { gaitStill = 0f; return; }
+            if (gaitPut != null)
+            {
+                if (!CinematicLock || body.Asked != gaitPutAsked) gaitPut = null;
+                else if (moved > 0.3f * dt && moved < 6f * dt)         // (on his way again; further than that in a frame is a cut)
+                {
+                    body.Play(gaitPut, 0.15f, true, gaitPutSpeed);
+                    gaitPut = null;
+                }
+            }
             if (System.Array.IndexOf(Gaits, body.CurrentName) < 0) { gaitStill = 0f; return; }
             // under 0.15 m/s is standing (a real walk is 1.1 m/s or more)
             gaitStill = moved < 0.15f * dt ? gaitStill + dt : 0f;
             if (gaitStill < 0.12f || !Grounded) return;
             gaitStill = 0f;
             running = false;
-            if (state == State.Idle || CinematicLock) body.Play(IdleClip, 0.2f);
+            if (state != State.Idle && !CinematicLock) return;
+            string was = body.CurrentName;
+            float at = body.RunningAt;
+            body.Play(IdleClip, 0.2f);
+            if (CinematicLock) { gaitPut = was; gaitPutSpeed = at; gaitPutAsked = body.Asked; }
         }
 
         // ------------------------------------------------------------------ the idle loop
@@ -343,7 +361,7 @@ namespace ProjectInk
                     float runK = Mathf.Clamp01(holdTime / RunBuild);
                     want = sheathed ? 0f
                          : armedRun ? Mathf.Min(easing, RodMode ? Mathf.Lerp(3.2f, 4.0f, runK) : Mathf.Lerp(3.4f, 4.4f, runK))
-                         : Mathf.Min(want, RodMode && body.Has("rod_step") ? RodWalkSpeed : !RodMode && body.Has("katana_back") ? SwordWalkSpeed : 1.4f);
+                         : Mathf.Min(want, HoldWalkSpeed);              // (a weapon in his hand doesn't slow his walk)
                 }
                 float accel = Mathf.Abs(velocity.x) < want ? 9f : 12f;
                 velocity.x = Mathf.MoveTowards(velocity.x, dir * want, accel * dt);
@@ -368,7 +386,7 @@ namespace ProjectInk
                                 : clip == "rod_walk" && body.Has("rod_step") ? RodWalkSpeed : clip == "katana_walk" && body.Has("katana_back") ? SwordWalkSpeed
                                 : clip == "katana_walk" || clip == "rod_walk" ? 0.7f
                                 : clip == "walk_alone" ? WalkSpeed : RunClipSpeed;
-                float play = Mathf.Clamp(sp / clipSpeed, 0.55f, 1.5f);
+                float play = Mathf.Clamp(sp / clipSpeed, 0.55f, 1.6f);
                 if (Time.time < landLockUntil) { }                       // a running landing playing out (land_run), then the run
                 else if (body.CurrentName != clip) body.Play(clip, clip == "rod_walk" || clip == "katana_walk" ? 0.25f : 0.15f, false, play);   // the pipe: out of its stance into the walk, eased
                 else body.SetSpeed(play);

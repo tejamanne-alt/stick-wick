@@ -1461,6 +1461,7 @@ namespace ProjectInk
             velocity = Vector3.zero;
         }
         public void PuppetPlay(string clip, float fade = 0.05f, float speed = 1f) { if (body.Has(clip)) body.Play(clip, fade, true, speed); }
+        void LateUpdate() { MatchStride(state == State.Scripted); }
         public void PuppetFlash() { Tint(Color.white, 0.07f); }
         public void PuppetDie()
         {

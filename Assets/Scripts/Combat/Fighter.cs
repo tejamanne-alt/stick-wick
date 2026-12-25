@@ -69,6 +69,55 @@ namespace ProjectInk
         /// <summary>The ground a scene's "walk" at 1x was paced to cover (m/s), and the everyday walk's own ground speed.</summary>
         public const float SceneWalkPace = 1.18f, EverydayWalkClip = 1.059f;
 
+        // ------------------------------------------------------------------ feet that hold the ground
+        // In a scene he is moved by hand, along a path, easing in and out, and his walk was asked for at one rate: faster or
+        // slower than that, he skated. So in scenes a walk steps at the pace he is really going, whatever rate it was given.
+        /// <summary>The ground each walk covers at 1x (m/s), measured: the speed at which its standing foot stays put.</summary>
+        static readonly System.Collections.Generic.Dictionary<string, float> Paces = new System.Collections.Generic.Dictionary<string, float>
+        {
+            { "walk", 1.05f }, { "walk_alone", 0.97f }, { "carry_walk", 1.24f }, { "sneak", 0.8f }, { "katana_walk", 1.3f }, { "rod_walk", 1.39f },
+            { "guard_back", 0.71f }, { "rod_back", 0.6f }, { "katana_back", 0.75f },
+        };
+        Vector3 strideAt;
+        Vector3 strideWay, strideFace;
+        float stride = -1f;
+
+        /// <summary>Last thing every frame: `scene`, a scene is moving him.</summary>
+        protected void MatchStride(bool scene)
+        {
+            float dt = Time.deltaTime;
+            var at = transform.position;
+            var way = at - strideAt;
+            way.y = 0f;
+            float v = dt > 0f ? way.magnitude / dt : 0f;
+            strideAt = at;
+            var face = transform.right;
+            // (set to face left or right and left so: a scene that turns him itself, along his path or to somebody, knows best)
+            bool held = Mathf.Abs(face.z) < 0.02f && Vector3.Dot(face, strideFace) > 0.9999f;
+            strideFace = face;
+            if (!scene || body == null || body.CurrentName == null || transform.parent != null || !Paces.TryGetValue(body.CurrentName, out float pace))
+            {
+                stride = -1f;
+                if (body != null) body.Veer = 0f;
+                return;
+            }
+            if (dt <= 0f || v > 7f) return;                              // (a cut: he is somewhere else, not going there)
+            if (stride < 0f && v < 0.25f) return;                        // (not off yet)
+            if (stride < 0f) { stride = v; strideWay = way / dt; }
+            float ease = 1f - Mathf.Exp(-14f * dt);
+            stride = Mathf.Lerp(stride, v, ease);
+            strideWay = Vector3.Lerp(strideWay, way / dt, ease);
+            // and his body is turned the way he's going (moved across the way he faced, he walked one way and went another);
+            // backing off, it stays as it is
+            if (!held || body.CurrentName.EndsWith("_back")) body.Veer = 0f;
+            else if (strideWay.magnitude > 0.35f)
+            {
+                float off = Vector3.SignedAngle(face, strideWay, Vector3.up);
+                body.Veer = Mathf.Abs(off) > 15f && Mathf.Abs(off) < 130f ? off : 0f;
+            }
+            body.RunAt(Mathf.Clamp(stride / (pace * Mathf.Max(0.1f, transform.lossyScale.y)), 0.3f, 2.1f));
+        }
+
         protected virtual void Awake()
         {
             Health = maxHealth;

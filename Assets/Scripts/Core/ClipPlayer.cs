@@ -179,6 +179,7 @@ namespace ProjectInk
         /// show the old clip's last frame at the new root, a jump of the shift and a slide back).</summary>
         public MoveSet.Entry Play(string clipName, float crossfade = 0.1f, bool restart = true, float speed = 1f, bool cut = false)
         {
+            Asked++;
             float rate = 1f;
             if (standIns != null && standIns.TryGetValue(clipName, out var stand)) { clipName = stand.clip; rate = stand.rate; speed *= rate; }
             var entry = moves != null ? moves.Get(clipName) : null;
@@ -247,6 +248,18 @@ namespace ProjectInk
             if (current >= 0 && slot[current].IsValid()) slot[current].SetTime(Mathf.Max(0f, t));
         }
 
+        /// <summary>How many times this body has been told to play something: unchanged, nobody has asked since.</summary>
+        public int Asked { get; private set; }
+
+        /// <summary>The clip playing now, how fast it really runs (a stand-in's own rate included).</summary>
+        public float RunningAt => current >= 0 && slot[current].IsValid() ? (float)slot[current].GetSpeed() : 1f;
+
+        /// <summary>The clip playing now, run at exactly this rate (RunningAt's counterpart), the way it was running, on or back.</summary>
+        public void RunAt(float rate)
+        {
+            if (current >= 0 && slot[current].IsValid()) slot[current].SetSpeed(RunningAt < 0f ? -rate : rate);
+        }
+
         public void SetSpeed(float speed)
         {
             if (current >= 0 && slot[current].IsValid()) slot[current].SetSpeed(speed * slotRate[current]);
@@ -278,11 +291,17 @@ namespace ProjectInk
             }
         }
 
+        /// <summary>The body turned this many degrees from the way its fighter faces, eased there and back (a scene moving him
+        /// across the way he faces: he walks the way he's going).</summary>
+        public float Veer;
+        float veer;
+
         void LateUpdate()
         {
             if (Mathf.Abs(turnOffset) > 0.01f)
                 turnOffset = Mathf.MoveTowards(turnOffset, 0f, turnSpeed * UnityEngine.Time.deltaTime);
-            transform.localRotation = calibration * Quaternion.Euler(0f, turnOffset, 0f);
+            veer = Mathf.MoveTowards(veer, Veer, (90f + 7f * Mathf.Abs(Veer - veer)) * UnityEngine.Time.deltaTime);
+            transform.localRotation = calibration * Quaternion.Euler(0f, turnOffset + veer, 0f);
             float back = 0f;
             for (int i = 0; i < Slots; i++) if (i != current && slotEntry[i] != null) back += shiftOf[i] * weight[i];
             var at = back != 0f ? Quaternion.Euler(0f, turnOffset, 0f) * new Vector3(-back, 0f, 0f) : Vector3.zero;

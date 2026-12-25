@@ -9,7 +9,7 @@ namespace ProjectInk.EditorTools
     /// and mipmapped.</summary>
     public class RoadEpilogueImport : AssetPostprocessor
     {
-        static bool Ours(string path) => path.StartsWith("Assets/Art/Road/") || path.StartsWith("Assets/Art/Epilogue/") || path.StartsWith("Assets/Resources/Story/Props/");
+        static bool Ours(string path) => path.StartsWith("Assets/Art/Road/") || path.StartsWith("Assets/Art/Epilogue/") || path.StartsWith("Assets/Resources/Story/Props/") || path.StartsWith("Assets/Resources/Story/Box/");
 
         void OnPreprocessModel()
         {
@@ -33,6 +33,16 @@ namespace ProjectInk.EditorTools
             t.maxTextureSize = 2048;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
             t.sRGBTexture = true;
+            if (assetPath.Contains("/Story/Box/"))                      // (box 417's photographs: as they are, the writing sharp)
+            {
+                t.npotScale = TextureImporterNPOTScale.None;
+                t.maxTextureSize = 4096;
+                t.mipmapEnabled = false;
+                // (the lid and the leaf on the move: many, and each seen for a thirtieth of a second)
+                bool moving = (assetPath.Contains("/Lid_") && !assetPath.Contains("Lid_00") && !assetPath.Contains("Lid_30"))
+                              || (assetPath.Contains("/Page_") && !assetPath.Contains("Page_00") && !assetPath.Contains("Page_46"));
+                if (moving) t.textureCompression = TextureImporterCompression.Compressed;
+            }
             if (assetPath.Contains("/Props/Ring_")) t.npotScale = TextureImporterNPOTScale.None;      // (the ring's pictures: every pixel kept, not squeezed to 1024)
         }
     }

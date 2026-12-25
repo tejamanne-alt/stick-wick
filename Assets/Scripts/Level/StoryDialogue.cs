@@ -171,6 +171,30 @@ namespace ProjectInk
             return subBand;
         }
 
+        static Texture2D fadeTex;
+
+        /// <summary>A smooth fade from `c` to nothing: full at its top edge, or at its foot. (In strips, their overlaps showed as lines.)</summary>
+        static void DrawFade(Rect r, bool fromTop, Color c)
+        {
+            if (fadeTex == null)
+            {
+                const int n = 128;
+                fadeTex = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                var px = new Color32[n];
+                for (int y = 0; y < n; y++)
+                {
+                    float u = y / (n - 1f);
+                    px[y] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * u * u * (3f - 2f * u)));       // (its first row is its foot)
+                }
+                fadeTex.SetPixels32(px);
+                fadeTex.Apply(false, true);
+            }
+            var o = GUI.color;
+            GUI.color = c;
+            GUI.DrawTextureWithTexCoords(r, fadeTex, fromTop ? new Rect(0f, 0f, 1f, 1f) : new Rect(0f, 1f, 1f, -1f));
+            GUI.color = o;
+        }
+
         /// <summary>The words, in the bottom band: the speaker's name in his colour (a short dash before
         /// it, like the title's red rule), the line under it, both leaning towards him; and the
         /// marker over his head. Drawn last, so nothing in the story covers them.</summary>
@@ -186,11 +210,7 @@ namespace ProjectInk
             if (bh < need - 0.5f)
             {
                 // no bars (he is playing): a soft dark fade up from the bottom edge instead
-                for (int i = 0; i < 10; i++)
-                {
-                    float k = i / 10f;
-                    Fill(new Rect(0, top - 24f + (band + 24f) * k, w, (band + 24f) / 10f + 1f), new Color(0f, 0f, 0f, 0.78f * a * Mathf.Sqrt(k + 0.1f)));
-                }
+                DrawFade(new Rect(0, top - 80f, w, band + 80f), false, new Color(0f, 0f, 0f, 0.9f * a));
             }
             // centre the two rows in the band, leaning towards the speaker
             float y0 = top + (band - need) * 0.5f + SubPadTop;

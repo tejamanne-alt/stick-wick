@@ -1172,6 +1172,20 @@ namespace ProjectInk
 
         // ---------------------------------------------------------------- the pictures drawn here
 
+        /// <summary>A photograph from the bank (StoryBank's box 417) filling a card's picture (`r`, any shape): the part of it round (cx, cy), from its
+        /// top left, `part` of its height tall.</summary>
+        void RecapPhoto(Rect r, float a, string name, float cx, float cy, float part)
+        {
+            var t = BoxShot(name);
+            if (t == null) return;
+            float wide = Mathf.Min(1f, part * (r.width / r.height) * t.height / t.width);
+            float x = Mathf.Clamp(cx - wide * 0.5f, 0f, 1f - wide), y = Mathf.Clamp(1f - cy - part * 0.5f, 0f, 1f - part);
+            var o = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, a);
+            GUI.DrawTextureWithTexCoords(r, t, new Rect(x, y, wide, part));
+            GUI.color = o;
+        }
+
         /// <summary>The cards with no still, drawn: the book's page, the vault, Harrow's card and Elena's note, the key and
         /// V.'s note, the open box, the phone on the kitchen floor. `r` is a 16:9 picture (cropped by its card's rect).</summary>
         void RecapDrawn(string what, Rect r, float a, Rect bg)
@@ -1184,18 +1198,7 @@ namespace ProjectInk
             {
                 case "@book":
                     {
-                        var pg = new Rect(r.x + r.width * 0.12f, r.y + r.height * 0.1f, r.width * 0.76f, r.height * 0.8f);
-                        Fill(new Rect(pg.x - 8, pg.y - 6, pg.width + 16, pg.height + 12), new Color(0.02f, 0.02f, 0.025f, a));
-                        Fill(pg, new Color(0.84f, 0.83f, 0.79f, a));
-                        Fill(new Rect(pg.center.x - 1, pg.y, 2, pg.height), new Color(0f, 0f, 0f, 0.4f * a));
-                        st.fontSize = Mathf.RoundToInt(pg.height * 0.055f);
-                        st.normal.textColor = new Color(0.1f, 0.1f, 0.12f, a);
-                        string[] rows = { "K. ADLER  ·  40  ·  V.", "R. MOSS  ·  25  ·  V.", "T. VANCE  ·  30  ·  V.", "S. ORLOV  ·  50  ·  V.", "P. KANE  ·  35  ·  V.", "M. HOLT  ·  20  ·  V." };
-                        for (int i = 0; i < rows.Length; i++) GUI.Label(new Rect(pg.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows[i], st);
-                        string[] rows2 = { "D. GRAY  ·  45  ·  V.", "L. FINCH  ·  60  ·  V.", "A. STROM  ·  30  ·  V.", "J. LOWE  ·  40  ·  V.", "E. NASH  ·  25  ·  V." };
-                        for (int i = 0; i < rows2.Length; i++) GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * (0.08f + i * 0.14f), pg.width * 0.46f, pg.height * 0.1f), rows2[i], st);
-                        st.normal.textColor = new Color(0.62f, 0.05f, 0.06f, a);
-                        GUI.Label(new Rect(pg.center.x + pg.width * 0.04f, pg.y + pg.height * 0.78f, pg.width * 0.46f, pg.height * 0.1f), "41 — I'M OUT.", st);
+                        RecapPhoto(bg, a, "Page_46", 0.53f, 0.53f, 0.62f);          // his ledger's last pages: forty-one, and what he wrote under them
                         break;
                     }
                 case "@box":
@@ -1269,45 +1272,7 @@ namespace ProjectInk
                     }
                 case "@open":
                     {
-                        // box 417 open, from above: the book, the ring, the deed and the letter on it
-                        Fill(bg, new Color(0.05f, 0.05f, 0.055f, a));
-                        var bx = new Rect(r.x + r.width * 0.22f, r.y + r.height * 0.08f, r.width * 0.7f, r.height * 0.84f);
-                        Fill(bx, new Color(0.2f, 0.2f, 0.21f, a));
-                        var inner = new Rect(bx.x + bx.width * 0.03f, bx.y + bx.height * 0.05f, bx.width * 0.94f, bx.height * 0.9f);
-                        Fill(inner, new Color(0.1f, 0.1f, 0.11f, a));
-                        var book = new Rect(inner.x + inner.width * 0.06f, inner.y + inner.height * 0.12f, inner.width * 0.3f, inner.height * 0.76f);
-                        Fill(new Rect(book.x + 4, book.y + 5, book.width, book.height), new Color(0f, 0f, 0f, 0.6f * a));
-                        Fill(book, new Color(0.03f, 0.03f, 0.035f, a));
-                        Fill(new Rect(book.xMax - 4f, book.y + 3f, 3f, book.height - 6f), new Color(0.7f, 0.69f, 0.65f, a));
-                        Fill(new Rect(book.x + 5f, book.y, 3f, book.height), new Color(0.12f, 0.12f, 0.13f, a));
-                        var m0 = GUI.matrix;
-                        rcCap.alignment = TextAnchor.MiddleLeft;
-                        var env = new Rect(inner.x + inner.width * 0.45f, inner.y + inner.height * 0.6f, inner.width * 0.34f, inner.height * 0.3f);
-                        var deed = new Rect(env.x + env.width * 0.32f, env.y - env.height * 0.16f, env.width * 1.12f, env.height * 1.3f);
-                        GUIUtility.RotateAroundPivot(-5f, (Vector2)GUI.matrix.MultiplyPoint3x4(deed.center));
-                        Fill(deed, new Color(0.68f, 0.67f, 0.62f, a));
-                        rcCap.alignment = TextAnchor.UpperRight;
-                        rcCap.fontSize = Mathf.Max(6, Mathf.RoundToInt(deed.height * 0.09f));
-                        rcCap.normal.textColor = new Color(0.15f, 0.15f, 0.16f, a);
-                        GUI.Label(new Rect(deed.x, deed.y + deed.height * 0.03f, deed.width * 0.95f, deed.height * 0.16f), "14 ALDER LANE", rcCap);
-                        rcCap.alignment = TextAnchor.MiddleLeft;
-                        GUI.matrix = m0;
-                        GUIUtility.RotateAroundPivot(4f, (Vector2)GUI.matrix.MultiplyPoint3x4(env.center));
-                        Fill(env, new Color(0.86f, 0.85f, 0.8f, a));
-                        Fill(new Rect(env.x, env.y + env.height * 0.42f, env.width, 1.5f), new Color(0.65f, 0.64f, 0.6f, a));
-                        st.fontSize = Mathf.Max(6, Mathf.RoundToInt(env.height * 0.2f));
-                        st.normal.textColor = new Color(0.1f, 0.1f, 0.13f, a);
-                        GUI.Label(new Rect(env.x + env.width * 0.1f, env.y + env.height * 0.5f, env.width * 0.8f, env.height * 0.4f), "to my lawyer", st);
-                        GUI.matrix = m0;
-                        var gold = RingShot(3);                         // (on its velvet, as he found it)
-                        if (gold != null)
-                        {
-                            var o = GUI.color;
-                            GUI.color = new Color(1f, 1f, 1f, a);
-                            float rs = inner.height * 0.62f;
-                            GUI.DrawTexture(new Rect(inner.x + inner.width * 0.7f - rs * 0.75f, inner.y + inner.height * 0.28f - rs * 0.5f, rs * 1.5f, rs), gold);
-                            GUI.color = o;
-                        }
+                        RecapPhoto(bg, a, "Ring", 0.56f, 0.5f, 1f);                     // box 417 open: the book, the letter on the deed, and the ring
                         break;
                     }
                 case "@phone":
